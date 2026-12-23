@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { codeFor, invite, newEmail, removeInvited } from '../integration/stack.ts';
-import { arriveSignedIn, checkScreen } from './helpers.ts';
+import { arriveSignedIn, checkScreen, goOffline } from './helpers.ts';
 
 test.afterAll(removeInvited);
 
@@ -40,7 +40,7 @@ test('on a shared device, the next person sees nothing of the previous one', asy
   await expect(page.getByRole('heading', { name: 'Entra con tu correo' })).toBeVisible();
 
   // Not even with no connection, when all there is to show is what stayed on the device.
-  await context.setOffline(true);
+  await goOffline(page);
   await page.goto('/more');
   await expect(page.getByRole('heading', { name: 'Entra con tu correo' })).toBeVisible();
   await context.setOffline(false);

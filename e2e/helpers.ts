@@ -27,6 +27,13 @@ export async function arriveSignedIn(page: Page, name: string) {
   return { email };
 }
 
+/** Cuts the connection once the device has what it needs to do without it: the app's files, and the data, written a moment after it is read. */
+export async function goOffline(page: Page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForTimeout(1_500);
+  await page.context().setOffline(true);
+}
+
 /** How many pixels stick out at the side, of the page or of the panel over it. */
 const overflow = () => {
   const panel = document.querySelector('dialog');
