@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { useSession } from '../auth/AuthProvider.tsx';
 import type { AuthErrorKey } from '../auth/emailAuth.ts';
 import { useI18n } from '../i18n/index.ts';
 import { useTask } from '../ui/useTask.ts';
+import { ExportButton } from './ExportButton.tsx';
 
 export function AccountCard() {
   const { t } = useI18n();
@@ -21,11 +22,17 @@ export function AccountCard() {
     <section className="card account">
       <h2>{t('account.title')}</h2>
       <p className="long">{t('account.as')} <strong>{email}</strong></p>
-      <div className="actions">
-        <button type="button" className="btn" aria-disabled={busy} onClick={() => { void leave(false); }}>{t('account.out')}</button>
-        <button type="button" className="btn" aria-disabled={busy} onClick={() => { void leave(true); }}>{t('account.out.all')}</button>
-      </div>
-      {error !== null && <p className="neg" role="alert">{t(error)}</p>}
+      <ul className="list">
+        <li><p>{t('account.export.what')}</p><ExportButton label={t('account.export')} /></li>
+        <li>
+          <div className="actions">
+            <button type="button" className="btn" aria-disabled={busy} onClick={() => { void leave(false); }}>{t('account.out')}</button>
+            <button type="button" className="btn" aria-disabled={busy} onClick={() => { void leave(true); }}>{t('account.out.all')}</button>
+          </div>
+          {error !== null && <p className="neg" role="alert">{t(error)}</p>}
+        </li>
+        <li><div className="actions"><Link className="btn danger" to="?open=delete" preventScrollReset>{t('account.delete')}</Link></div></li>
+      </ul>
     </section>
   );
 }

@@ -6,6 +6,7 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(3);
 
+insert into public.invitations (email) values ('user-a@example.com');
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password)
 values ('11111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'user-a@example.com', crypt('password', gen_salt('bf')));
 select is((select encrypted_password from auth.users where email = 'user-a@example.com'), null, 'a password sent at sign-up is never stored');

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { onlineManager } from '@tanstack/react-query';
 import { persistQueryClientSave } from '@tanstack/react-query-persist-client';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -47,6 +47,14 @@ test('opened with the connection already gone, it says so even if the data is mi
   expect(await screen.findByText('3 pruebas')).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Sin conexión');
   device.mockRestore();
+});
+
+test('on a wifi with no way out it does not pretend the data is fresh', async () => {
+  open();
+  expect(await screen.findByText('3 pruebas')).toBeVisible();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 4_200)); });
+  expect(screen.getByRole('status')).toHaveTextContent(/No pudimos leer lo último.*22 de dic.*9:05/);
 });
 
 test('what another person left on this device is not shown', async () => {

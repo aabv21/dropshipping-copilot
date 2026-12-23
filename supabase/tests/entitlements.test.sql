@@ -5,6 +5,7 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(29);
 
+insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
 values
   ('11111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'user-a@example.com', crypt('password', gen_salt('bf')), '{}', '{}'),

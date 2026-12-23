@@ -14,6 +14,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` / `pnpm build` | the checks CI runs |
 | `pnpm check:supply-chain` | fails if the dependency policy was weakened |
 | `pnpm test:int` | tests against the local database, after `pnpm db:start` and `pnpm env:local` |
+| `pnpm e2e` | the whole app in a browser, phone and computer; needs the same two |
 | `pnpm db:start` / `db:stop` / `db:reset` | the local database, needs Docker |
 | `pnpm db:test` / `db:lint` | database tests and checks |
 | `pnpm db:types` | regenerates `src/lib/database.types.ts`; run it after every migration |
@@ -26,7 +27,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | Path | What |
 |---|---|
 | `src/app/` | the root component, the routes, the menu and the update notice |
-| `src/home/`, `src/profile/` | one folder per part of the app: its screens and its data |
+| `src/auth/`, `src/onboarding/`, `src/home/`, `src/budget/`, `src/more/`, `src/profile/`, `src/account/` | one folder per part of the app: its screens and its data |
 | `src/i18n/` | every text on screen, in `en.ts` and `es.ts` |
 | `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
 | `src/ui/` | pieces used by more than one part |
@@ -36,6 +37,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/lib/database.types.ts` | generated from the database, never edited by hand |
 | `scripts/` | repository tooling and the owner's commands, run with `node scripts/<name>.ts` |
 | `integration/` | tests against the local database |
+| `e2e/` | tests of the built app in a browser |
+| `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
 | `supabase/functions/_shared/` | money, budget and rate rules used by the app and the server |
 | `supabase/tests/` | database tests, in pgTAP |
@@ -74,6 +77,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | Languages, themes, offline use or updates | `docs/app.md` |
 | A table, column, policy or database function | `docs/database.md` |
 | How tests run | `docs/testing.md` |
+| Something only the owner does | `docs/owner-runbook.md` |
 | CI or dependency policy | `CONTRIBUTING.md` |
 
 ## Branches and pull requests
@@ -83,4 +87,4 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 
 ## Definition of done
 
-`pnpm typecheck && pnpm lint && pnpm test && pnpm build` pass, `pnpm db:test && pnpm db:lint && pnpm test:int` too if the database changed, the docs above are current, and the change was seen working.
+`pnpm typecheck && pnpm lint && pnpm test && pnpm build` pass, `pnpm db:test && pnpm db:lint && pnpm test:int` too if the database changed, `pnpm e2e` if a screen changed, the docs above are current, and the change was seen working.

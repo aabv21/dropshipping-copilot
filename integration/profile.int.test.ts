@@ -1,19 +1,9 @@
 import { afterAll, expect, test } from 'vitest';
 
-import { requestCode, verifyCode } from '../src/auth/emailAuth.ts';
 import { CHANNELS, EXPERIENCES, NICHES } from '../supabase/functions/_shared/niches.ts';
-import { codeFor, invite, removeInvited, visitor } from './stack.ts';
+import { removeInvited, signedIn } from './stack.ts';
 
 afterAll(removeInvited);
-
-async function signedIn() {
-  const email = await invite();
-  const person = visitor();
-  await requestCode(person, { email, locale: 'es', captcha: () => Promise.resolve(undefined) });
-  await verifyCode(person, email, await codeFor(email));
-  const { data } = await person.auth.getUser();
-  return { person, id: data.user?.id ?? '' };
-}
 
 test('the database accepts every choice the app offers', async () => {
   const { person, id } = await signedIn();

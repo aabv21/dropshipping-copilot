@@ -68,3 +68,13 @@ export async function removeInvited(): Promise<void> {
   for (const user of data.users) if (user.email !== undefined && invited.includes(user.email)) await admin.auth.admin.deleteUser(user.id);
   await admin.from('invitations').delete().in('email', invited);
 }
+
+/** Someone invited who has just signed in with the emailed code. */
+export async function signedIn() {
+  const email = await invite();
+  const person = visitor();
+  await person.auth.signInWithOtp({ email });
+  const { data, error } = await person.auth.verifyOtp({ email, token: await codeFor(email), type: 'email' });
+  if (error !== null) throw error;
+  return { person, email, id: data.user?.id ?? '' };
+}

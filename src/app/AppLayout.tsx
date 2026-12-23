@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/index.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { UpdateNotice } from './UpdateNotice.tsx';
 
-export const PLACES = [
+const PLACES = [
   { name: 'home', path: '/' },
   { name: 'radar', path: '/radar' },
   { name: 'camera', path: '/camera' },

@@ -5,35 +5,42 @@ import { enabledProviders, supabase } from '../lib/supabase.ts';
 import { Field } from '../ui/Field.tsx';
 import { solveCaptcha } from './captcha.ts';
 import { CodeForm } from './CodeForm.tsx';
+import { forgetCodeSent, keepCodeSent, readCodeSent } from './codeSent.ts';
 import { type AuthErrorKey, requestCode, toAuthErrorKey } from './emailAuth.ts';
 import { ExampleSale } from './ExampleSale.tsx';
 
 const PROVIDERS = ['google', 'apple'] as const;
 
-export function SignInScreen({ returnError }: { returnError: AuthErrorKey | null }) {
+/** `notice` is something that has just happened and has to be said here. */
+export function SignInScreen({ returnError, notice = null }: { returnError: AuthErrorKey | null; notice?: string | null }) {
   const { locale, t } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const captchaPlace = useRef<HTMLDivElement>(null);
-  const [email, setEmail] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [sent, setSent] = useState(readCodeSent);
+  const [email, setEmail] = useState(sent?.email ?? '');
   const [error, setError] = useState(returnError);
   const [busy, setBusy] = useState(false);
   const [providers, setProviders] = useState<ReadonlyMap<string, boolean>>(new Map());
 
   useEffect(() => {
+    // It takes the place of any screen, however far down the person was.
+    window.scrollTo(0, 0);
     // Without an answer only the email is offered, which always works.
     enabledProviders().then(setProviders, () => undefined);
   }, []);
 
-  const sendCode = () => requestCode(supabase, { email, locale, captcha: () => (captchaPlace.current === null ? Promise.reject(new Error('not on screen')) : solveCaptcha(captchaPlace.current)) });
+  const sendCode = async () => {
+    const failure = await requestCode(supabase, { email, locale, captcha: () => (captchaPlace.current === null ? Promise.reject(new Error('not on screen')) : solveCaptcha(captchaPlace.current)) });
+    if (failure === null) setSent(keepCodeSent(email.trim()));
+    return failure;
+  };
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault();
     setBusy(true);
     const failure = await sendCode();
     setBusy(false);
     setError(failure);
-    if (failure === null) setStep('code');
-    else input.current?.focus();
+    if (failure !== null) input.current?.focus();
   };
   const leaveFor = async (provider: (typeof PROVIDERS)[number]) => {
     const { error: failure } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin } });
@@ -45,8 +52,9 @@ export function SignInScreen({ returnError }: { returnError: AuthErrorKey | null
     <div className="app door split">
       <main className="main">
         <p className="brand" translate="no">Dropshipping Copilot</p>
-        {step === 'code' ? (
-          <CodeForm email={email.trim()} onResend={sendCode} onOtherEmail={() => { setStep('email'); }} />
+        {notice !== null && <p className="notice" role="status">{notice}</p>}
+        {sent !== null ? (
+          <CodeForm sent={sent} onResend={sendCode} onOtherEmail={() => { forgetCodeSent(); setSent(null); }} />
         ) : (
           <form className="form" noValidate onSubmit={(event) => { void submit(event); }}>
             <h1>{t('signin.title')}</h1>
@@ -61,7 +69,7 @@ export function SignInScreen({ returnError }: { returnError: AuthErrorKey | null
         )}
         <div ref={captchaPlace} />
       </main>
-      <aside className={`beside ${step === 'code' ? 'wide-only' : ''}`}><ExampleSale /></aside>
+      <aside className={`beside ${sent === null ? '' : 'wide-only'}`}><ExampleSale /></aside>
     </div>
   );
 }

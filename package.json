@@ -16,6 +16,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --project app --project node",
     "test:int": "vitest run --project integration",
+    "e2e": "playwright test",
     "check:supply-chain": "node scripts/check-supply-chain.ts",
     "db:start": "supabase start -x studio,realtime,vector,logflare,imgproxy",
     "db:stop": "supabase stop",
@@ -39,6 +40,8 @@
     "react-router": "^8.5.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

@@ -9,9 +9,12 @@
 
 `pnpm test:int` runs the third project, `integration/*.int.test.ts`, against the local database and mailbox: real sign-in, real rules. Each test creates its own `int-…@example.com` accounts and removes them. It refuses any address other than `127.0.0.1`.
 
+`pnpm e2e` runs `e2e/*.spec.ts` in a real browser, on a phone and on a computer at once, against the built app and the local database. The first time, install the browser with `pnpm exec playwright install --only-shell chromium`. `checkScreen()` looks at any screen in light and dark for serious accessibility problems, and at 320 px, with normal and doubled text, for anything cut off: **call it on every new screen.** Stop `pnpm dev` first: both use the same port.
+
 `pnpm db:test` runs the pgTAP tests in `supabase/tests/` against the local database. Each file rolls back, so it leaves nothing behind, and must not depend on the accounts already there. `database_audit.test.sql` holds the rules every new table and function has to meet.
 
-- Tests of the app never reach the network. `src/test/profile.ts` has a ready-made person.
+- Tests of the app never reach the network. `src/test/profile.ts` has a ready-made person, `src/test/session.ts` signs them in, and `src/test/server.ts` answers for the database.
+- `signedIn()` in `integration/` and `arriveSignedIn()` in `e2e/` give a new person, already signed in. Call `removeInvited` at the end.
 - Write the test first and watch it fail for the right reason.
 - Tests run with every optional key missing, because that is how the app works by default.
 - Test data is fictional: `example.com` emails, invented products and amounts.

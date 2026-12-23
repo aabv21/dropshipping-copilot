@@ -5,7 +5,7 @@ export type Currency = 'COP' | 'USD';
 /** An amount in whole minor units: pesos, or cents of a dollar. Never a decimal. */
 export type Money = { minor: number; currency: Currency };
 
-export const DECIMALS: Readonly<Record<Currency, number>> = { COP: 0, USD: 2 };
+const DECIMALS: Readonly<Record<Currency, number>> = { COP: 0, USD: 2 };
 
 /** The largest amount the database accepts, which also keeps every sum exact. */
 const MAX_MINOR = 1_000_000_000_000;

@@ -1,12 +1,12 @@
 import { type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react';
 
 import { useSession } from '../auth/AuthProvider.tsx';
-import { BudgetForm } from '../budget/BudgetForm.tsx';
+import { BudgetForm, type TypedBudget } from '../budget/BudgetForm.tsx';
 import { useSuggestedBudget } from '../budget/useSuggestedBudget.ts';
 import { useI18n } from '../i18n/index.ts';
 import { FIRST_STEP_KEY } from '../lib/offlineCache.ts';
 import { ChannelPicks, ExperienceChoices, NichePicks } from '../profile/choices.tsx';
-import { type Profile, type SaveError, useCompleteOnboarding, useSaveProfile } from '../profile/useProfile.ts';
+import { type Profile, type ProfileUpdate, type SaveError, useCompleteOnboarding, useSaveProfile } from '../profile/useProfile.ts';
 import { useTask } from '../ui/useTask.ts';
 
 const STEPS = ['country', 'budget', 'channels', 'niches', 'xp'] as const;
@@ -48,9 +48,12 @@ export function OnboardingScreen({ profile }: { profile: Profile }) {
   // Asked for from the first step, so it is there by the second.
   const suggestion = useSuggestedBudget();
   const [step, setStep] = useState(stepLeft);
-  const [channels, setChannels] = useState(profile.sells_on);
-  const [niches, setNiches] = useState({ niches_liked: profile.niches_liked, niches_never: profile.niches_never });
-  const [experience, setExperience] = useState(profile.experience);
+  // Only what changed here: the rest follows the profile, which another device may have moved on.
+  const budget = useState<TypedBudget>({});
+  const [picked, setPicked] = useState<Pick<ProfileUpdate, 'sells_on' | 'niches_liked' | 'niches_never' | 'experience'>>({});
+  const { sells_on: channels, niches_liked, niches_never, experience } = { ...profile, ...picked };
+  const niches = { niches_liked, niches_never };
+  const pick = (change: typeof picked) => { setPicked({ ...picked, ...change }); };
 
   const title = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
@@ -99,27 +102,28 @@ export function OnboardingScreen({ profile }: { profile: Profile }) {
             <p className="row small long"><span className="muted">{t('account.as')} <strong>{email}</strong></span><button type="button" className="btn quiet" onClick={() => { void signOut(); }}>{t('account.out')}</button></p>
           </>
         )}
-        {name === 'budget' && (suggestion === undefined ? <p role="status">{t('budget.asking')}</p> : (
+        {name === 'budget' && (
           <>
+            {suggestion === undefined && <p role="status">{t('budget.asking')}</p>}
             {suggestion === null && <p>{t('budget.norate')}</p>}
-            <BudgetForm profile={profile} suggestion={suggestion} action={t('step.next')} onSaved={() => { void next(); }}>
+            <BudgetForm profile={profile} suggestion={suggestion} draft={budget} action={t('step.next')} onSaved={() => { void next(); }}>
               <button type="button" className="btn quiet" onClick={back}>{t('step.back')}</button>
             </BudgetForm>
           </>
-        ))}
+        )}
         {name === 'channels' && (
           <ChoiceStep key={name} save={() => save({ sells_on: channels })} onNext={next} onBack={back} action={t('step.next')}>
-            <fieldset className="card" aria-labelledby="step"><ChannelPicks chosen={channels} onChange={setChannels} /></fieldset>
+            <fieldset className="card" aria-labelledby="step"><ChannelPicks chosen={channels} onChange={(sells_on) => { pick({ sells_on }); }} /></fieldset>
           </ChoiceStep>
         )}
         {name === 'niches' && (
           <ChoiceStep key={name} save={() => save(niches)} onNext={next} onBack={back} action={t('step.next')}>
-            <div className="card"><NichePicks niches={niches} onChange={setNiches} /></div>
+            <div className="card"><NichePicks niches={niches} onChange={pick} /></div>
           </ChoiceStep>
         )}
         {name === 'xp' && (
           <ChoiceStep key={name} save={() => save({ experience })} onNext={next} onBack={back} action={t('step.finish')}>
-            <fieldset className="card" aria-labelledby="step"><ExperienceChoices chosen={experience} onChange={setExperience} /></fieldset>
+            <fieldset className="card" aria-labelledby="step"><ExperienceChoices chosen={experience} onChange={(chosen) => { pick({ experience: chosen }); }} /></fieldset>
           </ChoiceStep>
         )}
       </main>

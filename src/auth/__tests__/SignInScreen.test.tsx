@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { I18nProvider } from '../../i18n/I18nProvider.tsx';
@@ -13,6 +13,7 @@ vi.mock('../../lib/supabase.ts', () => ({
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.setItem('locale', 'es');
+  sessionStorage.clear();
   for (const call of [server.signInWithOtp, server.verifyOtp, server.signInWithOAuth]) call.mockReset().mockResolvedValue({ error: null });
   server.external = {};
 });
@@ -66,6 +67,29 @@ test('another code can be asked for after 60 seconds, and the wait is shown', as
   await settle();
   expect(server.signInWithOtp).toHaveBeenCalledTimes(2);
   expect(screen.getByText('1:00')).toBeVisible();
+});
+
+test('a phone that reloads the app while they read their email brings them back to the code', async () => {
+  await toCode();
+  await act(async () => { await vi.advanceTimersByTimeAsync(18_000); });
+  cleanup();
+  await show();
+  expect(screen.getByLabelText('Código de 6 números')).toBeVisible();
+  expect(screen.getByText('ana@example.com')).toBeVisible();
+  expect(screen.getByText('0:42')).toBeVisible();
+  await send('Código de 6 números', '123456', 'Entrar');
+  expect(server.verifyOtp).toHaveBeenCalledWith({ email: 'ana@example.com', token: '123456', type: 'email' });
+  cleanup();
+  await show();
+  expect(screen.getByLabelText('Tu correo')).toHaveValue('');
+});
+
+test('a code that no longer works is not asked for', async () => {
+  await toCode();
+  cleanup();
+  await act(async () => { await vi.advanceTimersByTimeAsync(3_600_000); });
+  await show();
+  expect(screen.getByLabelText('Tu correo')).toBeVisible();
 });
 
 test('the email can be changed without losing what was typed', async () => {

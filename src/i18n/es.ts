@@ -16,6 +16,7 @@ export const es: Record<keyof typeof en, string> = {
   'nav.more': 'Más',
 
   'offline.since': 'Sin conexión. Últimos datos: {when}',
+  'load.since': 'No pudimos leer lo último. Estos datos son del {when}',
   'offline.empty': 'Sin conexión. Conéctate una vez para que tus datos queden en este dispositivo.',
   'load.failed': 'No se pudieron cargar tus datos. Seguiremos intentando.',
 
@@ -165,6 +166,18 @@ export const es: Record<keyof typeof en, string> = {
   'account.as': 'Entraste como',
   'account.out': 'Cerrar sesión',
   'account.out.all': 'Cerrar en todos mis dispositivos',
+  'account.export': 'Descargar mis datos',
+  'account.export.what': 'Un archivo con todo lo que has guardado.',
+  'account.delete': 'Eliminar mi cuenta',
+
+  'delete.what': 'Se borran tu perfil, tu presupuesto y todo lo que has guardado. No se puede deshacer, y para volver necesitarás una invitación nueva.',
+  'delete.export': 'Descargar mis datos antes',
+  'delete.word': 'ELIMINAR',
+  'delete.confirm': 'Escribe {word} para confirmar',
+  'delete.type': 'Escribe la palabra {word}, para que nada se borre por accidente.',
+  'delete.code': 'Si entraste hace más de 10 minutos, te enviamos un código para confirmar que eres tú.',
+  'delete.keep': 'Conservar mi cuenta',
+  'delete.done': 'Tu cuenta y tus datos se eliminaron.',
 
   'save.offline': 'No se guardó porque no hay conexión. Lo que cambiaste sigue aquí: inténtalo de nuevo cuando vuelva.',
   'save.failed': 'No se pudo guardar. Lo que cambiaste sigue aquí: inténtalo de nuevo.',

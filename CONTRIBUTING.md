@@ -14,6 +14,7 @@
 - **Security**: gitleaks over the full history and `pnpm audit --audit-level=high`.
 - **Actions**: actionlint and zizmor over the workflows.
 - **Database**: builds the database from the migrations, runs `pnpm db:test`, `pnpm db:lint` and `pnpm test:int`, and fails when `src/lib/database.types.ts` differs from the migrations.
+- **E2E**: builds the app and runs `pnpm e2e` in a browser against a new local database.
 
 `codeql.yml` analyzes the code once the repository is public. `release.yml` tags and publishes a merged `release: vX.Y.Z` pull request into `main`. Every action is pinned to a commit SHA, and jobs get read-only `contents` permission unless they need more.
 

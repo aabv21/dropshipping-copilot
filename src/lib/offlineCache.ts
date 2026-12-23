@@ -8,6 +8,9 @@ import { version } from '../../package.json';
 /** Where the first steps were left, so closing the app halfway loses nothing. */
 export const FIRST_STEP_KEY = 'first-step';
 
+/** Asked before every request a person is waiting for: with no connection and an hour gone, supabase-js spends 25 seconds trying to renew the session before it fails. */
+export const isOffline = () => !navigator.onLine;
+
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type UserCache = { client: QueryClient; persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> };
@@ -17,7 +20,7 @@ let open: { client: QueryClient; closed: boolean }[] = [];
 /** The last data read, kept on the device. One client and one key per person, so nobody sees another's. */
 export function createUserCache(userId: string): UserCache {
   // The library assumes a connection until it hears otherwise, and an app opened offline hears nothing.
-  if (!navigator.onLine) onlineManager.setOnline(false);
+  if (isOffline()) onlineManager.setOnline(false);
   // Kept in memory for as long as the app is open: what is dropped from memory is dropped from the device too.
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, staleTime: 30_000 } } });
   const state = { client, closed: false };

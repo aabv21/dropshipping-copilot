@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { useSession } from '../auth/AuthProvider.tsx';
 import type { Database } from '../lib/database.types.ts';
+import { isOffline } from '../lib/offlineCache.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type Profile = Omit<Database['public']['Tables']['profiles']['Row'], 'user_id' | 'created_at' | 'updated_at'>;
@@ -37,6 +38,7 @@ export function useSaveProfile(): (fields: ProfileUpdate) => Promise<SaveError |
   const client = useQueryClient();
   const { userId } = useSession();
   return useCallback(async (fields) => {
+    if (isOffline()) return 'save.offline';
     const { data, error, status } = await supabase.from('profiles').update(fields).eq('user_id', userId ?? '').select(COLUMNS).single();
     if (error !== null) return saveError(status);
     await keep(client, () => data);
@@ -48,6 +50,7 @@ export function useSaveProfile(): (fields: ProfileUpdate) => Promise<SaveError |
 export function useCompleteOnboarding(): () => Promise<SaveError | null> {
   const client = useQueryClient();
   return useCallback(async () => {
+    if (isOffline()) return 'save.offline';
     const { error, status } = await supabase.rpc('complete_onboarding');
     if (error !== null) return saveError(status);
     await keep(client, (now) => (now === undefined ? now : { ...now, onboarding_completed_at: new Date().toISOString() }));

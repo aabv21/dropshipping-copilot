@@ -14,6 +14,7 @@ export const en = {
   'nav.more': 'More',
 
   'offline.since': 'No connection. Latest data: {when}',
+  'load.since': 'We couldn’t read the latest. This data is from {when}',
   'offline.empty': 'No connection. Connect once so your data stays on this device.',
   'load.failed': 'Your data couldn’t be loaded. We’ll keep trying.',
 
@@ -163,6 +164,18 @@ export const en = {
   'account.as': 'Signed in as',
   'account.out': 'Sign out',
   'account.out.all': 'Sign out on all my devices',
+  'account.export': 'Download my data',
+  'account.export.what': 'A file with everything you have saved.',
+  'account.delete': 'Delete my account',
+
+  'delete.what': 'Your profile, your budget and everything you have saved are erased. This can’t be undone, and to come back you will need a new invitation.',
+  'delete.export': 'Download my data first',
+  'delete.word': 'DELETE',
+  'delete.confirm': 'Type {word} to confirm',
+  'delete.type': 'Type the word {word}, so nothing is erased by accident.',
+  'delete.code': 'If you signed in more than 10 minutes ago, we send you a code to confirm it’s you.',
+  'delete.keep': 'Keep my account',
+  'delete.done': 'Your account and your data were deleted.',
 
   'save.offline': 'Not saved, because there is no connection. Your changes are still here: try again when it is back.',
   'save.failed': 'It couldn’t be saved. Your changes are still here: try again.',

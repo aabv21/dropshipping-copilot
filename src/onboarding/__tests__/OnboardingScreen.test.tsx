@@ -1,13 +1,15 @@
 import 'fake-indexeddb/auto';
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { focusManager, onlineManager } from '@tanstack/react-query';
+import { persistQueryClientSave } from '@tanstack/react-query-persist-client';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { App } from '../../app/App.tsx';
 import { routes } from '../../app/routes.tsx';
-import { clearCache } from '../../lib/offlineCache.ts';
+import { clearCache, createUserCache } from '../../lib/offlineCache.ts';
 import type { Profile } from '../../profile/useProfile.ts';
 import { profile } from '../../test/profile.ts';
 import { fakeServer } from '../../test/server.ts';
@@ -27,6 +29,8 @@ beforeEach(async () => {
   signInOnDevice('user-a', Date.now() / 1_000 + 3_600);
 });
 afterEach(() => {
+  onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -189,6 +193,88 @@ test('with no connection it says it was not saved, keeps what was typed and lets
   await press('Seguir');
   await title('¿Por dónde vendes, o piensas vender?');
   expect(server.profile.monthly_test_budget).toBe(800_000);
+});
+
+async function leaveOldCopy(old: Profile) {
+  const saved = createUserCache('user-a');
+  saved.client.setQueryData(['profile'], old);
+  await persistQueryClientSave({ queryClient: saved.client, ...saved.persistOptions });
+}
+const comeBackToTheApp = () => {
+  act(() => { focusManager.setFocused(false); });
+  act(() => { focusManager.setFocused(true); });
+};
+const rateRequests = (server: ReturnType<typeof fakeServer>) => server.calls.filter(({ path }) => path.endsWith('exchange_rates')).length;
+
+test('a rate that arrives late never replaces what was typed', async () => {
+  const server = fakeServer(newcomer, RATE);
+  server.ratesFail = true;
+  await toBudget();
+  await screen.findByText(/Elige un monto que puedas perder completo/);
+  await retype(monthly(), '500000');
+  const field = monthly();
+  Object.assign(server, { ratesFail: false, delay: 20 });
+  comeBackToTheApp();
+  // The other field was never touched, so it does take the suggestion.
+  await waitFor(() => { expect(loss()).toHaveValue('$\u00a0210.000'); });
+  expect(monthly()).toHaveValue('500000');
+  expect(monthly()).toBe(field);
+});
+
+test('a connection that comes back never replaces what was typed', async () => {
+  await leaveOldCopy(newcomer);
+  const server = fakeServer(newcomer, RATE);
+  server.delay = 20;
+  onlineManager.setOnline(false);
+  open();
+  await title('¿Dónde vendes?');
+  await press('Seguir');
+  await retype(await screen.findByLabelText('Presupuesto del mes'), '500000');
+  act(() => { onlineManager.setOnline(true); });
+  await waitFor(() => { expect(rateRequests(server)).toBeGreaterThan(0); });
+  await waitFor(() => { expect(loss()).toHaveValue('$\u00a0210.000'); });
+  expect(monthly()).toHaveValue('500000');
+});
+
+test('going back a step and returning keeps the budget that was typed', async () => {
+  fakeServer(newcomer, RATE);
+  await toBudget();
+  await retype(monthly(), '500000');
+  await press('Volver');
+  await press('Seguir');
+  expect(monthly()).toHaveValue('500000');
+});
+
+const withBudget: Profile = { ...newcomer, monthly_test_budget: 690_000, max_loss_per_test: 210_000 };
+
+test('what was answered on another device is not erased by the old copy on this one', async () => {
+  await leaveOldCopy(withBudget);
+  localStorage.setItem('first-step', '3');
+  const server = fakeServer({ ...withBudget, sells_on: ['whatsapp', 'social'] });
+  server.delay = 20;
+  open();
+  await title('¿Por dónde vendes, o piensas vender?');
+  expect(screen.getByLabelText('WhatsApp')).toBeChecked();
+  await press('Seguir');
+  await title('¿Qué te gustaría vender, y qué nunca?');
+  expect(server.profile.sells_on).toEqual(['whatsapp', 'social']);
+});
+
+test('opened with no connection, what was chosen stays when it comes back, and the rest is brought up to date', async () => {
+  await leaveOldCopy(withBudget);
+  localStorage.setItem('first-step', '4');
+  const server = fakeServer({ ...withBudget, sells_on: ['whatsapp', 'social'] });
+  server.delay = 20;
+  onlineManager.setOnline(false);
+  open();
+  await userEvent.click(within(await screen.findByRole('group', { name: 'Me gusta vender' })).getByLabelText('Hogar'));
+  act(() => { onlineManager.setOnline(true); });
+  await waitFor(() => { expect(server.calls.some(({ method, path }) => method === 'GET' && path.endsWith('profiles'))).toBe(true); });
+  await press('Volver');
+  await waitFor(() => { expect(screen.getByLabelText('WhatsApp')).toBeChecked(); });
+  await press('Seguir');
+  await title('¿Qué te gustaría vender, y qué nunca?');
+  expect(within(screen.getByRole('group', { name: 'Me gusta vender' })).getByLabelText('Hogar')).toBeChecked();
 });
 
 test('whoever signed in with the wrong email can leave', async () => {

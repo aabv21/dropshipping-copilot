@@ -88,6 +88,12 @@ export type Database = {
             "complete_onboarding":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"export_my_data":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "has_premium":
 { Args: { "p_user": string }; Returns: boolean
                            },

@@ -5,6 +5,7 @@ import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { CHANNELS, EXPERIENCES, NICHES } from '../../supabase/functions/_shared/niches.ts';
 import { AccountCard } from '../account/AccountCard.tsx';
+import { DeleteAccount } from '../account/DeleteAccount.tsx';
 import { BudgetForm } from '../budget/BudgetForm.tsx';
 import { type Locale, useI18n } from '../i18n/index.ts';
 import { Group } from '../profile/choices.tsx';
@@ -118,6 +119,7 @@ export function MoreScreen() {
           <BudgetForm profile={profile} action={t('budget.save')} onSaved={close} />
         </Sheet>
       )}
+      {params.get('open') === 'delete' && <Sheet title={t('account.delete')} onClose={close}><DeleteAccount onKeep={close} /></Sheet>}
     </>
   );
 }

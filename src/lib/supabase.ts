@@ -12,6 +12,8 @@ const REQUEST_TIMEOUT_MS = 12_000;
 
 export const supabase = createClient<Database>(url, key, {
   auth: { storageKey: AUTH_STORAGE_KEY, flowType: 'pkce' },
+  // TanStack Query already tries again, and knows when it did. Two layers would multiply the waits.
+  db: { retry: false },
   global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) }) },
 });
 

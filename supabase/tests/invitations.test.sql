@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(21);
 
 insert into public.invitations (email, note) values ('guest@example.com', 'first tester');
 
@@ -29,6 +29,7 @@ select ok(not has_function_privilege('authenticated', 'public.hook_invited_only(
 insert into auth.users (id, instance_id, aud, role, email)
 values ('11111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'guest@example.com');
 insert into public.invitations (email) values ('second-guest@example.com');
+select throws_ok($$ insert into auth.users (id, instance_id, aud, role, email) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'stranger@example.com') $$, '42501', 'not_invited', 'no account without an invitation, even if the hook is switched off');
 select throws_ok($$ update auth.users set email = 'stranger@example.com' where email = 'guest@example.com' $$, '42501', 'not_invited', 'an account cannot move to an email without an invitation');
 select lives_ok($$ update auth.users set email = 'second-guest@example.com' where email = 'guest@example.com' $$, 'it can move to an invited one');
 delete from public.invitations where email = 'second-guest@example.com';

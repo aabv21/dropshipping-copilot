@@ -1,7 +1,7 @@
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { useI18n } from '../i18n/index.ts';
 
-export const PART_COLORS = { product: 'var(--chart1)', shipping: 'var(--chart2)', fees: 'var(--chart3)', ads: 'var(--chart4)', kept: 'var(--text)' } as const;
+const PART_COLORS = { product: 'var(--chart1)', shipping: 'var(--chart2)', fees: 'var(--chart3)', ads: 'var(--chart4)', kept: 'var(--text)' } as const;
 
 export interface Part { kind: keyof typeof PART_COLORS; label: string; minor: number }
 

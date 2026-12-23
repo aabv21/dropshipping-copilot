@@ -32,18 +32,27 @@ function TestsThatFit({ monthly, loss }: { monthly: number; loss: number }) {
   );
 }
 
+/** Only what the person wrote; the rest still follows their saved budget or the suggestion. */
+export type TypedBudget = { monthly?: string; loss?: string };
+
 type Problems = { monthly?: string; loss?: string };
 
-/** The one place where the budget is set, in the first steps and later. `children` are the other buttons of the form. */
-export function BudgetForm({ profile, suggestion = null, action, onSaved, children }: {
-  profile: Profile; suggestion?: Suggestion | null; action: string; onSaved: () => void; children?: ReactNode;
+/**
+ * The one place where the budget is set, in the first steps and later. `children` are the other buttons of the form, and
+ * `draft` keeps what was typed for a screen that takes the form away and brings it back.
+ */
+export function BudgetForm({ profile, suggestion, draft, action, onSaved, children }: {
+  profile: Profile; suggestion?: Suggestion | null | undefined; draft?: [TypedBudget, (typed: TypedBudget) => void];
+  action: string; onSaved: () => void; children?: ReactNode;
 }) {
   const { locale, t } = useI18n();
   const save = useSaveProfile();
   const { busy, error, run } = useTask<SaveError>();
   const pesos = (minor: number | undefined) => (minor === undefined ? '' : formatMoney({ minor, currency: 'COP' }, locale));
-  const [monthlyText, setMonthly] = useState(() => pesos(profile.monthly_test_budget ?? suggestion?.monthly));
-  const [lossText, setLoss] = useState(() => pesos(profile.max_loss_per_test ?? suggestion?.maxLossPerTest));
+  const own = useState<TypedBudget>({});
+  const [typed, setTyped] = draft ?? own;
+  const monthlyText = typed.monthly ?? pesos(profile.monthly_test_budget ?? suggestion?.monthly);
+  const lossText = typed.loss ?? pesos(profile.max_loss_per_test ?? suggestion?.maxLossPerTest);
   const [problems, setProblems] = useState<Problems>({});
   const monthlyInput = useRef<HTMLInputElement>(null);
   const lossInput = useRef<HTMLInputElement>(null);
@@ -71,7 +80,7 @@ export function BudgetForm({ profile, suggestion = null, action, onSaved, childr
       });
     }
   };
-  const hint = (usd: number, suggested: number | undefined, now: number | null) => (suggestion === null || suggested !== now ? null : (
+  const hint = (usd: number, suggested: number | undefined, now: number | null) => (suggestion === null || suggestion === undefined || suggested !== now ? null : (
     <><Icon name="bulb" /><span>{t('budget.suggested', { usd, day: new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(suggestion.day)) })}</span></>
   ));
 
@@ -80,10 +89,10 @@ export function BudgetForm({ profile, suggestion = null, action, onSaved, childr
       <div className="fields">
         <Field ref={monthlyInput} label={t('budget.month')} className="big" name="monthly" inputMode="decimal" autoComplete="off" value={monthlyText}
           error={problems.monthly ?? null} hint={hint(SUGGESTED_USD.monthly, suggestion?.monthly, monthly)}
-          onChange={(event) => { setMonthly(event.target.value); setProblems({}); }} />
+          onChange={(event) => { setTyped({ ...typed, monthly: event.target.value }); setProblems({}); }} />
         <Field ref={lossInput} label={t('budget.loss')} className="big" name="loss" inputMode="decimal" autoComplete="off" value={lossText}
           error={problems.loss ?? null} hint={hint(SUGGESTED_USD.maxLossPerTest, suggestion?.maxLossPerTest, loss)}
-          onChange={(event) => { setLoss(event.target.value); setProblems({}); }} />
+          onChange={(event) => { setTyped({ ...typed, loss: event.target.value }); setProblems({}); }} />
       </div>
       {monthly !== null && loss !== null && loss <= monthly && <TestsThatFit monthly={monthly} loss={loss} />}
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
