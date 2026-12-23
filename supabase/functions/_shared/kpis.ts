@@ -3,8 +3,8 @@ import { type EntryGroup, type EntryType, GROUP } from './ledger.ts';
 export type OrderState = 'placed' | 'shipped' | 'delivered' | 'returned' | 'cancelled';
 
 /** The columns each figure needs, named as in the database. Amounts are in the person's main currency. */
-export type Entry = { type: EntryType; day: string; main_minor: number };
-export type Order = { state: OrderState; amount_minor: number; placed_on: string; delivered_on: string | null; returned_on: string | null };
+export type Entry = { type: EntryType; day: string; main_minor: number; order_id: string | null };
+export type Order = { id: string; state: OrderState; amount_minor: number; placed_on: string; delivered_on: string | null; returned_on: string | null };
 export type TimeEntry = { day: string; minutes: number };
 
 /** Two days written `YYYY-MM-DD`, both included. */
@@ -13,6 +13,8 @@ export type Period = { from: string; to: string };
 /** Under this many finished orders, a percentage says more about luck than about the business. */
 export const ENOUGH_ORDERS = 20;
 export type Rate = number | 'too_few';
+
+const isOpen = ({ state }: Order) => state === 'placed' || state === 'shipped';
 
 const over = (amount: number, count: number): number | null => (count > 0 ? amount / count : null);
 
@@ -24,11 +26,16 @@ export function kpis({ entries, orders, time, period }: { entries: readonly Entr
   const within = (day: string | null) => day !== null && day >= period.from && day <= period.to;
 
   const totals: Record<EntryGroup, number> = { income: 0, product: 0, shipping: 0, fees: 0, ads: 0, other: 0 };
+  const open = new Set(orders.filter(isOpen).map(({ id }) => id));
   let sales = 0;
-  for (const { type, day, main_minor } of entries) {
+  /** What the orders still on their way have cost, ads aside. */
+  let unsettled = 0;
+  for (const { type, day, main_minor, order_id } of entries) {
     if (!within(day)) continue;
-    totals[GROUP[type]] += main_minor;
+    const group = GROUP[type];
+    totals[group] += main_minor;
     if (type === 'sale') sales += main_minor;
+    if (group !== 'income' && group !== 'ads' && order_id !== null && open.has(order_id)) unsettled += main_minor;
   }
   const { income: cameIn, ...parts } = totals;
   const wentOut = Object.values(parts).reduce((sum, part) => sum + part, 0);
@@ -41,6 +48,9 @@ export function kpis({ entries, orders, time, period }: { entries: readonly Entr
   const finished = delivered + returned;
   const placed = orders.filter((order) => order.state !== 'cancelled' && within(order.placed_on)).length;
 
+  // A cost that names no order may be of one still on its way: with many of those, a finished one would seem to cost more than it did.
+  const isSettled = finished >= ENOUGH_ORDERS && orders.filter((order) => isOpen(order) && within(order.placed_on)).length * 2 <= finished;
+
   const minutes = time.reduce((sum, entry) => (within(entry.day) ? sum + entry.minutes : sum), 0);
   const waited = arrived.reduce((sum, order) => sum + (Date.parse(order.delivered_on ?? '') - Date.parse(order.placed_on)) / 86_400_000, 0);
   const rate = (count: number): Rate => (finished < ENOUGH_ORDERS ? 'too_few' : count / finished);
@@ -52,8 +62,8 @@ export function kpis({ entries, orders, time, period }: { entries: readonly Entr
     /** What each peso of ads brought back. */
     perAd: over(sales, parts.ads),
     adsPerOrder: over(parts.ads, placed),
-    /** The most that ads can cost per order before losing money: what a finished order leaves without counting them. */
-    breakEvenAds: over(kept + parts.ads, finished),
+    /** The most that ads can cost per order before losing money: what a finished order leaves without counting them. Null until enough have finished. */
+    breakEvenAds: isSettled ? (sales - (wentOut - parts.ads - unsettled)) / finished : null,
     averageOrder: over(arrived.reduce((sum, order) => sum + order.amount_minor, 0), delivered),
     daysToDeliver: over(waited, delivered),
     perHour: over(kept * 60, minutes),
@@ -66,6 +76,6 @@ export type Kpis = ReturnType<typeof kpis>;
 
 /** What the orders on their way will bring if they arrive. Never part of the profit. */
 export function pendingMoney(orders: readonly Order[]): { orders: number; minor: number } {
-  const open = orders.filter(({ state }) => state === 'placed' || state === 'shipped');
+  const open = orders.filter(isOpen);
   return { orders: open.length, minor: open.reduce((sum, order) => sum + order.amount_minor, 0) };
 }

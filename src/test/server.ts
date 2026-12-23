@@ -38,13 +38,15 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
 
 /**
  * The database as the real client sees it, for one person. `online` cuts the connection, `delay` makes it slow (in ms), `ratesFail` breaks
- * the dollar rate, and `loseAnswer` does what the next request asks but cuts the connection before saying so.
+ * the dollar rate, `loseAnswer` does what the next request asks but cuts the connection before saying so, and `readsHang` leaves every
+ * read waiting, like a wifi with no way out.
  */
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
-    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[], premium: false, loseAnswer: false };
+    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[], premium: false, loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
+    if (args.p_type === 'sale' || (args.p_type === 'refund' && args.p_order !== undefined)) return refused('belongs_to_order');
     const rate = args.p_currency === 'COP' ? null : args.p_rate === undefined ? rateFor(args.p_day, rates) : { day: args.p_day, rate: args.p_rate };
     if (args.p_currency === 'USD' && rate === null) return refused('no_rate');
     const saved = server.entries.find(({ id }) => id === args.p_id);
@@ -60,6 +62,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
   const correct = ({ p_entry_id: id, ...args }: { p_entry_id: string } & Partial<EntryArgs>) => {
     const entry = server.entries.find((row) => row.id === id);
     if (entry === undefined) return refused('not_found');
+    if (entry.order_id !== null && (entry.type === 'sale' || entry.type === 'refund')) return refused('belongs_to_order');
     if (server.entries.some(({ reverses }) => reverses === id)) {
       if (server.entries.find(({ replaces }) => replaces === id)?.id !== args.p_id) return refused('already_corrected');
     } else server.entries.push(reversal(entry));
@@ -169,6 +172,9 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     return Promise.resolve(json({ message: `not in the fake server: ${path}` }, 404));
   };
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    if (server.readsHang && (init?.method ?? 'GET') === 'GET') {
+      await new Promise((_, reject) => { init?.signal?.addEventListener('abort', () => { reject(new DOMException('Aborted', 'AbortError')); }); });
+    }
     if (server.delay > 0) await new Promise((resolve) => setTimeout(resolve, server.delay));
     const { loseAnswer } = server;
     const response = await answer(input, init);

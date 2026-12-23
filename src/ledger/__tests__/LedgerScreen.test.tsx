@@ -40,6 +40,10 @@ function ledger(rates = RATE) {
 }
 /** The list of one day, by its heading. */
 const day = async (name: string) => within((await screen.findByRole('heading', { name })).closest('section') as HTMLElement);
+async function retype(field: HTMLElement, text: string) {
+  await userEvent.clear(field);
+  await userEvent.type(field, text);
+}
 const total = (name: string) => screen.getByRole('rowheader', { name }).nextElementSibling?.textContent.replace(/\s/g, ' ');
 const sheet = async (name = 'Registrar un movimiento') => within(await screen.findByRole('dialog', { name }));
 const closed = () => waitFor(() => { expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); });
@@ -316,6 +320,38 @@ test('saving a correction that changes nothing adds nothing', async () => {
   await userEvent.click(form.getByRole('button', { name: 'Guardar corrección' }));
   await closed();
   expect(server.entries).toHaveLength(1);
+});
+
+test('when the answer to a correction is lost and the first amount is written again, the person learns which one was saved', async () => {
+  const server = ledger();
+  server.entries = [entryRow({ amount_minor: 95_000 })];
+  open();
+  await userEvent.click(await screen.findByRole('link', { name: /Publicidad/ }));
+  await userEvent.click((await sheet('Publicidad')).getByRole('button', { name: 'Corregir' }));
+  const form = await sheet('Corregir');
+  await retype(form.getByLabelText('Cuánto'), '59.000');
+  server.loseAnswer = true;
+  await userEvent.click(form.getByRole('button', { name: 'Guardar corrección' }));
+  expect(await form.findByRole('alert')).toHaveTextContent('No llegó la respuesta');
+  await retype(form.getByLabelText('Cuánto'), '95.000');
+  await userEvent.click(form.getByRole('button', { name: 'Guardar corrección' }));
+  await waitFor(() => { expect(form.getByRole('alert')).toHaveTextContent('Tu primer intento sí se guardó'); });
+});
+
+test('a product added from the form does not wait for the list of products', async () => {
+  const server = ledger();
+  const form = await adsForm();
+  await userEvent.type(form.getByLabelText('Cuánto'), '12.500');
+  await userEvent.selectOptions(await form.findByLabelText('Para qué producto'), 'Agregar un producto…');
+  await userEvent.type(form.getByLabelText('Nombre del producto'), 'Lámpara');
+  server.readsHang = true;
+  await userEvent.click(form.getByRole('button', { name: 'Guardar movimiento' }));
+  await closed();
+  expect(server.entries).toMatchObject([{ product_id: server.products.find(({ name }) => name === 'Lámpara')?.id }]);
+  await userEvent.click(screen.getAllByRole('link', { name: /^Registrar/ })[0] as HTMLElement);
+  const next = await sheet();
+  await userEvent.click(next.getByLabelText('Publicidad'));
+  expect(within(next.getByLabelText('Para qué producto')).getByRole('option', { name: 'Lámpara' })).toBeInTheDocument();
 });
 
 test('someone else’s correction in the meantime is explained, and not lost', async () => {

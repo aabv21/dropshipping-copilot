@@ -15,9 +15,9 @@ export function TooSoon({ pending }: { pending: number }) {
   return pending === 0 ? t('early.none') : t(pending === 1 ? 'early.one' : 'early.other', { n: pending });
 }
 
-export function Missing({ figures }: { figures: Kpis }) {
+export function Missing({ figures, ofProduct = false }: { figures: Kpis; ofProduct?: boolean }) {
   const { t } = useI18n();
-  return <section className="card"><h2>{t('early.title')}</h2><div className="figures"><Margin figures={figures} /><Delivered figures={figures} />{figures.parts.ads > 0 && <AdsPerOrder figures={figures} />}<PerHour figures={figures} early /></div></section>;
+  return <section className="card"><h2>{t('early.title')}</h2><div className="figures"><Margin figures={figures} /><Delivered figures={figures} />{figures.parts.ads > 0 && <AdsPerOrder figures={figures} />}<PerHour figures={figures} early ofProduct={ofProduct} /></div></section>;
 }
 
 /** How a month goes against the one before. A percentage would say little: it explodes when there was almost nothing. */

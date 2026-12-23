@@ -28,8 +28,24 @@ function OrderItem({ order, product, to, children }: { order: OrderRow; product:
         <span className="num">{formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)}</span>
       </div>
       <p className="muted small long">{t(`order.on.${order.state}`, { ago, day: dayName(day, locale) })}{order.note !== null && ` ${order.note}`}</p>
-      {children !== undefined && <div className="actions">{children}</div>}
+      {children}
     </li>
+  );
+}
+
+/** What can be said of an order right from the list. Each one waits only for its own answer, so several can be marked in a row. */
+function Moves({ order, move }: { order: OrderRow; move: Move }) {
+  const { t } = useI18n();
+  const { busy, error, run } = useTask<MessageKey>();
+  return (
+    <>
+      {error !== null && <p className="neg" role="alert">{t(error)}</p>}
+      <div className="actions">
+        {NEXT[order.state].slice(0, order.state === 'placed' ? 1 : 2).map((state) => (
+          <button key={state} type="button" className="btn" aria-disabled={busy} onClick={() => { void run(() => move(order, state, dayOf(new Date()))); }}><Icon name={ICON[state]} />{t(`order.do.${state}`)}</button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -78,8 +94,9 @@ export function OrdersScreen() {
     if (failure !== null) return failure;
     const undoes = state === 'placed' || (state === 'shipped' && order.state !== 'placed') || (state === 'delivered' && order.state === 'returned');
     setMoved(undoes || state === 'returned' ? null : { order, state, day });
-    // Coming back has a question of its own: what it cost.
-    goTo(state === 'returned' ? order.id : undefined);
+    // Coming back has a question of its own: what it cost. Any other change closes its own panel, never another's.
+    if (state === 'returned') goTo(order.id);
+    else if (openId === order.id) goTo();
     return null;
   };
 
@@ -96,11 +113,7 @@ export function OrdersScreen() {
       {why !== undefined && <p className="muted small">{why}</p>}
       <ul className="list">
         {orders.map((order) => (
-          <OrderItem key={order.id} order={order} product={productOf(order)} to={here(order.id)}>
-            {NEXT[order.state].slice(0, order.state === 'placed' ? 1 : 2).map((state) => (
-              <button key={state} type="button" className="btn" aria-disabled={busy} onClick={() => { void run(() => move(order, state, today)); }}><Icon name={ICON[state]} />{t(`order.do.${state}`)}</button>
-            ))}
-          </OrderItem>
+          <OrderItem key={order.id} order={order} product={productOf(order)} to={here(order.id)}><Moves order={order} move={move} /></OrderItem>
         ))}
       </ul>
     </section>

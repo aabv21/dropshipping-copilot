@@ -42,23 +42,26 @@ export function Margin({ figures: { margin } }: { figures: Kpis }) {
   );
 }
 
+/** With `ofProduct`, the figures are of one product, and what was recorded for the whole business isn't in them. */
+interface Shown { figures: Kpis; ofProduct?: boolean }
+
 /** With `early`, no order has ended yet: what each hour leaves can't be known, only how many there are. */
-export function PerHour({ figures: { perHour, minutes }, early = false }: { figures: Kpis; early?: boolean }) {
+export function PerHour({ figures: { perHour, minutes }, early = false, ofProduct = false }: Shown & { early?: boolean }) {
   const { locale, t } = useI18n();
   const { pesos } = useFormats();
   return (
     <Figure name={t('num.hour')} value={perHour === null || early ? null : pesos(perHour)}>
-      <What>{minutes === 0 ? t('num.hour.missing') : t('num.hour.what', { time: durationName(minutes, locale) })}{early && minutes > 0 && ` ${t('num.first')}`}</What>
+      <What>{minutes === 0 ? t(ofProduct ? 'num.hour.missing.product' : 'num.hour.missing') : t('num.hour.what', { time: durationName(minutes, locale) })}{early && minutes > 0 && ` ${t('num.first')}`}</What>
       <div className="actions"><TimeLink /></div>
     </Figure>
   );
 }
 
 /** With `drawn`, the limit is a bar too. */
-export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, drawn = false }: { figures: Kpis; drawn?: boolean }) {
+export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, drawn = false, ofProduct = false }: Shown & { drawn?: boolean }) {
   const { t } = useI18n();
   const { pesos } = useFormats();
-  if (parts.ads === 0) return <Figure name={t('num.ads')} value={null}><What>{t('num.ads.zero')}</What></Figure>;
+  if (parts.ads === 0) return <Figure name={t('num.ads')} value={null}><What>{t(ofProduct ? 'num.ads.zero.product' : 'num.ads.zero')}</What></Figure>;
   if (adsPerOrder === null) return <Figure name={t('num.ads')} value={null}><What>{t('num.ads.missing', { amount: pesos(parts.ads) })}</What></Figure>;
   const hasLimit = breakEvenAds !== null && breakEvenAds > 0;
   return (

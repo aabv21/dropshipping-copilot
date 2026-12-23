@@ -40,13 +40,19 @@ export const useOrder = (id: string, wanted: boolean) => useQuery({
   queryFn: async ({ signal }) => (await readAll<OrderRow>(() => select().eq('id', id).abortSignal(signal).throwOnError()))[0] ?? null,
 });
 
-/** Both are harmless to repeat. They finish once the lists are up to date, so an order is never in two states on screen. */
+/** With a poor connection, being told that it was done matters more than seeing the lists change at the same time. */
+const LISTS_MS = 3_000;
+
+/** Both are harmless to repeat. When it was done they wait a little for the lists, so an order is rarely in two states on screen. */
 export function useWriteOrder() {
   const client = useQueryClient();
   return useMemo(() => {
     const finish = async (result: Parameters<typeof failureOf>[0]): Promise<MessageKey | null> => {
-      await Promise.all([ORDERS, ENTRIES].map((queryKey) => client.invalidateQueries({ queryKey })));
-      return failureOf(result);
+      const failure = failureOf(result);
+      // After a failure too: it may have been done.
+      const lists = Promise.all([ORDERS, ENTRIES].map((queryKey) => client.invalidateQueries({ queryKey })));
+      if (failure === null) await Promise.race([lists, new Promise((resolve) => { setTimeout(resolve, LISTS_MS); })]);
+      return failure;
     };
     return {
       save: async (order: OrderArgs) => (isOffline() ? 'save.offline' : finish(await supabase.rpc('save_order', order))),

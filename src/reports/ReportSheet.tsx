@@ -31,8 +31,11 @@ function Contents({ period, format }: { period: Period; format: Format }) {
   }
   const data: ReportData = { period, entries: entries.data, orders: orders.data, time: time.data, names: new Map(products.data.map(({ id, name }) => [id, name])) };
   const counts = { entries: liveEntries(data.entries).length, orders: data.orders.length };
-  if (counts.entries === 0 && counts.orders === 0) return <p>{t('report.empty')}</p>;
+  // A file can't correct itself a moment later, as the screen does. When the first try fails, what there is goes with its date.
+  const renewing = queries.some(({ fetchStatus, failureCount }) => fetchStatus === 'fetching' && failureCount === 0);
+  if (!renewing && counts.entries === 0 && counts.orders === 0) return <p>{t('report.empty')}</p>;
   const save = () => {
+    if (renewing) return;
     const name = `dropshipping-copilot-${period.from}-${period.to}.${format}`;
     saveFile(name, format === 'csv' ? new Blob([toCsv(entriesSheet(data, i18n), locale)], { type: 'text/csv;charset=utf-8' })
       : new Blob([toXlsx(fullReport(data, i18n))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -40,12 +43,12 @@ function Contents({ period, format }: { period: Period; format: Format }) {
   };
   return (
     <>
-      <DataNotice query={queries.find(({ isError }) => isError) ?? entries} />
-      <p>{t('report.count', {
+      <DataNotice query={queries.find(({ isError }) => isError) ?? queries.find(({ isFetching }) => isFetching) ?? entries} />
+      <p>{renewing ? t('report.renewing') : t('report.count', {
         entries: t(counts.entries === 1 ? 'report.entries.one' : 'report.entries.other', { n: counts.entries }),
         orders: t(counts.orders === 1 ? 'report.orders.one' : 'report.orders.other', { n: counts.orders }),
       })}</p>
-      <div className="actions"><button type="button" className="btn primary" onClick={save}><Icon name="down" />{t('report.go')}</button></div>
+      <div className="actions"><button type="button" className="btn primary" aria-disabled={renewing} onClick={save}><Icon name="down" />{t('report.go')}</button></div>
       {saved !== null && <p role="status" className="long">{t('report.done', { name: saved })}</p>}
     </>
   );

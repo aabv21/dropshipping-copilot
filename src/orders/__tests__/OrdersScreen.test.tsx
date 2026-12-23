@@ -182,6 +182,60 @@ test('when the answer is lost, saving the sale again leaves one order', async ()
   expect(server.orders).toHaveLength(1);
 });
 
+test('when the answer is lost and where the sale is changes, the order is where the person said last', async () => {
+  const server = shop();
+  const form = await saleForm();
+  await userEvent.type(form.getByLabelText('Cuánto paga el cliente'), '89.900');
+  await userEvent.selectOptions(form.getByLabelText('Qué vendiste'), 'Cepillo de vapor');
+  await userEvent.click(form.getByLabelText('Ya llegó'));
+  await userEvent.type(form.getByLabelText('Qué día lo pidieron'), '2026-12-20');
+  server.loseAnswer = true;
+  await userEvent.click(form.getByRole('button', { name: 'Guardar venta' }));
+  expect(await form.findByRole('alert')).toHaveTextContent('No llegó la respuesta');
+  await userEvent.click(form.getByLabelText('Por enviar'));
+  await userEvent.click(form.getByRole('button', { name: 'Guardar venta' }));
+  await closed();
+  expect(server.orders).toMatchObject([{ state: 'placed', placed_on: '2026-12-20', delivered_on: null }]);
+  expect(server.entries.reduce((sum, { main_minor }) => sum + main_minor, 0)).toBe(0);
+});
+
+test('orders marked one after the other are all recorded', async () => {
+  const server = shop();
+  server.orders = [shipped('2026-12-15', 'Guía 1'), shipped('2026-12-16', 'Guía 2'), shipped('2026-12-17', 'Guía 3')];
+  open();
+  const arrived = (await card('¿Qué pasó con estos 3?')).getAllByRole('button', { name: 'Llegó' });
+  server.delay = 100;
+  for (const button of arrived) await userEvent.click(button);
+  await waitFor(() => { expect(screen.queryAllByText(/Guía/)).toEqual([]); }, { timeout: 3_000 });
+  expect(server.orders.map(({ state }) => state)).toEqual(['delivered', 'delivered', 'delivered']);
+});
+
+test('on a wifi with no way out, a change says at once that it failed, and does not wait for the lists to say it was done', async () => {
+  const server = shop();
+  server.orders = [shipped('2026-12-15', 'Guía 1')];
+  open();
+  const arrived = (await card('¿Qué pasó con este pedido?')).getByRole('button', { name: 'Llegó' });
+  server.online = false;
+  await userEvent.click(arrived);
+  expect(await screen.findByRole('alert')).toHaveTextContent('No llegó la respuesta');
+  server.online = true;
+  server.readsHang = true;
+  await userEvent.click(arrived);
+  expect(await screen.findByText('Cepillo de vapor: llegó hoy.', undefined, { timeout: 4_000 })).toBeVisible();
+}, 10_000);
+
+test('an order offers only the costs it can take', async () => {
+  const server = shop();
+  server.orders = [orderRow({ state: 'delivered', delivered_on: '2026-12-20' })];
+  open(`/ledger/orders?open=${server.orders[0]?.id ?? ''}`);
+  await userEvent.click((await sheet('Cepillo de vapor')).getByRole('button', { name: 'Agregar un costo' }));
+  const form = await sheet('Agregar un costo');
+  await userEvent.click(form.getByLabelText('Otro'));
+  const kinds = within(form.getByLabelText('Qué fue')).getAllByRole('option').map(({ textContent }) => textContent);
+  expect(kinds).toContain('Envío de devolución');
+  expect(kinds).not.toContain('Reembolso a un cliente');
+});
+
 test('an order shows its days, what it cost and what it leaves, and takes another cost', async () => {
   const server = shop();
   const order = shipped('2026-12-15', 'Guía 1', { units: 2 });

@@ -43,6 +43,8 @@ function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corr
   const { busy, error, run } = useTask<MessageKey>();
   // One per form, so tapping "Save" again after a lost answer can't record it twice.
   const [id] = useState(() => crypto.randomUUID());
+  /** A try reached the database, or may have: what it holds is no longer what the form started from. */
+  const [sent, setSent] = useState(false);
   const today = dayOf(new Date());
 
   const [currency, setCurrency] = useState<Currency>(start.currency ?? 'COP');
@@ -87,9 +89,10 @@ function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corr
         type, day, currency, amount_minor: minor, rate: asksRate ? ownRate : null, rate_source: asksRate ? 'own' : null,
         product_id: picked.id === '' ? null : picked.id, order_id: start.order_id ?? null, note: typedNote === '' ? null : typedNote,
       });
-      const unchanged = corrects !== undefined && JSON.stringify(entry) === JSON.stringify(argsOf(id, corrects));
+      const unchanged = !sent && corrects !== undefined && JSON.stringify(entry) === JSON.stringify(argsOf(id, corrects));
       const failure = unchanged ? null : await write(entry, corrects?.id);
       if (failure === null) onSaved(day);
+      else if (failure !== 'save.offline') setSent(true);
       return failure;
     });
   };
@@ -147,6 +150,8 @@ function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corr
 export function EntryForm({ corrects, start = corrects ?? {}, onSaved, onSold }: { corrects?: EntryRow; start?: Partial<Draft>; onSold?: (arrived: string | null) => void } & Saved) {
   const { t } = useI18n();
   const [type, setType] = useState<EntryType | null>(start.type ?? null);
+  // The refund of an order is written when the order comes back; the database takes no other.
+  const others = (start.order_id ?? null) === null ? OTHERS : OTHERS.filter((other) => other !== 'refund');
   const isOther = OTHERS.some((other) => other === type);
   const pick = (kind: EntryType, name: string, checked = type === kind) => (
     <label key={kind}><input type="radio" name="kind" checked={checked} onChange={() => { setType(kind); }} />{name}</label>
@@ -160,7 +165,7 @@ export function EntryForm({ corrects, start = corrects ?? {}, onSaved, onSold }:
       </div>
       {isOther && type !== null && (
         <Select label={t('form.kind')} name="type" value={type} onChange={({ target }) => { setType(target.value as EntryType); }}>
-          {OTHERS.map((other) => <option key={other} value={other}>{t(`type.${other}`)}</option>)}
+          {others.map((other) => <option key={other} value={other}>{t(`type.${other}`)}</option>)}
         </Select>
       )}
       {type === 'sale' ? onSold !== undefined && <OrderForm onSaved={onSold} /> : type !== null && <EntryFields type={type} corrects={corrects} start={start} onSaved={onSaved} />}

@@ -126,6 +126,25 @@ test('a figure that can’t be known yet says so instead of a number', async () 
   expect(unknown).toEqual(['Margen neto', 'Pedidos entregados', 'Publicidad por pedido', 'Máximo de publicidad por pedido', 'Lo que trae cada peso', 'Días en llegar', 'Venta promedio', 'Ganancia por hora']);
 });
 
+test('a file never comes from an old copy while the latest is being read', async () => {
+  const server = numbers();
+  open('/ledger/numbers');
+  await userEvent.click(await screen.findByRole('link', { name: 'Descargar reporte' }));
+  await (await panel()).findByText('25 movimientos y 33 pedidos.');
+  await userEvent.click((await panel()).getByRole('button', { name: 'Cerrar' }));
+  // Recorded on another device a while later.
+  server.entries.push(entryRow({ amount_minor: 700_000 }));
+  vi.setSystemTime(new Date(2026, 11, 23, 10, 10));
+  server.delay = 100;
+  await userEvent.click(screen.getByRole('link', { name: 'Descargar reporte' }));
+  const form = await panel();
+  await userEvent.click(form.getByRole('button', { name: 'Descargar' }));
+  expect(files).toHaveLength(0);
+  expect(form.getByText('Buscando lo último…')).toBeVisible();
+  expect(await form.findByText('26 movimientos y 33 pedidos.')).toBeVisible();
+  expect(csvRows((await download(form)).bytes)).toHaveLength(26);
+});
+
 test('other dates bring what there is between them, and wrong or empty ones give no file', async () => {
   const server = numbers();
   server.entries.push(entryRow({ day: '2026-10-05', amount_minor: 7_000 }));

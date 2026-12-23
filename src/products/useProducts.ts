@@ -24,10 +24,16 @@ export function useProductId(): (picked: PickedProduct) => Promise<{ id: string 
     if (typed === null) return { id };
     const name = typed.trim();
     if (isOffline()) return { error: 'save.offline' };
-    const { error, status } = await supabase.from('products').insert({ id: crypto.randomUUID(), name });
+    const added = { id: crypto.randomUUID(), name };
+    const { error, status } = await supabase.from('products').insert(added);
+    if (error === null) {
+      client.setQueryData<Product[]>(KEY, (now) => now && [...now, added]);
+      void client.invalidateQueries({ queryKey: KEY });
+      return added;
+    }
     if (status === 0) return { error: 'save.unsure' };
     // 23505: it was already there, perhaps from another device.
-    if (error !== null && error.code !== '23505') return { error: 'save.failed' };
+    if (error.code !== '23505') return { error: 'save.failed' };
     const products = await client.query({ queryKey: KEY, queryFn: readProducts, staleTime: 0 }).catch(() => []);
     const saved = products.find((product) => product.name.toLowerCase() === name.toLowerCase());
     return saved ?? { error: 'save.failed' };

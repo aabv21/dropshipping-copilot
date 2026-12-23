@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router';
 
 import { kpis, type Period } from '../../supabase/functions/_shared/kpis.ts';
+import { GROUP } from '../../supabase/functions/_shared/ledger.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { dayOf, daysName, daysOf, monthSaid, moveDay, moveMonth } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
@@ -43,6 +44,10 @@ function Figures({ period, month, when, product }: Chosen) {
   const figures = kpis({ entries: shown, orders: own(orders.data), time: own(time.data), period });
   const { kept, wentOut } = figures;
   const pesos = (minor: number) => formatMoney({ minor, currency: 'COP' }, locale);
+  const ofProduct = product !== undefined;
+  /** What the business spent with no product to its name: left out of the figures of one, which look better without it. */
+  const shared = (entries.data ?? []).reduce((sum, { type, day, main_minor, product_id }) => (product_id === null && GROUP[type] !== 'income' && day >= period.from && day <= period.to ? sum + main_minor : sum), 0);
+  const outside = ofProduct && shared > 0 && ` ${t('num.outside', { amount: pesos(shared) })}`;
   const queries = [entries, orders, waiting, time];
   if (queries.some(({ data }) => data === undefined)) return <DataNotice query={queries.find(({ data }) => data === undefined) ?? entries} />;
 
@@ -50,13 +55,13 @@ function Figures({ period, month, when, product }: Chosen) {
   return (
     <>
       <DataNotice query={queries.find(({ isError }) => isError) ?? entries} />
-      {isEmpty ? <><p>{t('home.quiet', { when })}</p><div className="actions"><TimeLink /></div></> : isTooSoon(figures) ? (
+      {isEmpty ? <><p>{t(ofProduct ? 'num.quiet.product' : 'home.quiet', { when })}</p><div className="actions"><TimeLink /></div></> : isTooSoon(figures) ? (
         <>
           <section className="card bleed">
             <h2>{t('ask.won')}</h2>
-            <p>{wentOut > 0 && <>{t('early.lead')} <strong className="num">{pesos(wentOut)}</strong> {when}. </>}<TooSoon pending={period.to < today ? 0 : own(waiting.data).length} /></p>
+            <p>{wentOut > 0 && <>{t('early.lead')} <strong className="num">{pesos(wentOut)}</strong> {when}. </>}<TooSoon pending={period.to < today ? 0 : own(waiting.data).length} />{outside}</p>
           </section>
-          <Missing figures={figures} />
+          <Missing figures={figures} ofProduct={ofProduct} />
         </>
       ) : (
         <>
@@ -67,15 +72,15 @@ function Figures({ period, month, when, product }: Chosen) {
                 <h3>{t(kept < 0 ? 'ledger.lost' : 'num.kept')}</h3>
                 <p className={`num figure ${kept < 0 ? 'neg' : ''}`}>{pesos(Math.abs(kept))}</p>
                 {month !== undefined && <Compared month={month} kept={kept} entries={shown} />}
-                <p className="muted small">{t('num.kept.what')}</p>
+                <p className="muted small">{t(ofProduct ? 'num.kept.product' : 'num.kept.what')}{outside}</p>
               </div>
               <Margin figures={figures} />
-              <PerHour figures={figures} />
+              <PerHour figures={figures} ofProduct={ofProduct} />
             </div>
           </section>
           <section className="card c6">
             <h2>{t('ask.ads')}</h2>
-            <div className="figures"><AdsPerOrder figures={figures} drawn /><PerPeso figures={figures} /></div>
+            <div className="figures"><AdsPerOrder figures={figures} drawn ofProduct={ofProduct} /><PerPeso figures={figures} /></div>
           </section>
           <section className="card c6">
             <h2>{t('ask.arrive')}</h2>
@@ -83,9 +88,9 @@ function Figures({ period, month, when, product }: Chosen) {
           </section>
         </>
       )}
-      <div className={product === undefined && !isEmpty ? 'columns' : ''}>
+      <div className={!ofProduct && !isEmpty ? 'columns' : ''}>
         <div className="lists"><WeeksChart weeks={weeks} entries={shown} product={product} /></div>
-        {!isEmpty && product === undefined && (
+        {!isEmpty && !ofProduct && (
           <div className="side"><ByProduct period={period} entries={shown} orders={orders.data ?? []} names={new Map(products.map(({ id, name }) => [id, name]))} /></div>
         )}
       </div>

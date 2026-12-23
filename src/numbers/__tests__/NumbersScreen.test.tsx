@@ -82,6 +82,25 @@ test('one product at a time: its figures, its weeks and the entries behind them'
   expect((await card('Semana del 21–27 de diciembre')).text()).toContain('Organizador de cables');
 });
 
+test('one product says which costs are not in its figures, and does not deny the ads and the time of the whole business', async () => {
+  const sold = orderRow({ state: 'delivered', placed_on: '2026-12-15', delivered_on: '2026-12-20' });
+  numbers({ orders: [sold], entries: [entryRow({ type: 'sale', day: '2026-12-20', amount_minor: 89_900, product_id: BRUSH.id, order_id: sold.id }), entryRow({ amount_minor: 466_000 })] });
+  open(`/ledger/numbers?product=${BRUSH.id}`);
+  const won = await card('¿Gané?');
+  expect(won.text()).toContain('Te quedaron$ 89.900');
+  expect(won.text()).toContain('Lo que entró menos lo que salió de este producto. No incluye $ 466.000 que no son de un solo producto.');
+  expect(won.text()).toContain('No has registrado tiempo para este producto.');
+  expect((await card('¿La publicidad se paga sola?')).text()).toContain('No has registrado publicidad para este producto.');
+});
+
+test('a product that has not sold yet says the same', async () => {
+  numbers({ orders: [], entries: [entryRow({ amount_minor: 466_000 }), entryRow({ type: 'product_cost', amount_minor: 28_000, product_id: BRUSH.id })] });
+  open(`/ledger/numbers?product=${BRUSH.id}`);
+  expect((await card('¿Gané?')).text()).toContain('No incluye $ 466.000 que no son de un solo producto.');
+  await userEvent.selectOptions(screen.getByLabelText('Producto'), 'Organizador de cables');
+  expect(await screen.findByText('No hay nada registrado de este producto en diciembre.')).toBeVisible();
+});
+
 test('three months, or the days that the person chooses', async () => {
   const data = december();
   data.entries.push(entryRow({ type: 'other_income', day: '2026-10-05', amount_minor: 100_000 }));
@@ -112,8 +131,8 @@ test('with little data it says what is missing, and shows no zero or percentage 
 
 test('when every order loses money before counting ads, it says so instead of giving a limit', async () => {
   numbers({
-    orders: [orderRow({ state: 'delivered', delivered_on: '2026-12-20', placed_on: '2026-12-15' })],
-    entries: [entryRow({ type: 'sale', day: '2026-12-20', amount_minor: 50_000 }), entryRow({ type: 'product_cost', amount_minor: 70_000 }), entryRow({ amount_minor: 5_000 })],
+    orders: Array.from({ length: 20 }, () => orderRow({ state: 'delivered', delivered_on: '2026-12-20', placed_on: '2026-12-15' })),
+    entries: [entryRow({ type: 'sale', day: '2026-12-20', amount_minor: 1_000_000 }), entryRow({ type: 'product_cost', amount_minor: 1_400_000 }), entryRow({ amount_minor: 5_000 })],
   });
   open('/ledger/numbers');
   expect((await card('¿La publicidad se paga sola?')).text()).toContain('Cada pedido te hace perder dinero incluso sin publicidad. Revisa el precio y los costos.');

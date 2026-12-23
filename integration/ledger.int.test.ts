@@ -111,7 +111,7 @@ test('every type the app offers is accepted, and the app adds up what the databa
   const sold = await order(ana, 1_000_000);
   await ana.rpc('set_order_state', { p_order_id: sold, p_state: 'delivered', p_day: '2025-07-31' }).throwOnError();
 
-  const { data } = await ana.from('ledger_entries').select('type, day, main_minor').gte('day', period.from).lte('day', period.to).throwOnError();
+  const { data } = await ana.from('ledger_entries').select('type, day, main_minor, order_id').gte('day', period.from).lte('day', period.to).throwOnError();
   const income = new Set(['sale', 'other_income']);
   const expected = data.reduce((sum, row) => sum + (income.has(row.type) ? row.main_minor : -row.main_minor), 0);
   const entries = data.map((row) => ({ ...row, type: row.type as EntryType }));

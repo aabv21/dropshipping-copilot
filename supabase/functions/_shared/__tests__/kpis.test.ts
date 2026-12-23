@@ -5,8 +5,9 @@ import { ENTRY_TYPES, type EntryType } from '../ledger.ts';
 
 const december = { from: '2026-12-01', to: '2026-12-31' };
 
-const entry = (type: EntryType, main_minor: number, day = '2026-12-10'): Entry => ({ type, main_minor, day });
+const entry = (type: EntryType, main_minor: number, day = '2026-12-10', order_id: string | null = null): Entry => ({ type, main_minor, day, order_id });
 const order = (state: Order['state'], fields: Partial<Order> = {}): Order => ({
+  id: crypto.randomUUID(),
   state,
   amount_minor: 89_900,
   placed_on: '2026-12-02',
@@ -80,8 +81,38 @@ describe('when there is little to say', () => {
   });
 
   test('ads that cost more than an order leaves show a negative limit, not a missing one', () => {
-    const bad = kpis({ entries: [entry('sale', 50_000), entry('product_cost', 60_000)], orders: [order('delivered')], time: [], period: december });
+    const bad = kpis({ entries: times(20, () => [entry('sale', 50_000), entry('product_cost', 60_000)]).flat(), orders: times(20, () => order('delivered')), time: [], period: december });
     expect(bad.breakEvenAds).toBe(-10_000);
+  });
+});
+
+describe('the most that ads can cost per order', () => {
+  const sold = times(20, () => entry('sale', 89_900));
+  const arrived = times(20, () => order('delivered'));
+  const limit = (more: Entry[], others: Order[] = []) => kpis({ entries: [...sold, ...more], orders: [...arrived, ...others], time: [], period: december }).breakEvenAds;
+
+  test('money that no order brought does not raise it', () => {
+    expect(limit([])).toBe(89_900);
+    expect(limit([entry('other_income', 200_000)])).toBe(89_900);
+  });
+
+  test('what an order still on its way has cost does not lower it', () => {
+    const open = times(8, () => order('shipped'));
+    expect(limit([entry('product_cost', 20_000, '2026-12-10', arrived[0]?.id), ...open.map(({ id }) => entry('product_cost', 42_500, '2026-12-10', id))], open)).toBe(88_900);
+  });
+
+  test('a cancelled order did cost what it cost', () => {
+    const cancelled = order('cancelled');
+    expect(limit([entry('product_cost', 20_000, '2026-12-10', cancelled.id)], [cancelled])).toBe(88_900);
+  });
+
+  test('it waits for 20 finished orders, and for most of the period to have finished', () => {
+    const after = (finished: number, open: number) => kpis({
+      entries: times(finished, () => entry('sale', 89_900)), orders: [...times(finished, () => order('delivered')), ...times(open, () => order('shipped'))], time: [], period: december,
+    }).breakEvenAds;
+    expect(after(19, 0)).toBeNull();
+    expect(after(20, 10)).toBe(89_900);
+    expect(after(20, 11)).toBeNull();
   });
 });
 

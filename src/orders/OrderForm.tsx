@@ -67,7 +67,8 @@ export function OrderForm({ order, onSaved }: { order?: OrderRow; onSaved: (arri
       const failure = await save({
         p_id: id, p_product: picked.id, p_units: count, p_amount: amount, p_placed_on: placed,
         ...(note.trim() !== '' && { p_note: note.trim() }),
-        ...(order === undefined && state !== 'placed' && { p_state: state, p_state_day: since }),
+        // Always said for a new one: a first try whose answer was lost may have left it in another state.
+        ...(order === undefined && { p_state: state, p_state_day: state === 'placed' ? placed : since }),
       });
       if (failure === null) onSaved(order === undefined && state === 'delivered' ? since : null);
       return failure;

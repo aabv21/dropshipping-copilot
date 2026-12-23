@@ -10,11 +10,21 @@ if (url === undefined || key === undefined) throw new Error('VITE_SUPABASE_URL a
 /** A dead connection would otherwise hold a request, and its spinner, for minutes. */
 const REQUEST_TIMEOUT_MS = 12_000;
 
+/** The limit holds for the reads too, which bring a signal of their own to be cancelled with. By hand, because phones from 2023 lack `AbortSignal.any`. */
+function limitedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const limit = new AbortController();
+  const stop = () => { limit.abort(); };
+  setTimeout(stop, REQUEST_TIMEOUT_MS);
+  if (init?.signal?.aborted === true) stop();
+  init?.signal?.addEventListener('abort', stop);
+  return fetch(input, { ...init, signal: limit.signal });
+}
+
 export const supabase = createClient<Database>(url, key, {
   auth: { storageKey: AUTH_STORAGE_KEY, flowType: 'pkce' },
   // TanStack Query already tries again, and knows when it did. Two layers would multiply the waits.
   db: { retry: false },
-  global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) }) },
+  global: { fetch: limitedFetch },
 });
 
 /** The ways to sign in that are switched on in the project, by name. */

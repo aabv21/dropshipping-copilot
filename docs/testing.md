@@ -13,7 +13,7 @@
 
 `pnpm db:test` runs the pgTAP tests in `supabase/tests/` against the local database. Each file rolls back, so it leaves nothing behind, and must not depend on the accounts already there. `database_audit.test.sql` holds the rules every new table and function has to meet.
 
-- Tests of the app never reach the network. `src/test/profile.ts` has a ready-made person, `src/test/session.ts` signs them in, and `src/test/server.ts` answers for the database, with the same limits and refusals. Its `loseAnswer` does what was asked and cuts the connection before saying so.
+- Tests of the app never reach the network. `src/test/profile.ts` has a ready-made person, `src/test/session.ts` signs them in, and `src/test/server.ts` answers for the database, with the same limits and refusals. Its `loseAnswer` does what was asked and cuts the connection before saying so, and `readsHang` leaves every read without an answer.
 - `src/test/december.ts` is the month of the approved screens, and `src/test/screen.tsx` opens the app on 23 December 2026. `src/test/workbook.ts` reads an Excel file with `unzip`, so what wrote the file isn't what checks it.
 - `signedIn()` in `integration/` and `arriveSignedIn()` in `e2e/` give a new person, already signed in. Call `removeInvited` at the end.
 - Write the test first and watch it fail for the right reason.
