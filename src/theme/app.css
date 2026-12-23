@@ -63,11 +63,17 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .bleed { margin-inline: -1rem; border-inline: 0; border-radius: 0; }
 .notice { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .75rem; border-radius: var(--radius-control); border: 1px solid var(--border); background: var(--surface); }
 
+.notice.pinned { position: sticky; z-index: 1; top: .5rem; padding-block: .25rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 1.25rem; border-bottom: 1px solid var(--border); }
+.tabs a { min-height: 2.75rem; display: inline-flex; align-items: center; text-decoration: none; color: var(--textMuted); border-bottom: 3px solid transparent; touch-action: manipulation; }
+.tabs a[aria-current] { color: var(--text); font-weight: 650; border-color: var(--text); }
+
 .steps { counter-reset: s; }
 .steps > li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border); }
 .steps > li:last-child { border: 0; }
 .steps > li > p { grid-column: 2; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
+.steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
 
 /* The money ruler. */
 .track { display: flex; gap: 2px; height: 2.25rem; }
@@ -89,6 +95,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .list > li:last-child { border-bottom: 0; padding-bottom: 0; }
 .row { display: flex; flex-wrap: wrap; gap: .25rem .75rem; justify-content: space-between; align-items: baseline; }
 .row > :first-child { min-width: 0; }
+.row > a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 
 /* The whole row opens the entry, and the link inside it says which one. */
 .entry { position: relative; }
@@ -98,7 +105,8 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .entry a::after { content: ''; position: absolute; inset: 0; }
 .entry a:hover { text-decoration: underline; }
 .amounts { display: grid; justify-items: end; }
-.ledger, .days { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+/* Lists and what they add up to: one under the other, or side by side. */
+.columns, .lists, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
 .form, .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1.25rem .75rem; align-items: start; }
@@ -180,9 +188,9 @@ progress { width: 100%; height: .5rem; accent-color: var(--text); }
   .settings > .profile { grid-area: 1 / 1 / span 2; }
   .settings > .prefs { grid-area: 3 / 1; }
   .settings > .account { grid-area: 2 / 2 / span 2; }
-  .ledger { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-  .ledger > .summary { grid-column: 2; }
-  .ledger > .days { grid-area: 1 / 1; }
+  .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .columns > .side { grid-area: 1 / 2; }
+  .columns > .lists { grid-area: 1 / 1; }
   .sheet { inset: 0 0 0 auto; width: 26rem; height: 100dvh; max-height: none; border-width: 0 0 0 1px; border-radius: 0; padding: 1.5rem 1.25rem; }
   .app.door { grid-template-columns: minmax(0, 1fr); align-content: center; }
   .app.door.split { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }

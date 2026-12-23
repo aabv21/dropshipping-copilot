@@ -3,17 +3,18 @@ import { type SyntheticEvent, useState } from 'react';
 import { type EntryType, toMain } from '../../supabase/functions/_shared/ledger.ts';
 import { type Currency, formatMoney, formatRate, parseAmount } from '../../supabase/functions/_shared/money.ts';
 import { dayName, dayOf } from '../i18n/dates.ts';
-import { type I18n, type MessageKey, useI18n } from '../i18n/index.ts';
+import { type MessageKey, useI18n } from '../i18n/index.ts';
+import { OrderForm } from '../orders/OrderForm.tsx';
 import { type PickedProduct, ProductPicker } from '../products/ProductPicker.tsx';
 import { useProductNamed } from '../products/useProducts.ts';
 import { Field } from '../ui/Field.tsx';
 import { Select } from '../ui/Select.tsx';
 import { useTask } from '../ui/useTask.ts';
-import { type EntryArgs, type EntryRow, type LedgerError, useWriteEntry } from './useEntries.ts';
+import { amountProblem, digits } from './amounts.ts';
+import { type EntryArgs, type EntryRow, useWriteEntry } from './useEntries.ts';
 import { useRate } from './useRate.ts';
 
 const COMMON = ['product_cost', 'shipping', 'ad_spend'] as const;
-// A sale isn't here: it is written by its order when it arrives.
 const OTHERS = ['other', 'payment_fee', 'platform_fee', 'return_shipping', 'import_cost', 'refund', 'tool', 'tax', 'other_income'] as const;
 const CURRENCIES: readonly { currency: Currency; name: MessageKey }[] = [{ currency: 'COP', name: 'form.cop' }, { currency: 'USD', name: 'form.usd' }];
 
@@ -21,19 +22,6 @@ const CURRENCIES: readonly { currency: Currency; name: MessageKey }[] = [{ curre
 type Draft = Pick<EntryRow, 'type' | 'day' | 'amount_minor' | 'currency' | 'rate' | 'rate_source' | 'product_id' | 'order_id' | 'note'>;
 
 type Problem = { field: 'amount' | 'rate' | 'day' | 'name'; text: string };
-
-/** Only the number, to be edited. */
-const digits = (text: string) => text.replace(/^\D+/, '');
-
-/** Why an amount wasn't understood. "1.5" is the usual shortcut for thousands or for millions, and guessing would be off by a thousand. */
-function amountProblem(text: string, currency: Currency, { locale, t }: I18n): string {
-  const short = /^\D*(\d{1,3})[.,](\d{1,2})$/.exec(text.trim());
-  if (currency === 'USD') return t('form.amount.usd');
-  if (short === null) return t('budget.amount');
-  const thousands = Math.round(Number(`${short[1] ?? ''}.${short[2] ?? ''}`) * 1_000);
-  const [low, high] = [thousands, thousands * 1_000].map((minor) => formatMoney({ minor, currency }, locale));
-  return t('form.amount.unclear', { low: low ?? '', high: high ?? '', example: digits(low ?? '') });
-}
 
 const argsOf = (id: string, { type, day, amount_minor, currency, rate, rate_source, product_id, order_id, note }: Draft): EntryArgs => ({
   p_id: id, p_type: type, p_day: day, p_amount: amount_minor, p_currency: currency,
@@ -44,18 +32,19 @@ const argsOf = (id: string, { type, day, amount_minor, currency, rate, rate_sour
   ...(note !== null && { p_note: note }),
 });
 
-/** Records an entry that starts with what is in `start`, or corrects one. */
-export function EntryForm({ corrects, start = corrects ?? {}, onSaved }: { corrects?: EntryRow; start?: Partial<Draft>; onSaved: (day: string) => void }) {
+type Saved = { onSaved: (day: string) => void };
+
+/** Everything about an entry but its kind. */
+function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corrects: EntryRow | undefined; start: Partial<Draft> } & Saved) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const write = useWriteEntry();
   const productNamed = useProductNamed();
-  const { busy, error, run } = useTask<LedgerError>();
+  const { busy, error, run } = useTask<MessageKey>();
   // One per form, so tapping "Save" again after a lost answer can't record it twice.
   const [id] = useState(() => crypto.randomUUID());
   const today = dayOf(new Date());
 
-  const [type, setType] = useState<EntryType | null>(start.type ?? null);
   const [currency, setCurrency] = useState<Currency>(start.currency ?? 'COP');
   const [amountText, setAmountText] = useState(start.amount_minor === undefined ? '' : digits(formatMoney({ minor: start.amount_minor, currency }, locale)));
   // Null while the official rate is the one to use.
@@ -83,7 +72,6 @@ export function EntryForm({ corrects, start = corrects ?? {}, onSaved }: { corre
   };
   const submit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (type === null) return;
     const found = check();
     setProblem(found);
     if (found !== null) {
@@ -110,64 +98,76 @@ export function EntryForm({ corrects, start = corrects ?? {}, onSaved }: { corre
     });
   };
 
-  const isOther = OTHERS.some((other) => other === type);
   return (
     <form className="form" noValidate onSubmit={submit}>
-      <div className="pick" role="radiogroup" aria-label={t('form.kinds')}>
-        {COMMON.map((kind) => (
-          <label key={kind}><input type="radio" name="kind" checked={type === kind} onChange={() => { setType(kind); }} />{t(`type.${kind}`)}</label>
+      <Field label={t('form.amount')} className="big" name="amount" inputMode="decimal" autoComplete="off" autoFocus={corrects !== undefined} value={amountText} error={problemOf('amount')}
+        onChange={({ target }) => { changes(setAmountText)(target.value); }} />
+      <div className="pick" role="radiogroup" aria-label={t('form.currency')}>
+        {CURRENCIES.map((option) => (
+          <label key={option.currency}>
+            <input type="radio" name="currency" checked={currency === option.currency} onChange={() => { changes(setCurrency)(option.currency); }} />{t(option.name)}
+          </label>
         ))}
-        <label><input type="radio" name="kind" checked={isOther} onChange={() => { setType('other'); }} />{t('form.kind.other')}</label>
       </div>
-      {type !== null && (
-        <>
-          {isOther && (
-            <Select label={t('form.kind')} name="type" value={type} onChange={({ target }) => { setType(target.value as EntryType); }}>
-              {OTHERS.map((other) => <option key={other} value={other}>{t(`type.${other}`)}</option>)}
-            </Select>
+      {currency === 'USD' && (
+        <div className="aside form">
+          {official === undefined && !asksRate && dayIsFine && <p>{t('budget.asking')}</p>}
+          {official === null && <p>{t('usd.none')}</p>}
+          {minor > 0 && rate > 0 && (
+            <p>{t(asksRate ? 'usd.is' : 'usd.is.official', {
+              pesos: formatMoney({ minor: toMain({ minor, currency }, rate), currency: 'COP' }, locale), rate: formatRate(rate, locale), day: dayName(official?.day ?? day, locale),
+            })}</p>
           )}
-          <Field label={t('form.amount')} className="big" name="amount" inputMode="decimal" autoComplete="off" autoFocus={corrects !== undefined} value={amountText} error={problemOf('amount')}
-            onChange={({ target }) => { changes(setAmountText)(target.value); }} />
-          <div className="pick" role="radiogroup" aria-label={t('form.currency')}>
-            {CURRENCIES.map((option) => (
-              <label key={option.currency}>
-                <input type="radio" name="currency" checked={currency === option.currency} onChange={() => { changes(setCurrency)(option.currency); }} />{t(option.name)}
-              </label>
-            ))}
-          </div>
-          {currency === 'USD' && (
-            <div className="aside form">
-              {official === undefined && !asksRate && dayIsFine && <p>{t('budget.asking')}</p>}
-              {official === null && <p>{t('usd.none')}</p>}
-              {minor > 0 && rate > 0 && (
-                <p>{t(asksRate ? 'usd.is' : 'usd.is.official', {
-                  pesos: formatMoney({ minor: toMain({ minor, currency }, rate), currency: 'COP' }, locale), rate: formatRate(rate, locale), day: dayName(official?.day ?? day, locale),
-                })}</p>
-              )}
-              {asksRate && (
-                <Field label={t('usd.own')} name="rate" inputMode="decimal" autoComplete="off" autoFocus={rateText === ''} value={rateText ?? ''} error={problemOf('rate')}
-                  onChange={({ target }) => { changes(setRateText)(target.value); }} />
-              )}
-              {official !== null && official !== undefined && (
-                <div className="actions">
-                  <button type="button" className="btn quiet" onClick={() => { changes(setRateText)(asksRate ? null : ''); }}>{t(asksRate ? 'usd.official.use' : 'usd.own.use')}</button>
-                </div>
-              )}
+          {asksRate && (
+            <Field label={t('usd.own')} name="rate" inputMode="decimal" autoComplete="off" autoFocus={rateText === ''} value={rateText ?? ''} error={problemOf('rate')}
+              onChange={({ target }) => { changes(setRateText)(target.value); }} />
+          )}
+          {official !== null && official !== undefined && (
+            <div className="actions">
+              <button type="button" className="btn quiet" onClick={() => { changes(setRateText)(asksRate ? null : ''); }}>{t(asksRate ? 'usd.official.use' : 'usd.own.use')}</button>
             </div>
           )}
-          <div className="pair">
-            {/* An entry of an order is about the product of that order. */}
-            {(start.order_id ?? null) === null && <ProductPicker label={t('form.product')} picked={product} error={problemOf('name')} onChange={changes(setProduct)} />}
-            <Field label={t('form.day')} name="day" type="date" min="2000-01-01" max={today} value={day} error={problemOf('day')} onChange={({ target }) => { changes(setDay)(target.value); }} />
-          </div>
-          {note !== null && <Field label={t('form.note')} name="note" maxLength={280} autoComplete="off" autoFocus={note === ''} value={note} onChange={({ target }) => { setNote(target.value); }} />}
-          {error !== null && <p className="neg" role="alert">{t(error)}</p>}
-          <div className="actions">
-            <button type="submit" className="btn primary" aria-disabled={busy}>{t(corrects === undefined ? 'form.save' : 'form.save.correction')}</button>
-            {note === null && <button type="button" className="btn quiet" onClick={() => { setNote(''); }}>{t('form.note.add')}</button>}
-          </div>
-        </>
+        </div>
       )}
+      <div className="pair">
+        {/* An entry of an order is about the product of that order. */}
+        {(start.order_id ?? null) === null && <ProductPicker label={t('form.product')} none={t('product.none')} picked={product} error={problemOf('name')} onChange={changes(setProduct)} />}
+        <Field label={t('form.day')} name="day" type="date" min="2000-01-01" max={today} value={day} error={problemOf('day')} onChange={({ target }) => { changes(setDay)(target.value); }} />
+      </div>
+      {note !== null && <Field label={t('form.note')} name="note" maxLength={280} autoComplete="off" autoFocus={note === ''} value={note} onChange={({ target }) => { setNote(target.value); }} />}
+      {error !== null && <p className="neg" role="alert">{t(error)}</p>}
+      <div className="actions">
+        <button type="submit" className="btn primary" aria-disabled={busy}>{t(corrects === undefined ? 'form.save' : 'form.save.correction')}</button>
+        {note === null && <button type="button" className="btn quiet" onClick={() => { setNote(''); }}>{t('form.note.add')}</button>}
+      </div>
     </form>
+  );
+}
+
+/**
+ * Records anything, starting with what is in `start`, or corrects an entry. The rest of the form waits for the kind, because a wrong one
+ * chosen beforehand would misfile a cost in silence. A sale is an order, with its own form; it is offered only with `onSold`.
+ */
+export function EntryForm({ corrects, start = corrects ?? {}, onSaved, onSold }: { corrects?: EntryRow; start?: Partial<Draft>; onSold?: (arrived: string | null) => void } & Saved) {
+  const { t } = useI18n();
+  const [type, setType] = useState<EntryType | null>(start.type ?? null);
+  const isOther = OTHERS.some((other) => other === type);
+  const pick = (kind: EntryType, name: string, checked = type === kind) => (
+    <label key={kind}><input type="radio" name="kind" checked={checked} onChange={() => { setType(kind); }} />{name}</label>
+  );
+  return (
+    <div className="form">
+      <div className="pick" role="radiogroup" aria-label={t('form.kinds')}>
+        {onSold !== undefined && pick('sale', t('form.kind.sale'))}
+        {COMMON.map((kind) => pick(kind, t(`type.${kind}`)))}
+        {pick('other', t('form.kind.other'), isOther)}
+      </div>
+      {isOther && type !== null && (
+        <Select label={t('form.kind')} name="type" value={type} onChange={({ target }) => { setType(target.value as EntryType); }}>
+          {OTHERS.map((other) => <option key={other} value={other}>{t(`type.${other}`)}</option>)}
+        </Select>
+      )}
+      {type === 'sale' ? onSold !== undefined && <OrderForm onSaved={onSold} /> : type !== null && <EntryFields type={type} corrects={corrects} start={start} onSaved={onSaved} />}
+    </div>
   );
 }

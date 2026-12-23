@@ -4,6 +4,7 @@ import { HomeScreen } from '../home/HomeScreen.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { LedgerScreen } from '../ledger/LedgerScreen.tsx';
 import { MoreScreen } from '../more/MoreScreen.tsx';
+import { OrdersScreen } from '../orders/OrdersScreen.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { SoonScreen } from './SoonScreen.tsx';
 
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
       { path: 'radar', element: <SoonScreen place="radar" /> },
       { path: 'camera', element: <SoonScreen place="camera" /> },
       { path: 'ledger', element: <LedgerScreen /> },
+      { path: 'ledger/orders', element: <OrdersScreen /> },
       { path: 'more', element: <MoreScreen /> },
       { path: '*', element: <LostScreen /> },
     ],

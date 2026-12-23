@@ -15,8 +15,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     return () => { element?.close(); };
   }, []);
 
+  // The browser says it closed a moment later. By then the panel may be gone because the person moved on, and there is nothing to close.
   return (
-    <dialog ref={dialog} className="sheet" aria-labelledby={id} onClose={(event) => { if (!event.currentTarget.open) onClose(); }}>
+    <dialog ref={dialog} className="sheet" aria-labelledby={id} onClose={(event) => { if (!event.currentTarget.open && dialog.current !== null) onClose(); }}>
       <div className="row">
         <h2 id={id}>{title}</h2>
         <button type="button" className="btn quiet" onClick={() => { dialog.current?.close(); }}>{t('form.close')}</button>

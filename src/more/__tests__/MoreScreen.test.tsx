@@ -66,7 +66,8 @@ test('a device where nobody has chosen takes the language and the appearance of 
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-CO']);
   open();
   expect(await screen.findByRole('heading', { level: 1, name: 'More' })).toBeVisible();
-  expect(screen.getByLabelText('Dark')).toBeChecked();
+  // The language and the appearance arrive one right after the other, not together.
+  await waitFor(() => { expect(screen.getByLabelText('Dark')).toBeChecked(); });
   expect(document.documentElement.dataset['theme']).toBe('dark');
   vi.restoreAllMocks();
 });

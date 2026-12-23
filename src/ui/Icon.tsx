@@ -5,6 +5,8 @@ const PATHS = {
   money: 'M5 4h12l2 2v14H5zM9 9h6M9 13h6M9 17h3',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  cross: 'M6 6l12 12M18 6L6 18',
   edit: 'M5 19h3L19 8l-3-3L5 16z',
   chart: 'M5 20V10M12 20V4M19 20v-7',
   box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',

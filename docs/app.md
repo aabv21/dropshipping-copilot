@@ -25,14 +25,25 @@ After that, `src/app/App.tsx` reads the profile and decides: the first steps if 
 
 ## Money
 
-`src/ledger/` shows one month at a time, at `/ledger?month=2026-11`; with no month, the current one. The database rules behind it are in [`database.md`](database.md#the-ledger).
+Money has two parts so far, entries (`/ledger`) and orders (`/ledger/orders`). The month and the open panel are in the address: `/ledger?month=2026-11`; with no month, the current one. The database rules behind them are in [`database.md`](database.md#the-ledger).
 
-- `useEntries(month)` reads the whole month, 1,000 rows at a time, and checks the count: a total made from part of them would be wrong without looking wrong.
+### Entries
+
+- `readAll()` reads a list 1,000 rows at a time and checks the count: a total made from part of them would be wrong without looking wrong. Entries and orders are read with it.
 - `linesOf()` turns rows into what a person sees: an entry, what it said before, and whether it was cancelled. The rows that cancel others are never shown on their own, but they do count in the totals.
 - `<EntryForm>` records and corrects. Each form makes one id when it opens, so saving again after a lost answer can't leave two entries. If the first try was saved with something else, it says so.
 - An amount like "1.5" is asked again, because it could be 1,500 or 1,500,000.
 - In dollars, the form shows the pesos and the rate before saving. With no official rate for that day it asks for one.
+- The rest of the form waits for the kind: one chosen beforehand would misfile a cost in silence. A sale has a form of its own, because it is an order.
 - A product is added from the same form. Its name is unique, ignoring case, so writing it twice gives the same product.
+
+### Orders
+
+- The ones on their way for more than 5 days come first, with one tap to say whether they arrived or came back. The tap can be undone.
+- An order writes its own sale and refund in the ledger, so those entries lead to the order instead of having a "Correct" button.
+- A sale recorded as already delivered asks for the day it was ordered. Taking today for granted would make up the days it took.
+- When an order comes back, the panel asks what the return cost, unless it is already recorded.
+- Changing an order waits for the lists to be read again, so no order is ever in two states on screen.
 
 ## With no connection
 

@@ -11,12 +11,13 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - sign in with a code sent to their email, with no password;
 - answer five short steps: where they sell, their test budget, their channels, what they like to sell, and their experience;
 - see how many product tests that budget allows, and change it at any time;
+- record a sale and follow it until it arrives or comes back: it counts as income only when it is delivered, and what it cost is kept with it;
 - record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark;
 - download everything they have saved, or delete their account.
 
-Orders and the business figures are next: their data and math are in place, and their screens are on their way. After them come products and tests.
+The business figures are next: their math is in place, and their screen is on its way. After them come products and tests.
 
 ## Quick start
 

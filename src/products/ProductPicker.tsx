@@ -8,14 +8,15 @@ export type PickedProduct = { id: string; name: string | null };
 
 const NEW = 'new';
 
-export function ProductPicker({ label, picked, error, onChange }: { label: string; picked: PickedProduct; error: string | null; onChange: (picked: PickedProduct) => void }) {
+/** `none` is the option of not choosing any. */
+export function ProductPicker({ label, none, picked, error, onChange }: { label: string; none: string; picked: PickedProduct; error: string | null; onChange: (picked: PickedProduct) => void }) {
   const { t } = useI18n();
   const { data: products = [] } = useProducts();
   return (
     <>
-      <Select label={label} name="product" value={picked.name === null ? picked.id : NEW}
+      <Select label={label} name="product" value={picked.name === null ? picked.id : NEW} error={picked.name === null ? error : null}
         onChange={({ target }) => { onChange(target.value === NEW ? { id: '', name: '' } : { id: target.value, name: null }); }}>
-        <option value="">{t('product.none')}</option>
+        <option value="">{none}</option>
         {products.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         <option value={NEW}>{t('product.add')}</option>
       </Select>

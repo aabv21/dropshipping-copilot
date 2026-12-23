@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { formatMoney, formatRate } from '../../supabase/functions/_shared/money.ts';
 import { dayName, dayOf } from '../i18n/dates.ts';
-import { type I18n, useI18n } from '../i18n/index.ts';
+import { type I18n, type MessageKey, useI18n } from '../i18n/index.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { Amount } from './Amount.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import type { Line } from './lines.ts';
-import { type EntryRow, type LedgerError, useWriteEntry } from './useEntries.ts';
+import { address } from './place.ts';
+import { type EntryRow, useWriteEntry } from './useEntries.ts';
 
 /** The dollars behind an amount and the rate they were turned into pesos at. */
 export const dollarsText = ({ amount_minor: minor, currency, rate, rate_day: day, rate_source: source }: EntryRow, { locale, t }: I18n) => (rate === null || day === null ? null
@@ -40,7 +42,7 @@ function History({ line: { entry, before, cancelled } }: { line: Line }) {
 function Actions({ entry, onCorrect, onDone }: { entry: EntryRow; onCorrect: () => void; onDone: () => void }) {
   const { t } = useI18n();
   const write = useWriteEntry();
-  const { busy, error, run } = useTask<LedgerError>();
+  const { busy, error, run } = useTask<MessageKey>();
   const [asking, setAsking] = useState(false);
   const cancel = () => {
     void run(async () => {
@@ -87,6 +89,7 @@ export function EntrySheet({ line, product, onClose, onSaved }: { line: Line; pr
       <table className="parts"><tbody>{facts.map(([name, value]) => <tr key={name}><th scope="row">{name}</th><td>{value}</td></tr>)}</tbody></table>
       <History line={line} />
       {ofOrder && <p className="muted">{t('entry.of.order')}</p>}
+      {entry.order_id !== null && <div className="actions"><Link className="btn" to={address('/ledger/orders', { open: entry.order_id })}>{t('entry.see.order')}</Link></div>}
       {!ofOrder && cancelled === undefined && <Actions entry={entry} onCorrect={() => { setCorrecting(true); }} onDone={onClose} />}
     </Sheet>
   );

@@ -1,0 +1,19 @@
+import { useSearchParams } from 'react-router';
+
+import { dayOf } from '../i18n/dates.ts';
+
+const MONTH = /^20\d\d-(?:0[1-9]|1[0-2])$/;
+const thisMonth = () => dayOf(new Date()).slice(0, 7);
+
+/** The month, the view and the open panel are part of the address, so the back button of a phone closes a panel and a link can open it. */
+export function address(path: '/ledger' | '/ledger/orders', { month = thisMonth(), ...rest }: { month?: string; show?: 'done'; open?: string } = {}): string {
+  const params = new URLSearchParams({ ...(month !== thisMonth() && { month }), ...rest });
+  return params.size === 0 ? path : `${path}?${params.toString()}`;
+}
+
+/** The month in the address, or the current one if there is none that makes sense. */
+export function useMonth(): string {
+  const [params] = useSearchParams();
+  const asked = params.get('month') ?? '';
+  return MONTH.test(asked) && asked < thisMonth() ? asked : thisMonth();
+}
