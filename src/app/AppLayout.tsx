@@ -9,7 +9,7 @@ const PLACES = [
   { name: 'home', path: '/' },
   { name: 'radar', path: '/radar' },
   { name: 'camera', path: '/camera' },
-  { name: 'money', path: '/money' },
+  { name: 'money', path: '/ledger' },
   { name: 'more', path: '/more' },
 ] as const;
 

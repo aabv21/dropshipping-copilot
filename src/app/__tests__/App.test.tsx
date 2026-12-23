@@ -66,7 +66,7 @@ test('what another person left on this device is not shown', async () => {
 });
 
 test('the menu has the five places and marks where you are', async () => {
-  open('/money');
+  open('/ledger');
   const menu = await screen.findByRole('navigation');
   expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual(['Inicio', 'Radar', 'Cámara', 'Cuentas', 'Más']);
   expect(within(menu).getByRole('link', { current: 'page' })).toHaveTextContent('Cuentas');

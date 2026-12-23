@@ -52,7 +52,7 @@ export function HomeScreen() {
         </ol>
         <div className="actions">
           <Link className="btn primary" to="/camera"><Icon name="camera" />{t('empty.check')}</Link>
-          <Link className="btn" to="/money">{t('empty.log')}</Link>
+          <Link className="btn" to="/ledger">{t('empty.log')}</Link>
         </div>
       </section>
       {query.data !== undefined && <BudgetCard profile={query.data} />}
