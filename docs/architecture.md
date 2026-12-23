@@ -8,7 +8,7 @@ A static React app, built with Vite, that talks to a Supabase project of its own
 
 - `src/`: the app. `src/main.tsx` mounts it, `src/app/routes.tsx` lists its screens, and each part has its own folder. See [`app.md`](app.md).
 - `src/sw.ts` and `scripts/offline-files.ts`: the copy of the app's files that opens with no connection.
-- `supabase/functions/_shared/`: money, budget and rate rules, shared by the app and future server functions. They import nothing from outside.
+- `supabase/functions/_shared/`: money, budget, rate and profit rules, shared by the app and future server functions. They import nothing from outside. `kpis.ts` computes every figure the app shows about the business.
 - `supabase/`: the database, its tests and the sign-in email. See [`database.md`](database.md).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.
 
@@ -26,7 +26,7 @@ Two rules shape everything else:
 ## Who decides what
 
 - **The database decides what each person may read and write.** The app only decides what to show. Changing the app in the browser gains nothing.
-- There is no server of our own yet. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`.
+- There is no server of our own yet. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
 - `ui/`, `i18n/`, `theme/` and `lib/` never import from a part of the app; the parts import from them.
 
 ## Regenerating the diagrams

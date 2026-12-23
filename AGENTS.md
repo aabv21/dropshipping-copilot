@@ -40,7 +40,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `e2e/` | tests of the built app in a browser |
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
-| `supabase/functions/_shared/` | money, budget and rate rules used by the app and the server |
+| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |
 
@@ -48,6 +48,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 
 - **Free first.** The app must be complete with no outside service connected. Build the manual path before the integration, and keep the integration off by default.
 - **Money is whole minor units.** Read it with `parseAmount`, write it with `formatMoney`, and never round what a person typed.
+- **The ledger only grows.** A fix is a reversal plus a new entry, through `correct_entry`. Totals add `main_minor` and come from `kpis.ts`.
 - **Never invent a number.** If a value is missing, the screen says so. Every figure shows where it comes from.
 - **Never spend, publish or delete** on a person's behalf without their explicit confirmation.
 - Secrets never enter the repository. Only `VITE_*` values reach the browser, and none of them is a secret.
@@ -83,6 +84,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 ## Branches and pull requests
 
 - `main` and `develop` are protected. Work on a branch and open a pull request into `develop`. The owner merges.
+- **Don't wait for a merge.** If the previous pull request is still open, branch from it and use its branch as the base. When it is merged, move yours: `git rebase --onto origin/develop <last commit of the previous branch>`.
 - Conventional Commits. **No AI attribution** in commits or pull requests: no `Co-Authored-By`, no "Generated with".
 
 ## Definition of done

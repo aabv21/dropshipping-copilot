@@ -2,9 +2,9 @@
 
 [`AGENTS.md`](AGENTS.md) is the working guide for people and AI agents alike: the commands, the guardrails, the conventions, the documentation map and the Definition of done.
 
-1. Branch from `develop` (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
+1. Branch from `develop` (`feat/…`, `fix/…`, `docs/…`, `chore/…`), or from the last open pull request if yours builds on it.
 2. Make the change with its tests, and run the Definition of done locally.
-3. Open a pull request into `develop`, titled in [Conventional Commits](https://www.conventionalcommits.org/) form. It's squash-merged once CI is green.
+3. Open a pull request into the branch you started from, titled in [Conventional Commits](https://www.conventionalcommits.org/) form. It's squash-merged once CI is green.
 
 ## CI
 

@@ -15,7 +15,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - use it in Spanish or English, light or dark;
 - download everything they have saved, or delete their account.
 
-Products, tests and the ledger come next.
+The ledger is next: its data and its math are in place, and its screens are on their way. After it come products and tests.
 
 ## Quick start
 
