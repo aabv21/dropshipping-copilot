@@ -12,8 +12,11 @@ export function budgetBand(tests: number): 'none' | 'little' | 'more' {
   return tests <= 2 ? 'little' : 'more';
 }
 
-/** A starting point for someone who has no budget yet: 200 USD a month and 60 per test, in round pesos. */
+/** A starting point for someone who has no budget yet. */
+export const SUGGESTED_USD = { monthly: 200, maxLossPerTest: 60 } as const;
+
+/** The suggested budget in round pesos. */
 export function suggestedBudget(copPerUsd: number): { monthly: number; maxLossPerTest: number } {
   const roundPesos = (usd: number) => Math.round((usd * copPerUsd) / 10_000) * 10_000;
-  return { monthly: roundPesos(200), maxLossPerTest: roundPesos(60) };
+  return { monthly: roundPesos(SUGGESTED_USD.monthly), maxLossPerTest: roundPesos(SUGGESTED_USD.maxLossPerTest) };
 }

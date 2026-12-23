@@ -25,8 +25,14 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 
 | Path | What |
 |---|---|
-| `src/app/` | the root component |
-| `src/test/` | test setup |
+| `src/app/` | the root component, the routes, the menu and the update notice |
+| `src/home/`, `src/profile/` | one folder per part of the app: its screens and its data |
+| `src/i18n/` | every text on screen, in `en.ts` and `es.ts` |
+| `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
+| `src/ui/` | pieces used by more than one part |
+| `src/lib/` | the database client, the saved session and the offline data |
+| `src/sw.ts` | the service worker: the app's own files, offline |
+| `src/test/` | test setup and shared examples |
 | `src/lib/database.types.ts` | generated from the database, never edited by hand |
 | `scripts/` | repository tooling and the owner's commands, run with `node scripts/<name>.ts` |
 | `integration/` | tests against the local database |
@@ -54,6 +60,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 - Tests sit in `__tests__/` next to the code, and are written first.
 - Comments say why, not what. A deliberate simplification gets one `NOTE:` line with its limit and the way out.
 - Look up anything keyed by outside text in a `Map`, never in a plain object.
+- No text in a component: add a key to `en.ts` and `es.ts`, and use `t()`.
+- Styles use the tokens. Orange (`--accent`) only ever means "up to here": a limit the person set or shouldn't pass.
 - Lint exceptions live in `eslint.config.ts`, never inline.
 
 ## Docs to update with each kind of change
@@ -63,6 +71,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | A command, folder or guardrail | this file |
 | Something a person can see or do | `README.md` |
 | A new part, or how parts talk | `docs/architecture.md` |
+| Languages, themes, offline use or updates | `docs/app.md` |
 | A table, column, policy or database function | `docs/database.md` |
 | How tests run | `docs/testing.md` |
 | CI or dependency policy | `CONTRIBUTING.md` |

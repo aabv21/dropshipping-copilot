@@ -1,4 +1,4 @@
-import type { Locale } from './locale.ts';
+import { type Locale, REGION } from './locale.ts';
 
 export type Currency = 'COP' | 'USD';
 
@@ -35,7 +35,7 @@ export function parseAmount(text: string, currency: Currency, locale: Locale): n
 
 export function formatMoney({ minor, currency }: Money, locale: Locale): string {
   const digits = DECIMALS[currency];
-  return new Intl.NumberFormat(locale === 'es' ? 'es-CO' : 'en-US', {
+  return new Intl.NumberFormat(REGION[locale], {
     style: 'currency',
     currency,
     minimumFractionDigits: digits,

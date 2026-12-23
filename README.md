@@ -6,7 +6,7 @@ A web app, for phone and desktop, that helps someone who sells by dropshipping i
 
 ## Status
 
-Foundation in progress: the project base and the database are in place, with no screens yet.
+Foundation in progress. The app installs on a phone or computer, opens with no connection, and shows Home with the test budget, in Spanish and English, light and dark. Signing in from the screen, and the other places, come next.
 
 ## Quick start
 
@@ -23,6 +23,7 @@ pnpm dev        # http://127.0.0.1:5273
 
 - [`AGENTS.md`](AGENTS.md): how to work in this repository, for people and AI agents.
 - [`docs/architecture.md`](docs/architecture.md): the parts and how they fit.
+- [`docs/app.md`](docs/app.md): languages, themes, offline use and updates.
 - [`docs/database.md`](docs/database.md): tables, rules and who can do what.
 - [`docs/local-stack.md`](docs/local-stack.md): the local database, its ports and its emails.
 - [`docs/testing.md`](docs/testing.md): what is tested, and how to run it.

@@ -1,0 +1,33 @@
+/// <reference lib="webworker" />
+export {}; // a module, so `self` below is this file's own
+
+// Keeps a copy of the app's own files so it opens with no connection. A person's data never passes through here:
+// it comes from another address and is kept by offlineCache.ts.
+declare const self: ServiceWorkerGlobalScope & { APP: { version: string; files: string[] } };
+
+const PREFIX = 'app-';
+// Written at the top of this file by the build (scripts/offline-files.ts).
+const { version, files } = self.APP;
+const name = PREFIX + version;
+
+self.addEventListener('install', (event) => {
+  // `reload` skips the browser's own cache, which could still hold the previous version.
+  event.waitUntil(caches.open(name).then((cache) => cache.addAll(files.map((file) => new Request(file, { cache: 'reload' })))));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((old) => old.startsWith(PREFIX) && old !== name).map((old) => caches.delete(old)))));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'update') void self.skipWaiting();
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  // Every address of the app is the same page.
+  const wanted = request.mode === 'navigate' ? '/' : request;
+  // `ignoreVary`: a host that answers "Vary: Origin" would make every script miss its saved copy.
+  event.respondWith(caches.open(name).then((cache) => cache.match(wanted, { ignoreVary: true })).then((saved) => saved ?? fetch(request)));
+});

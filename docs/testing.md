@@ -11,6 +11,7 @@
 
 `pnpm db:test` runs the pgTAP tests in `supabase/tests/` against the local database. Each file rolls back, so it leaves nothing behind, and must not depend on the accounts already there. `database_audit.test.sql` holds the rules every new table and function has to meet.
 
+- Tests of the app never reach the network. `src/test/profile.ts` has a ready-made person.
 - Write the test first and watch it fail for the right reason.
 - Tests run with every optional key missing, because that is how the app works by default.
 - Test data is fictional: `example.com` emails, invented products and amounts.

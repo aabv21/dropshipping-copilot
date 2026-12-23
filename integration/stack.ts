@@ -50,3 +50,21 @@ export async function codeFor(email: string): Promise<string> {
   }
   throw new Error(`no code arrived for ${email}`);
 }
+
+const invited: string[] = [];
+
+/** A new address with an invitation. */
+export async function invite(): Promise<string> {
+  const email = newEmail();
+  const { error } = await admin.from('invitations').insert({ email });
+  if (error !== null) throw error;
+  invited.push(email);
+  return email;
+}
+
+/** Removes the invitations of this file and the accounts made with them. */
+export async function removeInvited(): Promise<void> {
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  for (const user of data.users) if (user.email !== undefined && invited.includes(user.email)) await admin.auth.admin.deleteUser(user.id);
+  await admin.from('invitations').delete().in('email', invited);
+}

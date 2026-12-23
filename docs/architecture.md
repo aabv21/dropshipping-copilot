@@ -1,8 +1,9 @@
 # Architecture
 
-A static React app, built with Vite, that will talk to a Supabase project of its own.
+A static React app, built with Vite, that talks to a Supabase project of its own.
 
-- `src/app/`: the root component. `src/main.tsx` mounts it.
+- `src/`: the app. `src/main.tsx` mounts it, `src/app/routes.tsx` lists its screens, and each part has its own folder. See [`app.md`](app.md).
+- `src/sw.ts` and `scripts/offline-files.ts`: the copy of the app's files that opens with no connection.
 - `supabase/functions/_shared/`: money, budget and rate rules, shared by the app and future server functions. They import nothing from outside.
 - `supabase/`: the database, its tests and the sign-in email. See [`database.md`](database.md).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.

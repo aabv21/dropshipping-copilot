@@ -1,22 +1,8 @@
 import { afterAll, expect, test } from 'vitest';
 
-import { admin, codeFor, newEmail, visitor } from './stack.ts';
+import { admin, codeFor, invite, newEmail, removeInvited, visitor } from './stack.ts';
 
-const invited: string[] = [];
-
-async function invite(): Promise<string> {
-  const email = newEmail();
-  const { error } = await admin.from('invitations').insert({ email });
-  if (error !== null) throw error;
-  invited.push(email);
-  return email;
-}
-
-afterAll(async () => {
-  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  for (const user of data.users) if (user.email !== undefined && invited.includes(user.email)) await admin.auth.admin.deleteUser(user.id);
-  await admin.from('invitations').delete().in('email', invited);
-});
+afterAll(removeInvited);
 
 test('an invited person gets in with the emailed code and finds their own profile', async () => {
   const email = await invite();
