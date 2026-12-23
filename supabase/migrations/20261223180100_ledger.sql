@@ -1,7 +1,7 @@
 -- The ledger: every peso in or out, written once. Fixing a mistake adds rows; nothing is changed or erased.
 
 create table public.ledger_entries (
-  id uuid primary key,
+  id uuid not null,
   user_id uuid not null references auth.users (id) on delete cascade,
   type text not null check (type in (
     'sale', 'other_income',
@@ -22,7 +22,7 @@ create table public.ledger_entries (
   reverses uuid,
   replaces uuid,
   created_at timestamptz not null default now(),
-  unique (user_id, id),
+  primary key (user_id, id),
   foreign key (user_id, product_id) references public.products (user_id, id),
   foreign key (user_id, order_id) references public.orders (user_id, id),
   -- Unique, so two corrections at the same time can't cancel an entry twice.
@@ -117,7 +117,7 @@ begin
     case when v_rate is null then p_amount else pg_catalog.round(p_amount * v_rate / 100) end,
     p_product, p_order, p_note, p_replaces
   )
-  on conflict (id) do nothing;
+  on conflict (user_id, id) do nothing;
 end;
 $$;
 
@@ -248,14 +248,9 @@ begin
 
   insert into public.orders as o (id, user_id, product_id, units, amount_minor, placed_on, note)
   values (p_id, v_user, p_product, p_units, p_amount, p_placed_on, p_note)
-  on conflict (id) do update
+  on conflict (user_id, id) do update
   set product_id = excluded.product_id, units = excluded.units, amount_minor = excluded.amount_minor, placed_on = excluded.placed_on, note = excluded.note
-  where o.user_id = v_user
   returning o.* into v_order;
-
-  if not found then
-    raise exception 'not_found' using errcode = 'P0001';
-  end if;
 
   if p_state is null then
     perform private.sync_order(v_order);

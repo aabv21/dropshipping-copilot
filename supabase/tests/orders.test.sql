@@ -108,9 +108,12 @@ select results_eq(
 select pg_temp.sign_in('22222222-2222-2222-2222-222222222222');
 select is_empty($$ select * from public.orders $$, 'B sees none of A''s orders');
 select throws_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'cancelled', '2025-12-09') $$, 'P0001', 'not_found', 'B cannot change one');
-select throws_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', 1, 1, '2025-12-09') $$, 'P0001', 'not_found', 'nor overwrite one by using its id');
+select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', 1, 1, '2025-12-09') $$, 'using its id makes an order of their own');
 reset role;
-select is((select amount_minor from public.orders where id = 'aaaaaaaa-1111-0000-0000-000000000001'), 79900::bigint, 'and A''s order is as it was');
+select results_eq(
+  $$ select user_id::text, amount_minor from public.orders where id = 'aaaaaaaa-1111-0000-0000-000000000001' order by user_id $$,
+  $$ values ('11111111-1111-1111-1111-111111111111', 79900::bigint), ('22222222-2222-2222-2222-222222222222', 1::bigint) $$, 'and A''s order is as it was'
+);
 select ok(not has_table_privilege('service_role', 'public.ledger_entries', 'update') and not has_table_privilege('service_role', 'public.ledger_entries', 'delete'), 'not even the server rewrites the ledger');
 
 select * from finish();

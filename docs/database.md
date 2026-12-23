@@ -54,6 +54,7 @@ Nothing in it is changed or erased, not even by the server. Four functions write
 
   Going back, or changing the price or the product, corrects those rows the same way. The costs of an order follow its product.
 - **Links include the owner.** Every foreign key between these tables is `(user_id, …)`, so the database itself refuses a row that points at someone else's.
+- **One unique index per rule.** The primary key is `(user_id, id)`, with no other over `id`. `on conflict` watches a single index, so with two, equal writes at the same instant could fail in the other one after being saved.
 
 What the functions refuse, as the message of the error:
 

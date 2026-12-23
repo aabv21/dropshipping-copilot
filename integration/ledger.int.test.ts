@@ -50,12 +50,24 @@ test('devices that disagree about an order leave the ledger as the order ended',
   expect(total('refund')).toBe(data.delivered_on === null || data.returned_on === null ? 0 : 89_900);
 });
 
-test('the same entry sent five times at once is one entry', async () => {
-  const id = newId();
-  const send = () => ana.rpc('add_entry', { p_id: id, p_type: 'tool', p_day: '2025-06-01', p_amount: 95_000, p_currency: 'COP' });
-  const answers = await Promise.all(uuids(5).map(send));
-  expect(answers.map(({ error }) => error)).toEqual(Array.from({ length: 5 }, () => null));
-  expect(await rows(ana, 'id', id)).toHaveLength(1);
+// Thirty at a time, because two that meet at the same instant are rare one by one.
+test('the same entry sent five times at once is one entry, and nobody is told it failed', async () => {
+  const ids = uuids(30);
+  const send = (id: string) => ana.rpc('add_entry', { p_id: id, p_type: 'tool', p_day: '2025-06-01', p_amount: 95_000, p_currency: 'COP' });
+  const answers = await Promise.all(ids.flatMap((id) => [send(id), send(id), send(id), send(id), send(id)]));
+  expect(answers.flatMap(({ error }) => error ?? [])).toEqual([]);
+  const { data } = await ana.from('ledger_entries').select('id').in('id', ids).throwOnError();
+  expect(data.map(({ id }) => id).sort()).toEqual(ids.sort());
+});
+
+test('the same sale sent five times at once is one order with one sale', async () => {
+  const ids = uuids(30);
+  const p_product = await product(ana);
+  const send = (id: string) => ana.rpc('save_order', { p_id: id, p_product, p_units: 1, p_amount: 89_900, p_placed_on: '2025-06-01', p_state: 'delivered', p_state_day: '2025-06-05' });
+  const answers = await Promise.all(ids.flatMap((id) => [send(id), send(id), send(id), send(id), send(id)]));
+  expect(answers.flatMap(({ error }) => error ?? [])).toEqual([]);
+  const { data } = await ana.from('ledger_entries').select('order_id').in('order_id', ids).throwOnError();
+  expect(data.map(({ order_id }) => order_id).sort()).toEqual(ids.sort());
 });
 
 test('two corrections at once: one is saved, and the other is told', async () => {

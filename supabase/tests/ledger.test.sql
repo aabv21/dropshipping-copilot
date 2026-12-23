@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(53);
+select plan(54);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -114,7 +114,12 @@ select pg_temp.sign_in('22222222-2222-2222-2222-222222222222');
 select is_empty($$ select * from public.ledger_entries $$, 'B sees none of A''s entries');
 select throws_ok($$ select public.correct_entry(pg_temp.id(2)) $$, 'P0001', 'not_found', 'nor corrects them');
 select throws_ok($$ select public.add_entry(gen_random_uuid(), 'shipping', '2025-03-04', 1, 'COP', p_order => pg_temp.id(90)) $$, 'P0001', 'not_found', 'nor hangs a cost from their order');
-select throws_ok($$ select public.add_entry(pg_temp.id(2), 'ad_spend', '2025-03-03', 1200, 'USD') $$, 'P0001', 'already_saved', 'nor writes over them by using an id');
+select lives_ok($$ select public.add_entry(pg_temp.id(2), 'tool', '2025-03-03', 7, 'COP') $$, 'using the id of one makes an entry of their own');
+reset role;
+select results_eq(
+  $$ select user_id::text, type, currency from public.ledger_entries where id = pg_temp.id(2) order by user_id $$,
+  $$ values ('11111111-1111-1111-1111-111111111111', 'ad_spend', 'USD'), ('22222222-2222-2222-2222-222222222222', 'tool', 'COP') $$, 'and A''s entry is as it was'
+);
 
 select * from finish();
 rollback;

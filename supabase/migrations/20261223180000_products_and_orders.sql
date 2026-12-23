@@ -2,12 +2,12 @@
 
 create table public.products (
   -- Made by the app, so sending the same row again can't leave two.
-  id uuid primary key,
+  id uuid not null,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 120 and name = btrim(name)),
   created_at timestamptz not null default now(),
   -- Every link to a product includes its owner, so nobody can point at someone else's.
-  unique (user_id, id)
+  primary key (user_id, id)
 );
 
 create unique index products_one_per_name on public.products (user_id, lower(name));
@@ -26,7 +26,7 @@ grant select, insert (id, name), update (name) on public.products to authenticat
 grant select, insert, update, delete on public.products to service_role;
 
 create table public.orders (
-  id uuid primary key,
+  id uuid not null,
   user_id uuid not null references auth.users (id) on delete cascade,
   product_id uuid not null,
   units integer not null check (units between 1 and 10000),
@@ -41,7 +41,7 @@ create table public.orders (
   note text check (char_length(note) between 1 and 280),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (user_id, id),
+  primary key (user_id, id),
   foreign key (user_id, product_id) references public.products (user_id, id),
   constraint orders_days_match_state check (
     case state
