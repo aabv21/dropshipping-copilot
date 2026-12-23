@@ -32,6 +32,7 @@ afterEach(() => {
   onlineManager.setOnline(true);
   focusManager.setFocused(undefined);
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -265,9 +266,11 @@ test('opened with no connection, what was chosen stays when it comes back, and t
   localStorage.setItem('first-step', '4');
   const server = fakeServer({ ...withBudget, sells_on: ['whatsapp', 'social'] });
   server.delay = 20;
-  onlineManager.setOnline(false);
+  // The device itself, not only the reads: a setting saved meanwhile would bring the rest with its answer.
+  const device = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   open();
   await userEvent.click(within(await screen.findByRole('group', { name: 'Me gusta vender' })).getByLabelText('Hogar'));
+  device.mockRestore();
   act(() => { onlineManager.setOnline(true); });
   await waitFor(() => { expect(server.calls.some(({ method, path }) => method === 'GET' && path.endsWith('profiles'))).toBe(true); });
   await press('Volver');

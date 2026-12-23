@@ -10,7 +10,7 @@ const lines = (rows: Cell[][], locale: 'es' | 'en' = 'es') => toCsv(sheet(rows),
 
 test.each(['=1+1', '=HYPERLINK("http://example.com")', '+1', '-1', '@SUM(A1)', '\t=1+1', '\r=1+1', '\n=1+1', ' =1+1', '＝1+1', '＋1', '－1', '＠A1'])('a text like %j stays a text and can’t run anything', (text) => {
   expect(lines([[text]])[0]).toBe(`"'${text.replaceAll('"', '""')}"`);
-  expect(readWorkbook(toXlsx([sheet([[text]])])).get('Movimientos')?.[1]).toEqual([text.replace('\r', '\n')]);
+  expect(readWorkbook(toXlsx([sheet([[text]])])).get('Movimientos')?.[1]).toEqual([text.replaceAll('\r', '\n')]);
 });
 
 test.each(['a,=1+1,b', 'a;=1+1;b', 'a\t=1+1', 'a\n=1+1', 'a, "=1+1"', 'a;""=1+1', '"=1+1', 'a,\t+1', 'a;-1', 'a,@SUM(A1)', 'a;＝1+1', 'a|=1+1'])('a program that splits %j where it shouldn’t finds nothing to run either', (text) => {
