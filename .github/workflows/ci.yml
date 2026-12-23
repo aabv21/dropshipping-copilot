@@ -72,6 +72,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # The stack's ports (54620–54629, see supabase/config.toml) sit inside Linux's ephemeral range,
+      # so an outgoing connection could take one before the stack listens (EADDRINUSE).
+      # First of all: it doesn't free a port that a download of the install already holds.
+      - name: Reserve the stack ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -81,10 +86,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The stack's ports (54620–54629, see supabase/config.toml) sit inside Linux's ephemeral range,
-      # so an outgoing connection could take one before the stack listens (EADDRINUSE).
-      - name: Reserve the stack ports
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
       - run: pnpm db:start
       - run: pnpm db:reset
       - run: pnpm db:test
@@ -103,6 +104,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Reserve the stack ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -113,8 +116,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - name: Reserve the stack ports
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54620-54629
       - run: pnpm db:start
       - run: pnpm env:local
       - run: pnpm e2e
