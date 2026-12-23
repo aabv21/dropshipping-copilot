@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.120.1
+        version: 2.120.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -20,7 +23,7 @@ importers:
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)))
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -35,7 +38,7 @@ importers:
         version: 19.3.0(@types/react@19.3.4)
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0))
+        version: 6.3.1(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)
@@ -50,7 +53,10 @@ importers:
         version: 2.7.0
       jsdom:
         specifier: ^31.3.0
-        version: 31.3.0
+        version: 31.3.0(@noble/hashes@1.8.2)
+      supabase:
+        specifier: 2.122.1
+        version: 2.122.1
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -59,10 +65,13 @@ importers:
         version: 8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       vite:
         specifier: ^8.4.4
-        version: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)
+        version: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0))
+        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
 packages:
 
@@ -145,6 +154,12 @@ packages:
 
   '@cacheable/utils@2.5.2':
     resolution: {integrity: sha512-tg+/fHidqcD3cDa1n3CzrGjCVL9UzxP4UORvMgNtR1qSa3k95v8qkD3JfigHJwkoyec3ewI4pDlSIvWbs709pQ==}
+
+  '@ecies/ciphers@0.2.8':
+    resolution: {integrity: sha512-K+yXbP6YVHedSnEcWOYoXAGFpzcaZJ1MEIwUlpm1O9R9T6oQXpB1vHDUlgLZCj502592FSSP73NffXcMaTGKoA==}
+    engines: {bun: '>=1', deno: '>=2.7.10', node: '>=16'}
+    peerDependencies:
+      '@noble/ciphers': ^1.1.3
 
   '@eslint-community/eslint-utils@4.10.1':
     resolution: {integrity: sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg==}
@@ -232,6 +247,22 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@noble/ciphers@1.3.0':
+    resolution: {integrity: sha512-2I0gnIVPtfnMw9ee9h1dJG7tp81+8Ob3OJb3Mv37rx5L40/b0i7djjCVvGOVqc9AEIQyvyu1i6ypKdFw8R8gQw==}
+    engines: {node: ^14.21.3 || >=16}
+
+  '@noble/curves@1.9.7':
+    resolution: {integrity: sha512-gbKGcRUYIjA3/zCCNaWDciTMFI0dCkvou3TL8Zmy5Nc7sJ47a0jtOeZoTaMxkuqRo9cRhjOdZJXegxYE5FN/xw==}
+    engines: {node: ^14.21.3 || >=16}
+
+  '@noble/hashes@1.8.0':
+    resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
+    engines: {node: ^14.21.3 || >=16}
+
+  '@noble/hashes@1.8.2':
+    resolution: {integrity: sha512-VikVyIydzTgljeRv24Tm3dC6OlUzV9maz6WNtXgNsXXqSWsLggZ5SiVRjnIOuPIscCxpV/8PszvRW2mpsVgKBA==}
+    engines: {node: ^14.21.3 || >=16}
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
@@ -339,6 +370,82 @@ packages:
 
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
+
+  '@supabase/auth-js@2.120.1':
+    resolution: {integrity: sha512-2JxJ/DYBORUZIJEaYjjsMqQ9Z8lwD0sok/r9ytrbr6LQ4P2KwQ7mwFYaBrFzX5hdxNu3Lj6ifBNg3ZhfIej/oQ==}
+    engines: {node: '>=22.0.0'}
+
+  '@supabase/cli-darwin-arm64@2.122.1':
+    resolution: {integrity: sha512-yttIyKa7QU+yB6oxdErlI7zHYn2ohHSMqjNWzuOiZrwoMfMTCTk4/pbRrTUrL81rj1E0kC3SYNy1o4x6449/kA==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@supabase/cli-darwin-x64@2.122.1':
+    resolution: {integrity: sha512-8ykhbmyowzJP4BKKn223mtuOLdkM1HCSPiDtg8sOrYR+IxH69kbBRUSt3yd8BL5e4So+YDBvHVX8I4yTPRgIqA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@supabase/cli-linux-arm64-musl@2.122.1':
+    resolution: {integrity: sha512-rF1VueZTVg9w2eSe53ABkPk37lEf3cq8dcwMLUxgnDFfL5UqNw/TSI3bkE1Q32o+KnL3RPaaI8z+xWX7vOQXVA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@supabase/cli-linux-arm64@2.122.1':
+    resolution: {integrity: sha512-5lUt9kCQ6bEXh7gRkGgIx9HN7sQt2RviWCUArzmRWHkJsVkXq2zzmpeQN829uH5LCFG4wPJV9l6avJx7mYOlnQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@supabase/cli-linux-x64-musl@2.122.1':
+    resolution: {integrity: sha512-BdGs8w0FuTPLOhA9GtZr06FmlRb+1z+GeTiJkU1kQCorwDv+BY4i92qA/x8XlfBfDp+J6i2dtyaWMhGMCzICaw==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@supabase/cli-linux-x64@2.122.1':
+    resolution: {integrity: sha512-uMnSbNFJt/KjVyCQe/D0OzWZyGlVGsJKBxGiJfaiNhKlvrrsgQcqGLb27J2qdhPXuGnEfiaHpVYhALRRVQy54A==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@supabase/cli-windows-arm64@2.122.1':
+    resolution: {integrity: sha512-bi/sA/9glToq8zr5xSKudVh36wJYY9DKlBSHWLitKgoPY09jWAhW5d2O6v6MxFyrvwMMkUUzdEAgmMX0Fr5/qA==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@supabase/cli-windows-x64@2.122.1':
+    resolution: {integrity: sha512-m0+Q0k/Jx9oPlTolb/vUmGT3eUuz/MSDSR5Tqe1kfnDl8ra0Fi84697iBUkEc0hD80vIqImBAsTjq6tzNggTlQ==}
+    cpu: [x64]
+    os: [win32]
+
+  '@supabase/functions-js@2.120.1':
+    resolution: {integrity: sha512-2kbHzFA9u3ej7ftMuwgUwF2vpvS9cv7TbkCOyg2wc9YV5GBNK1+TEgJLUBEYzG5ngK2eDrvCLw1t7JqeamTJTA==}
+    engines: {node: '>=22.0.0'}
+
+  '@supabase/phoenix@0.4.5':
+    resolution: {integrity: sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw==}
+
+  '@supabase/postgrest-js@2.120.1':
+    resolution: {integrity: sha512-gNnww2GGW1afU7EYnsKjtXaVJCQmQ6Rx759JtuBxRcvEpCU4YLGWzk4TBIVI69VxmHkPrJXlPmTzdc/iYwb/fQ==}
+    engines: {node: '>=22.0.0'}
+
+  '@supabase/realtime-js@2.120.1':
+    resolution: {integrity: sha512-88ffnjW7wk6Slv/d6YlRQyhXT9RWvUF39DOz/fbrkc7MVe6ZYnqXlYlaA3KMpPeLoAj7suRkqDL8Oth4EZ+f0w==}
+    engines: {node: '>=22.0.0'}
+
+  '@supabase/storage-js@2.120.1':
+    resolution: {integrity: sha512-4b/uT6Unn563SSbgwgZEPyEjpPaEQWZpcsk6eqIpQB5D7arN2k1472rfIQ5Qj/SkWvX+dqpqoC8W8x9d7NAf9A==}
+    engines: {node: '>=22.0.0'}
+
+  '@supabase/supabase-js@2.120.1':
+    resolution: {integrity: sha512-l1a9R/CWyEzjoxhEiYOr80RnX2znPHOZBJetxDjOV/CqJx+O0KPLXY9plsahFL7rs0OgNYQB4gOfijDAL7x9QQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.0.0'
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -606,6 +713,10 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
+  eciesjs@0.5.2:
+    resolution: {integrity: sha512-47luqpTJOnt3Kw0ITbkdpujKjzFAuSFKkDBnP7nh5sFFdI8H1+aCd8kpautobjS4fEa1Mw/ekAVMKC1xhcTAAA==}
+    engines: {bun: '>=1', deno: '>=2.7.10', node: '>=16'}
+
   electron-to-chromium@1.5.513:
     resolution: {integrity: sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==}
 
@@ -748,6 +859,10 @@ packages:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
     engines: {node: ^22.13.0 || >=24.0.0}
 
+  iceberg-js@0.8.1:
+    resolution: {integrity: sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==}
+    engines: {node: '>=20.0.0'}
+
   ignore@5.3.2:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
     engines: {node: '>= 4'}
@@ -790,6 +905,9 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -1067,6 +1185,10 @@ packages:
     resolution: {integrity: sha512-laJTa3Jb+VQpaC6DseHhF7dXVqHTfJPCRDaEbid/drOhgitgYku/letMUqOXFoWV0zIIUbjpdH2t+tYj4bQMRQ==}
     engines: {node: '>=8'}
 
+  supabase@2.122.1:
+    resolution: {integrity: sha512-uorIJ5Cu8qeJtudBmj1eoFrQzriy7TRPtNM9Kiwb5BDOR7xPGIr1cSBaNCjUncJfKl3swuUrfVJsWz0+ywmEMA==}
+    hasBin: true
+
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
@@ -1099,6 +1221,9 @@ packages:
     engines: {node: '>=18.12'}
     peerDependencies:
       typescript: '>=4.8.4'
+
+  tslib@2.8.1:
+    resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -1256,6 +1381,11 @@ packages:
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
 
+  yaml@2.9.1:
+    resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
+
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
@@ -1387,6 +1517,10 @@ snapshots:
       hashery: 3.0.6
       keyv: 5.6.0
 
+  '@ecies/ciphers@0.2.8(@noble/ciphers@1.3.0)':
+    dependencies:
+      '@noble/ciphers': 1.3.0
+
   '@eslint-community/eslint-utils@4.10.1(eslint@10.17.0(jiti@2.7.0))':
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)
@@ -1417,7 +1551,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@exodus/bytes@1.16.0': {}
+  '@exodus/bytes@1.16.0(@noble/hashes@1.8.2)':
+    optionalDependencies:
+      '@noble/hashes': 1.8.2
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -1463,6 +1599,16 @@ snapshots:
       keyv: 5.6.0
 
   '@keyv/serialize@1.1.1': {}
+
+  '@noble/ciphers@1.3.0': {}
+
+  '@noble/curves@1.9.7':
+    dependencies:
+      '@noble/hashes': 1.8.0
+
+  '@noble/hashes@1.8.0': {}
+
+  '@noble/hashes@1.8.2': {}
 
   '@oxc-project/types@0.163.0': {}
 
@@ -1518,6 +1664,62 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
+  '@supabase/auth-js@2.120.1':
+    dependencies:
+      tslib: 2.8.1
+
+  '@supabase/cli-darwin-arm64@2.122.1':
+    optional: true
+
+  '@supabase/cli-darwin-x64@2.122.1':
+    optional: true
+
+  '@supabase/cli-linux-arm64-musl@2.122.1':
+    optional: true
+
+  '@supabase/cli-linux-arm64@2.122.1':
+    optional: true
+
+  '@supabase/cli-linux-x64-musl@2.122.1':
+    optional: true
+
+  '@supabase/cli-linux-x64@2.122.1':
+    optional: true
+
+  '@supabase/cli-windows-arm64@2.122.1':
+    optional: true
+
+  '@supabase/cli-windows-x64@2.122.1':
+    optional: true
+
+  '@supabase/functions-js@2.120.1':
+    dependencies:
+      tslib: 2.8.1
+
+  '@supabase/phoenix@0.4.5': {}
+
+  '@supabase/postgrest-js@2.120.1':
+    dependencies:
+      tslib: 2.8.1
+
+  '@supabase/realtime-js@2.120.1':
+    dependencies:
+      '@supabase/phoenix': 0.4.5
+      tslib: 2.8.1
+
+  '@supabase/storage-js@2.120.1':
+    dependencies:
+      iceberg-js: 0.8.1
+      tslib: 2.8.1
+
+  '@supabase/supabase-js@2.120.1':
+    dependencies:
+      '@supabase/auth-js': 2.120.1
+      '@supabase/functions-js': 2.120.1
+      '@supabase/postgrest-js': 2.120.1
+      '@supabase/realtime-js': 2.120.1
+      '@supabase/storage-js': 2.120.1
+
   '@testing-library/dom@10.4.2':
     dependencies:
       '@babel/code-frame': 7.29.20
@@ -1529,7 +1731,7 @@ snapshots:
       picocolors: 1.1.1
       pretty-format: 27.5.1
 
-  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)))':
+  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))':
     dependencies:
       '@adobe/css-tools': 4.5.0
       '@testing-library/dom': 10.4.2
@@ -1539,7 +1741,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0))
+      vitest: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -1675,19 +1877,19 @@ snapshots:
       '@typescript-eslint/types': 8.76.0
       eslint-visitor-keys: 5.0.1
 
-  '@vitejs/plugin-react@6.3.1(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0))':
+  '@vitejs/plugin-react@6.3.1(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)
+      vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
 
-  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0))':
+  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.1
     optionalDependencies:
-      vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)
+      vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
 
   '@vitest/spy@5.1.2': {}
 
@@ -1766,10 +1968,10 @@ snapshots:
 
   csstype@3.2.4: {}
 
-  data-urls@8.0.0:
+  data-urls@8.0.0(@noble/hashes@1.8.2):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
+      whatwg-url: 17.3.2(@noble/hashes@1.8.2)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -1788,6 +1990,13 @@ snapshots:
   dom-accessibility-api@0.5.16: {}
 
   dom-accessibility-api@0.6.3: {}
+
+  eciesjs@0.5.2:
+    dependencies:
+      '@ecies/ciphers': 0.2.8(@noble/ciphers@1.3.0)
+      '@noble/ciphers': 1.3.0
+      '@noble/curves': 1.9.7
+      '@noble/hashes': 1.8.2
 
   electron-to-chromium@1.5.513: {}
 
@@ -1934,11 +2143,13 @@ snapshots:
 
   hookified@3.3.0: {}
 
-  html-encoding-sniffer@7.0.0:
+  html-encoding-sniffer@7.0.0(@noble/hashes@1.8.2):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@1.8.2)
     transitivePeerDependencies:
       - '@noble/hashes'
+
+  iceberg-js@0.8.1: {}
 
   ignore@5.3.2: {}
 
@@ -1969,17 +2180,19 @@ snapshots:
 
   jiti@2.7.0: {}
 
+  jose@6.3.1: {}
+
   js-tokens@4.0.0: {}
 
-  jsdom@31.3.0:
+  jsdom@31.3.0(@noble/hashes@1.8.2):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@1.8.2)
       bcp-47: 3.0.1
       bcp-47-match: 3.0.0
       character-entities: 2.0.2
-      data-urls: 8.0.0
+      data-urls: 8.0.0(@noble/hashes@1.8.2)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
+      html-encoding-sniffer: 7.0.0(@noble/hashes@1.8.2)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.6.3
       parse5: 8.1.1
@@ -1990,7 +2203,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
+      whatwg-url: 17.3.2(@noble/hashes@1.8.2)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -2216,6 +2429,20 @@ snapshots:
     dependencies:
       min-indent: 1.0.1
 
+  supabase@2.122.1:
+    dependencies:
+      eciesjs: 0.5.2
+      jose: 6.3.1
+    optionalDependencies:
+      '@supabase/cli-darwin-arm64': 2.122.1
+      '@supabase/cli-darwin-x64': 2.122.1
+      '@supabase/cli-linux-arm64': 2.122.1
+      '@supabase/cli-linux-arm64-musl': 2.122.1
+      '@supabase/cli-linux-x64': 2.122.1
+      '@supabase/cli-linux-x64-musl': 2.122.1
+      '@supabase/cli-windows-arm64': 2.122.1
+      '@supabase/cli-windows-x64': 2.122.1
+
   tinybench@6.2.5: {}
 
   tinyexec@1.6.0: {}
@@ -2242,6 +2469,8 @@ snapshots:
   ts-api-utils@2.5.0(typescript@6.0.3):
     dependencies:
       typescript: 6.0.3
+
+  tslib@2.8.1: {}
 
   type-check@0.4.0:
     dependencies:
@@ -2276,7 +2505,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0):
+  vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2288,11 +2517,12 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
+      yaml: 2.9.1
 
-  vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)):
+  vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0))
+      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -2303,11 +2533,11 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)
+      vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 24.19.5
-      jsdom: 31.3.0
+      jsdom: 31.3.0(@noble/hashes@1.8.2)
     transitivePeerDependencies:
       - msw
 
@@ -2319,9 +2549,9 @@ snapshots:
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@17.3.2:
+  whatwg-url@17.3.2(@noble/hashes@1.8.2):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@1.8.2)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
@@ -2340,6 +2570,8 @@ snapshots:
   xmlchars@2.2.0: {}
 
   yallist@3.1.1: {}
+
+  yaml@2.9.1: {}
 
   yocto-queue@0.1.0: {}
 

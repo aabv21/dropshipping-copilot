@@ -13,6 +13,13 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `pnpm dev` | the app at `http://127.0.0.1:5273` |
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` / `pnpm build` | the checks CI runs |
 | `pnpm check:supply-chain` | fails if the dependency policy was weakened |
+| `pnpm test:int` | tests against the local database, after `pnpm db:start` and `pnpm env:local` |
+| `pnpm db:start` / `db:stop` / `db:reset` | the local database, needs Docker |
+| `pnpm db:test` / `db:lint` | database tests and checks |
+| `pnpm db:types` | regenerates `src/lib/database.types.ts`; run it after every migration |
+| `pnpm env:local` | writes `.env.local` from the running local database |
+| `pnpm invite add\|remove\|list` | who may create an account |
+| `pnpm premium grant\|revoke <email>` | premium access given by the owner |
 
 ## Where things live
 
@@ -20,14 +27,23 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 |---|---|
 | `src/app/` | the root component |
 | `src/test/` | test setup |
-| `scripts/` | repository tooling, run with `node scripts/<name>.ts` |
+| `src/lib/database.types.ts` | generated from the database, never edited by hand |
+| `scripts/` | repository tooling and the owner's commands, run with `node scripts/<name>.ts` |
+| `integration/` | tests against the local database |
+| `supabase/migrations/` | the database, one file per change |
+| `supabase/functions/_shared/` | money, budget and rate rules used by the app and the server |
+| `supabase/tests/` | database tests, in pgTAP |
+| `supabase/templates/` | the sign-in email, in Spanish and English |
 
 ## Guardrails
 
 - **Free first.** The app must be complete with no outside service connected. Build the manual path before the integration, and keep the integration off by default.
+- **Money is whole minor units.** Read it with `parseAmount`, write it with `formatMoney`, and never round what a person typed.
 - **Never invent a number.** If a value is missing, the screen says so. Every figure shows where it comes from.
 - **Never spend, publish or delete** on a person's behalf without their explicit confirmation.
 - Secrets never enter the repository. Only `VITE_*` values reach the browser, and none of them is a secret.
+- Every table: row-level security, `revoke all` first, then only the grants a person needs. The service key never appears under `src/`.
+- No passwords, ever. The database drops them (`supabase/migrations/20261223170050_no_passwords.sql` says why).
 - No amounts, emails or messages in logs. Test emails use `example.com`.
 - Never weaken `pnpm-workspace.yaml`. No dependency for what the platform or a few lines can do.
 
@@ -37,6 +53,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 - Everything in English, except the Spanish catalog and email text.
 - Tests sit in `__tests__/` next to the code, and are written first.
 - Comments say why, not what. A deliberate simplification gets one `NOTE:` line with its limit and the way out.
+- Look up anything keyed by outside text in a `Map`, never in a plain object.
 - Lint exceptions live in `eslint.config.ts`, never inline.
 
 ## Docs to update with each kind of change
@@ -46,6 +63,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | A command, folder or guardrail | this file |
 | Something a person can see or do | `README.md` |
 | A new part, or how parts talk | `docs/architecture.md` |
+| A table, column, policy or database function | `docs/database.md` |
 | How tests run | `docs/testing.md` |
 | CI or dependency policy | `CONTRIBUTING.md` |
 
@@ -56,4 +74,4 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 
 ## Definition of done
 
-`pnpm typecheck && pnpm lint && pnpm test && pnpm build` pass, the docs above are current, and the change was seen working.
+`pnpm typecheck && pnpm lint && pnpm test && pnpm build` pass, `pnpm db:test && pnpm db:lint && pnpm test:int` too if the database changed, the docs above are current, and the change was seen working.

@@ -3,7 +3,9 @@
 A static React app, built with Vite, that will talk to a Supabase project of its own.
 
 - `src/app/`: the root component. `src/main.tsx` mounts it.
-- `scripts/`: repository tooling, run directly by Node.
+- `supabase/functions/_shared/`: money, budget and rate rules, shared by the app and future server functions. They import nothing from outside.
+- `supabase/`: the database, its tests and the sign-in email. See [`database.md`](database.md).
+- `scripts/`: repository tooling and the owner's commands, run directly by Node.
 
 Two rules shape everything else:
 

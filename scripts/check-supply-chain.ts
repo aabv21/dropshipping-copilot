@@ -2,37 +2,32 @@
 // re-check trust evidence or release age, so CI would pass a weakened policy (or a trust exception) silently.
 
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+
+import { parseDocument } from 'yaml';
 
 const WORKSPACE_FILE_PATH = fileURLToPath(new URL('../pnpm-workspace.yaml', import.meta.url));
 
-/** Top-level `key: value` lines of a YAML file, with trailing comments dropped. */
-function topLevelValues(yaml: string): Map<string, string> {
-  const values = new Map<string, string>();
-  for (const line of yaml.split('\n')) {
-    const match = /^([A-Za-z][\w-]*):(.*)$/.exec(line);
-    if (match?.[1] !== undefined) {
-      values.set(match[1], (match[2] ?? '').replace(/\s+#.*$/, '').trim());
-    }
-  }
-  return values;
-}
+/** The policy: what each setting must be, and how to say it when it isn't. */
+const RULES: readonly (readonly [key: string, holds: (value: unknown) => boolean, rule: string])[] = [
+  ['trustPolicy', (value) => value === 'no-downgrade', 'be no-downgrade'],
+  ['minimumReleaseAge', (value) => typeof value === 'number' && value >= 4320, 'be at least 4320 minutes'],
+  ['minimumReleaseAgeExclude', (value) => Array.isArray(value) && value.length === 0, 'be an empty list'],
+  ['blockExoticSubdeps', (value) => value === true, 'be true'],
+  ['strictDepBuilds', (value) => value === true, 'be true'],
+  ['dangerouslyAllowAllBuilds', (value) => value === false, 'be false'],
+  ['engineStrict', (value) => value === true, 'be true'],
+  ['trustPolicyExclude', (value) => value === undefined, 'not be present'],
+];
 
 /** Every way `yaml` (a pnpm-workspace.yaml) falls short of the repo's policy; empty when it passes. */
 export function supplyChainProblems(yaml: string): string[] {
-  const values = topLevelValues(yaml);
-  const problems: string[] = [];
-  if (values.get('trustPolicy') !== 'no-downgrade') {
-    problems.push('trustPolicy must be no-downgrade');
-  }
-  const minimumReleaseAge = Number(values.get('minimumReleaseAge') ?? '');
-  if (!Number.isFinite(minimumReleaseAge) || minimumReleaseAge <= 0) {
-    problems.push('minimumReleaseAge must be set to a positive number of minutes');
-  }
-  if (values.has('trustPolicyExclude')) {
-    problems.push('trustPolicyExclude must not be present');
-  }
-  return problems;
+  const document = parseDocument(yaml); // duplicate keys are errors, so no reader can pick another value
+  if (document.errors.length > 0) return ['the file is not valid YAML'];
+  const config: unknown = document.toJS();
+  if (typeof config !== 'object' || config === null) return ['the file is not a list of settings'];
+  const settings = new Map<string, unknown>(Object.entries(config));
+  return RULES.filter(([key, holds]) => !holds(settings.get(key))).map(([key, , rule]) => `${key} must ${rule}`);
 }
 
 async function main(): Promise<void> {
@@ -46,10 +41,4 @@ async function main(): Promise<void> {
   console.log('pnpm-workspace.yaml: supply-chain settings OK');
 }
 
-function isEntryPoint(moduleUrl: string, invokedPath: string | undefined): boolean {
-  return invokedPath !== undefined && moduleUrl === pathToFileURL(invokedPath).href;
-}
-
-if (isEntryPoint(import.meta.url, process.argv[1])) {
-  void main();
-}
+if (import.meta.main) await main();

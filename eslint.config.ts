@@ -10,6 +10,11 @@ export default defineConfig(
   reactHooks.configs.flat['recommended-latest'],
   { languageOptions: { parserOptions: { projectService: true } } },
   {
+    // The compiler already limits every index to known keys, and `noUncheckedIndexedAccess` covers the rest.
+    // Anything keyed by outside text uses a Map.
+    rules: { 'security/detect-object-injection': 'off' },
+  },
+  {
     // Node tooling reads repo paths it builds itself, never a path from outside input.
     files: ['scripts/**/*.ts', 'integration/**/*.ts'],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
