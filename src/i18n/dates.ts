@@ -1,3 +1,4 @@
+import type { Period } from '../../supabase/functions/_shared/kpis.ts';
 import { type Locale, REGION } from '../../supabase/functions/_shared/locale.ts';
 
 // Days are written YYYY-MM-DD and months YYYY-MM, as in the database: they sort as text and belong to no time zone.
@@ -10,6 +11,15 @@ const write = (day: string, locale: Locale, options: Intl.DateTimeFormatOptions)
 export const dayName = (day: string, locale: Locale) => write(day, locale, { day: 'numeric', month: 'long' });
 export const weekdayName = (day: string, locale: Locale) => write(day, locale, { weekday: 'long', day: 'numeric', month: 'long' });
 export const monthName = (month: string, locale: Locale) => write(`${month}-01`, locale, { month: 'long', year: 'numeric' });
+/** As it is said: the year only when it isn't this one. */
+export const monthSaid = (month: string, locale: Locale) =>
+  write(`${month}-01`, locale, { month: 'long', ...(month.slice(0, 4) !== dayOf(new Date()).slice(0, 4) && { year: 'numeric' }) });
+/** "7–13 de diciembre". */
+export const daysName = ({ from, to }: Period, locale: Locale) =>
+  new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'long', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to));
+/** "7 dic", for where there is hardly any room. */
+export const dayShort = (day: string, locale: Locale) =>
+  new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatToParts(new Date(day)).flatMap(({ type, value }) => (type === 'literal' ? [] : value)).join(' ');
 export const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 /** The day `by` days later, or earlier if it is negative. */

@@ -16,6 +16,7 @@ export function MoneyTop({ record }: { record: string }) {
       <nav className="tabs" aria-label={t('nav.money')}>
         <NavLink to="/ledger" end>{t('tabs.entries')}</NavLink>
         <NavLink to="/ledger/orders">{t('tabs.orders')}</NavLink>
+        <NavLink to="/ledger/numbers">{t('tabs.numbers')}</NavLink>
       </nav>
     </>
   );

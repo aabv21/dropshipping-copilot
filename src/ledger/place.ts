@@ -1,12 +1,13 @@
 import { useSearchParams } from 'react-router';
 
-import { dayOf } from '../i18n/dates.ts';
+import type { Period } from '../../supabase/functions/_shared/kpis.ts';
+import { dayOf, moveDay } from '../i18n/dates.ts';
 
 const MONTH = /^20\d\d-(?:0[1-9]|1[0-2])$/;
 const thisMonth = () => dayOf(new Date()).slice(0, 7);
 
 /** The month, the view and the open panel are part of the address, so the back button of a phone closes a panel and a link can open it. */
-export function address(path: '/ledger' | '/ledger/orders', { month = thisMonth(), ...rest }: { month?: string; show?: 'done'; open?: string } = {}): string {
+export function address(path: '/ledger' | '/ledger/orders', { month = thisMonth(), ...rest }: { month?: string; week?: string; product?: string; show?: 'done'; open?: string } = {}): string {
   const params = new URLSearchParams({ ...(month !== thisMonth() && { month }), ...rest });
   return params.size === 0 ? path : `${path}?${params.toString()}`;
 }
@@ -16,4 +17,11 @@ export function useMonth(): string {
   const [params] = useSearchParams();
   const asked = params.get('month') ?? '';
   return MONTH.test(asked) && asked < thisMonth() ? asked : thisMonth();
+}
+
+/** The week in the address, by its first day: what a bar of the chart opens. */
+export function useWeek(): Period | undefined {
+  const [params] = useSearchParams();
+  const from = params.get('week') ?? '';
+  return /^20\d\d-\d\d-\d\d$/.test(from) && !Number.isNaN(Date.parse(from)) ? { from, to: moveDay(from, 6) } : undefined;
 }

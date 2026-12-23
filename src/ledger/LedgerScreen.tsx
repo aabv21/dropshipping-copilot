@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
-import { kpis, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
+import { kpis, type Period, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
 import { type EntryGroup, GROUP } from '../../supabase/functions/_shared/ledger.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
-import { capital, dayName, dayOf, daysOf, monthName, moveDay, weekdayName } from '../i18n/dates.ts';
+import { capital, dayName, dayOf, daysName, daysOf, monthName, monthSaid, moveDay, weekdayName } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { useOpenOrders } from '../orders/useOrders.ts';
 import { useProducts } from '../products/useProducts.ts';
@@ -14,7 +14,7 @@ import { Amount } from './Amount.tsx';
 import { dollarsText, EntrySheet } from './EntrySheet.tsx';
 import { isIncome, type Line, linesOf } from './lines.ts';
 import { MoneyTop, MonthLinks } from './MoneyTop.tsx';
-import { address, useMonth } from './place.ts';
+import { address, useMonth, useWeek } from './place.ts';
 import { RecordSheet } from './RecordSheet.tsx';
 import { type EntryRow, useEntries } from './useEntries.ts';
 
@@ -49,13 +49,13 @@ function EntryItem({ line: { entry, before, cancelled }, product, to }: { line: 
   );
 }
 
-function Summary({ month, entries }: { month: string; entries: readonly EntryRow[] }) {
+function Summary({ title, period, entries, children }: { title: string; period: Period; entries: readonly EntryRow[]; children: ReactNode }) {
   const { locale, t } = useI18n();
-  const { cameIn, wentOut, kept } = kpis({ entries, orders: [], time: [], period: daysOf(month) });
+  const { cameIn, wentOut, kept } = kpis({ entries, orders: [], time: [], period });
   const pesos = (minor: number) => <span className="num">{formatMoney({ minor, currency: 'COP' }, locale)}</span>;
   return (
     <section className="card">
-      <h2>{capital(monthName(month, locale))}</h2>
+      <h2>{title}</h2>
       <table className="parts">
         <tbody>
           <tr><th scope="row">{t('ledger.in')}</th><td>{pesos(cameIn)}</td></tr>
@@ -63,7 +63,7 @@ function Summary({ month, entries }: { month: string; entries: readonly EntryRow
           <tr><th scope="row"><strong>{t('ledger.kept')}</strong></th><td><strong className={kept < 0 ? 'neg' : ''}>{pesos(kept)}</strong></td></tr>
         </tbody>
       </table>
-      <MonthLinks month={month} to={(other) => address('/ledger', { month: other })} />
+      {children}
     </section>
   );
 }
@@ -91,15 +91,21 @@ export function LedgerScreen() {
   const today = dayOf(new Date());
   const month = useMonth();
   const open = params.get('open');
-  const query = useEntries(month);
+  const week = useWeek();
+  const period = week ?? daysOf(month);
+  const product = week === undefined ? null : params.get('product');
+  /** Where to go back to when a panel closes. */
+  const place = week === undefined ? { month } : { week: week.from, ...(product !== null && { product }) };
+  const query = useEntries(period);
+  const entries = query.data?.filter(({ product_id }) => product === null || product_id === product);
   const { data: products = [] } = useProducts();
   const productNames = new Map(products.map(({ id, name }) => [id, name]));
   const productOf = ({ product_id: id }: EntryRow) => (id === null ? undefined : productNames.get(id));
 
-  const goTo = (to: string) => { void navigate(address('/ledger', { month: to }), { replace: true, preventScrollReset: true }); };
-  const close = () => { goTo(month); };
-  const saved = (day: string) => { goTo(day.slice(0, 7)); };
-  const all = linesOf(query.data ?? []);
+  const goTo = (to: string) => { void navigate(to, { replace: true, preventScrollReset: true }); };
+  const close = () => { goTo(address('/ledger', place)); };
+  const saved = (day: string) => { goTo(address('/ledger', { month: day.slice(0, 7) })); };
+  const all = linesOf(entries ?? []);
   const lines = all.filter(({ replaced }) => !replaced);
   const visible = lines.filter(({ entry }) => shown === 'all' || isIncome(entry) === (shown === 'in'));
   const days = [...new Set(visible.map(({ entry }) => entry.day))];
@@ -110,12 +116,19 @@ export function LedgerScreen() {
 
   return (
     <>
-      <MoneyTop record={address('/ledger', { month, open: 'new' })} />
+      <MoneyTop record={address('/ledger', { ...place, open: 'new' })} />
       <DataNotice query={query} />
-      {query.data !== undefined && (
+      {entries !== undefined && (
         <div className="columns">
           <div className="side">
-            <Summary month={month} entries={query.data} />
+            {week === undefined ? (
+              <Summary title={capital(monthName(month, locale))} period={period} entries={entries}><MonthLinks month={month} to={(other) => address('/ledger', { month: other })} /></Summary>
+            ) : (
+              <Summary title={t('week.title', { days: daysName(week, locale) })} period={week} entries={entries}>
+                {product !== null && <p className="muted small">{productNames.get(product)}</p>}
+                <div className="actions"><Link className="btn quiet" to={address('/ledger', { month: week.from.slice(0, 7) })}>{t('week.clear', { month: monthSaid(week.from.slice(0, 7), locale) })}</Link></div>
+              </Summary>
+            )}
             <Pending />
           </div>
           <div className="lists">
@@ -124,13 +137,13 @@ export function LedgerScreen() {
                 <label key={option}><input type="radio" name="shown" checked={shown === option} onChange={() => { setShown(option); }} />{t(`ledger.show.${option}`)}</label>
               ))}
             </div>
-            {days.length === 0 && <p>{t(lines.length === 0 ? 'ledger.empty' : 'ledger.empty.shown', { month: monthName(month, locale) })}</p>}
+            {days.length === 0 && <p>{t(lines.length === 0 ? 'ledger.empty' : 'ledger.empty.shown', { month: week === undefined ? monthName(month, locale) : t('week.days') })}</p>}
             {days.map((day) => (
               <section className="card" key={day}>
                 <h2>{heading(day)}</h2>
                 <ul className="list">
                   {visible.filter(({ entry }) => entry.day === day)
-                    .map((line) => <EntryItem key={line.entry.id} line={line} product={productOf(line.entry)} to={address('/ledger', { month, open: line.entry.id })} />)}
+                    .map((line) => <EntryItem key={line.entry.id} line={line} product={productOf(line.entry)} to={address('/ledger', { ...place, open: line.entry.id })} />)}
                 </ul>
               </section>
             ))}

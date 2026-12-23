@@ -14,13 +14,8 @@ import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { ICON, type Move, OrderSheet } from './OrderSheet.tsx';
-import { NEXT, sinceDay } from './steps.ts';
+import { daysBetween, isLate, NEXT, sinceDay } from './steps.ts';
 import { type OrderRow, useOpenOrders, useOrder, useOrders, useWriteOrder } from './useOrders.ts';
-
-/** Longer than this on its way, and it has probably arrived or come back. */
-const EXPECTED_DAYS = 5;
-
-const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 function OrderItem({ order, product, to, children }: { order: OrderRow; product: string; to: string; children?: ReactNode }) {
   const { locale, t } = useI18n();
@@ -62,7 +57,8 @@ export function OrdersScreen() {
   const openId = params.get('open');
 
   const waiting = useOpenOrders();
-  const ofMonth = useOrders(month);
+  const { from, to } = daysOf(month);
+  const ofMonth = useOrders({ from, to });
   const { data: products = [] } = useProducts();
   const names = new Map(products.map(({ id, name }) => [id, name]));
   const productOf = (order: OrderRow) => names.get(order.product_id) ?? t('order.one');
@@ -89,9 +85,7 @@ export function OrdersScreen() {
 
   const today = dayOf(new Date());
   const open = [...(waiting.data ?? [])].sort((a, b) => sinceDay(a).localeCompare(sinceDay(b)));
-  const isLate = (order: OrderRow) => order.state === 'shipped' && daysBetween(sinceDay(order), today) > EXPECTED_DAYS;
-  const late = open.filter(isLate);
-  const { from, to } = daysOf(month);
+  const late = open.filter((order) => isLate(order, today));
   const ended = (ofMonth.data ?? []).filter((order) => order.state !== 'placed' && order.state !== 'shipped' && sinceDay(order) >= from && sinceDay(order) <= to)
     .sort((a, b) => sinceDay(b).localeCompare(sinceDay(a)));
   const pending = pendingMoney(open);
@@ -133,7 +127,7 @@ export function OrdersScreen() {
           )) : waiting.data !== undefined && (open.length === 0 ? <p>{t('orders.empty')}</p> : (
             <>
               {list(t(late.length === 1 ? 'orders.late.one' : 'orders.late.other', { n: late.length }), late, t('orders.late.why'))}
-              {list(t('orders.shipped'), open.filter((order) => order.state === 'shipped' && !isLate(order)))}
+              {list(t('orders.shipped'), open.filter((order) => order.state === 'shipped' && !isLate(order, today)))}
               {list(t('orders.placed'), open.filter(({ state }) => state === 'placed'))}
             </>
           ))}

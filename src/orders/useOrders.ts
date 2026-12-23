@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import type { OrderState } from '../../supabase/functions/_shared/kpis.ts';
-import { daysOf } from '../i18n/dates.ts';
+import type { OrderState, Period } from '../../supabase/functions/_shared/kpis.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { failureOf } from '../ledger/failure.ts';
 import { ENTRIES } from '../ledger/useEntries.ts';
@@ -25,12 +24,11 @@ export const useOpenOrders = () => useQuery({
   queryFn: ({ signal }) => readAll<OrderRow>((first, last) => select().in('state', ['placed', 'shipped']).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
 });
 
-/** Every order that was placed or that ended in a month. */
-export function useOrders(month: string) {
-  const { from, to } = daysOf(month);
+/** Every order that was placed or that ended from one day to another. */
+export function useOrders({ from, to }: Period) {
   const touches = ['placed_on', 'delivered_on', 'returned_on', 'cancelled_on'].map((day) => `and(${day}.gte.${from},${day}.lte.${to})`).join(',');
   return useQuery({
-    queryKey: [...ORDERS, month],
+    queryKey: [...ORDERS, from, to],
     queryFn: ({ signal }) => readAll<OrderRow>((first, last) => select().or(touches).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
   });
 }

@@ -25,7 +25,7 @@ After that, `src/app/App.tsx` reads the profile and decides: the first steps if 
 
 ## Money
 
-Money has two parts so far, entries (`/ledger`) and orders (`/ledger/orders`). The month and the open panel are in the address: `/ledger?month=2026-11`; with no month, the current one. The database rules behind them are in [`database.md`](database.md#the-ledger).
+Money has three parts: entries (`/ledger`), orders (`/ledger/orders`) and numbers (`/ledger/numbers`). The month and the open panel are in the address: `/ledger?month=2026-11`; with no month, the current one. The database rules behind them are in [`database.md`](database.md#the-ledger).
 
 ### Entries
 
@@ -44,6 +44,16 @@ Money has two parts so far, entries (`/ledger`) and orders (`/ledger/orders`). T
 - A sale recorded as already delivered asks for the day it was ordered. Taking today for granted would make up the days it took.
 - When an order comes back, the panel asks what the return cost, unless it is already recorded.
 - Changing an order waits for the lists to be read again, so no order is ever in two states on screen.
+
+### Numbers
+
+Home and Numbers show the same figures, from the same `kpis()`, and nothing is added up anywhere else.
+
+- **A figure without enough behind it isn't shown.** Its place says what is missing. A zero or a percentage from three orders would be taken for an answer.
+- A month under way is compared with the same days of the one before. Against the whole month, every month would start by looking bad.
+- `aroundMonth()` is what both read for a month: three months, the same days all month long. The copy on the device is then still the one asked for the day after, with no connection.
+- In the weeks chart, profit and loss share one scale. Every bar is a link to its entries (`/ledger?week=2026-12-14`), and the same data is in a table below.
+- With one product chosen, its figures leave out the costs that belong to no product. The list of all of them shows those apart, so it adds up to the total.
 
 ## With no connection
 

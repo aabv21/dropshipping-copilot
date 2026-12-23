@@ -10,6 +10,12 @@ export const NEXT: Record<OrderState, readonly ('shipped' | 'delivered' | 'retur
 export const sinceDay = (order: OrderRow): string =>
   ({ placed: null, shipped: order.shipped_on, delivered: order.delivered_on, returned: order.returned_on, cancelled: order.cancelled_on })[order.state] ?? order.placed_on;
 
+export const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
+/** Longer than this on its way, and it has probably arrived or come back. */
+const EXPECTED_DAYS = 5;
+export const isLate = (order: OrderRow, today: string) => order.state === 'shipped' && daysBetween(sinceDay(order), today) > EXPECTED_DAYS;
+
 /** Where it was before the last change, for undoing a mistake. */
 export function stepBack({ state, placed_on, shipped_on, delivered_on }: OrderRow): { state: 'placed' | 'shipped' | 'delivered'; day: string } | null {
   if (state === 'placed') return null;
