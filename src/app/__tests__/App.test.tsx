@@ -21,7 +21,7 @@ async function leaveCopy(readAt: Date) {
   const month = dayOf(new Date()).slice(0, 7);
   const around = aroundMonth(month);
   const { from, to } = daysOf(month);
-  for (const key of [['entries', around.from, around.to], ['orders', from, to], ['orders', 'open']]) client.setQueryData(key, [], { updatedAt: readAt.getTime() });
+  for (const key of [['entries', around.from, around.to], ['orders', from, to], ['orders', 'open'], ['time', from, to]]) client.setQueryData(key, [], { updatedAt: readAt.getTime() });
   client.setQueryData(['profile'], profile, { updatedAt: readAt.getTime() });
   await persistQueryClientSave({ queryClient: client, ...persistOptions });
 }

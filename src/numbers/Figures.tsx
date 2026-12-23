@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { ENOUGH_ORDERS, type Kpis } from '../../supabase/functions/_shared/kpis.ts';
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
+import { durationName } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
+import { TimeLink } from '../time/TimeLink.tsx';
 import { LimitBar } from '../ui/Ruler.tsx';
 
 function useFormats() {
@@ -36,6 +38,18 @@ export function Margin({ figures: { margin } }: { figures: Kpis }) {
   return (
     <Figure name={t('num.margin')} value={margin === null ? null : percent(margin, 1)}>
       <What>{margin === null ? t('num.margin.missing') : t(margin < 0 ? 'num.margin.loss' : 'num.margin.what', { n: Math.abs(Math.round(margin * 100)) })}</What>
+    </Figure>
+  );
+}
+
+/** With `early`, no order has ended yet: what each hour leaves can't be known, only how many there are. */
+export function PerHour({ figures: { perHour, minutes }, early = false }: { figures: Kpis; early?: boolean }) {
+  const { locale, t } = useI18n();
+  const { pesos } = useFormats();
+  return (
+    <Figure name={t('num.hour')} value={perHour === null || early ? null : pesos(perHour)}>
+      <What>{minutes === 0 ? t('num.hour.missing') : t('num.hour.what', { time: durationName(minutes, locale) })}{early && minutes > 0 && ` ${t('num.first')}`}</What>
+      <div className="actions"><TimeLink /></div>
     </Figure>
   );
 }

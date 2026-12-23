@@ -55,6 +55,16 @@ Home and Numbers show the same figures, from the same `kpis()`, and nothing is a
 - In the weeks chart, profit and loss share one scale. Every bar is a link to its entries (`/ledger?week=2026-12-14`), and the same data is in a table below.
 - With one product chosen, its figures leave out the costs that belong to no product. The list of all of them shows those apart, so it adds up to the total.
 
+### Time
+
+The panel is `open=time` on Numbers, over whatever period is being seen.
+
+- The timer is only the moment it started, kept on the device. It goes on with the app closed, starts with no connection, and signing out deletes it.
+- Stopping it fixes its time before saving. If it can't be saved, waiting for the connection doesn't add minutes.
+- It starts with the identifier its record will have, so saving again after a lost answer can't record it twice.
+- One record holds at most 24 hours. A timer past that was forgotten, so it can only be discarded.
+- Time isn't money: a wrong record is deleted, with no history.
+
 ## With no connection
 
 Two separate copies live on the device:

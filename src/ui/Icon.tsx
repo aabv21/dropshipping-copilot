@@ -8,6 +8,7 @@ const PATHS = {
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  clock: 'M12 7v5l3.5 2M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
   cross: 'M6 6l12 12M18 6L6 18',
   edit: 'M5 19h3L19 8l-3-3L5 16z',
   chart: 'M5 20V10M12 20V4M19 20v-7',

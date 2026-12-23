@@ -7,6 +7,8 @@ import { version } from '../../package.json';
 
 /** Where the first steps were left, so closing the app halfway loses nothing. */
 export const FIRST_STEP_KEY = 'first-step';
+/** The timer of the work being done. */
+export const TIMER_KEY = 'timer';
 
 /** Asked before every request a person is waiting for: with no connection and an hour gone, supabase-js spends 25 seconds trying to renew the session before it fails. */
 export const isOffline = () => !navigator.onLine;
@@ -46,6 +48,6 @@ export async function clearCache(): Promise<void> {
     state.client.clear();
   }
   open = [];
-  localStorage.removeItem(FIRST_STEP_KEY);
+  for (const key of [FIRST_STEP_KEY, TIMER_KEY]) localStorage.removeItem(key);
   await clear();
 }

@@ -6,6 +6,7 @@ import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
+import type { TimeRow } from '../time/useTime.ts';
 
 interface Call { method: string; path: string; body: unknown }
 
@@ -41,7 +42,7 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
  */
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
-    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], loseAnswer: false };
+    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[], loseAnswer: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
     const rate = args.p_currency === 'COP' ? null : args.p_rate === undefined ? rateFor(args.p_day, rates) : { day: args.p_day, rate: args.p_rate };
@@ -118,8 +119,17 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       if (method === 'PATCH') Object.assign(server.profile, body);
       return Promise.resolve(json(server.profile));
     }
+    const [from = '', to = ''] = ['gte', 'lte'].map((test) => searchParams.getAll('day').find((day) => day.startsWith(test))?.slice(4));
+    if (path === '/rest/v1/time_entries') {
+      const one = searchParams.get('id')?.slice(3);
+      if (method === 'DELETE') server.time = server.time.filter(({ id }) => id !== one);
+      if (method !== 'POST') return Promise.resolve(method === 'DELETE' ? done() : page(server.time.filter(({ id, day }) => (one === undefined ? day >= from && day <= to : id === one)), searchParams));
+      const row = body as TimeRow;
+      if (server.time.some(({ id }) => id === row.id)) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
+      server.time.push(row);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     if (path === '/rest/v1/ledger_entries') {
-      const [from = '', to = ''] = ['gte', 'lte'].map((test) => searchParams.getAll('day').find((day) => day.startsWith(test))?.slice(4));
       const order = searchParams.get('order_id');
       return Promise.resolve(page(server.entries.filter((row) => (order === null ? row.day >= from && row.day <= to : order === `eq.${row.order_id ?? ''}`)), searchParams));
     }

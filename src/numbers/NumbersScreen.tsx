@@ -9,11 +9,14 @@ import { address, useMonth } from '../ledger/place.ts';
 import { useEntries } from '../ledger/useEntries.ts';
 import { useOpenOrders, useOrders } from '../orders/useOrders.ts';
 import { useProducts } from '../products/useProducts.ts';
+import { TimeLink } from '../time/TimeLink.tsx';
+import { TimeSheet } from '../time/TimeSheet.tsx';
+import { useTime } from '../time/useTime.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Field } from '../ui/Field.tsx';
 import { Select } from '../ui/Select.tsx';
 import { ByProduct } from './ByProduct.tsx';
-import { AdsPerOrder, AverageSale, Days, Delivered, Margin, PerPeso } from './Figures.tsx';
+import { AdsPerOrder, AverageSale, Days, Delivered, Margin, PerHour, PerPeso } from './Figures.tsx';
 import { MonthOptions } from './MonthOptions.tsx';
 import { aroundMonth, weeksUpTo } from './period.ts';
 import { WeeksChart } from './WeeksChart.tsx';
@@ -30,21 +33,22 @@ function Figures({ period, month, when, product }: Chosen) {
   const entries = useEntries(month === undefined ? { from: firstWeek < period.from ? firstWeek : period.from, to: moveDay(period.to, 6) } : aroundMonth(month));
   const orders = useOrders(period);
   const waiting = useOpenOrders();
+  const time = useTime(period);
   const { data: products = [] } = useProducts();
 
   const own = <T extends { product_id: string | null }>(rows: readonly T[] = []) => (product === undefined ? rows : rows.filter(({ product_id }) => product_id === product));
   const shown = own(entries.data);
-  const figures = kpis({ entries: shown, orders: own(orders.data), time: [], period });
+  const figures = kpis({ entries: shown, orders: own(orders.data), time: own(time.data), period });
   const { kept, wentOut } = figures;
   const pesos = (minor: number) => formatMoney({ minor, currency: 'COP' }, locale);
-  const queries = [entries, orders, waiting];
+  const queries = [entries, orders, waiting, time];
   if (queries.some(({ data }) => data === undefined)) return <DataNotice query={queries.find(({ data }) => data === undefined) ?? entries} />;
 
-  const isEmpty = wentOut === 0 && figures.cameIn === 0 && figures.placed === 0 && figures.finished === 0;
+  const isEmpty = wentOut === 0 && figures.cameIn === 0 && figures.placed === 0 && figures.finished === 0 && figures.minutes === 0;
   return (
     <>
       <DataNotice query={queries.find(({ isError }) => isError) ?? entries} />
-      {isEmpty ? <p>{t('home.quiet', { when })}</p> : isTooSoon(figures) ? (
+      {isEmpty ? <><p>{t('home.quiet', { when })}</p><div className="actions"><TimeLink /></div></> : isTooSoon(figures) ? (
         <>
           <section className="card bleed">
             <h2>{t('ask.won')}</h2>
@@ -64,6 +68,7 @@ function Figures({ period, month, when, product }: Chosen) {
                 <p className="muted small">{t('num.kept.what')}</p>
               </div>
               <Margin figures={figures} />
+              <PerHour figures={figures} />
             </div>
           </section>
           <section className="card c6">
@@ -102,6 +107,14 @@ export function NumbersScreen() {
 
   const change = (next: Record<string, string>) => { setParams({ ...next, ...(product !== undefined && { product }) }, { replace: true, preventScrollReset: true }); };
   const choose = (value: string) => { change(value !== DATES ? { month: value } : { from: kind === QUARTER ? quarter.from : `${month}-01`, to: today }); };
+  /** Changes one thing of the address, or takes it out when empty. */
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value === '') next.delete(key);
+    else next.set(key, value);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const close = () => { set('open', ''); };
   const isRange = dates.from >= '2000-01-01' && dates.from <= dates.to && dates.to <= '2100-01-01';
   const chosen = kind === 'month' ? { period: daysOf(month), month, when: t('when.month', { month: monthSaid(month, locale) }) }
     : kind === QUARTER ? { period: quarter, when: t('when.quarter') }
@@ -119,17 +132,16 @@ export function NumbersScreen() {
         {kind === DATES && (['from', 'to'] as const).map((end) => (
           <Field key={end} label={t(`period.${end}`)} type="date" value={dates[end]} onChange={({ target }) => { change({ ...dates, [end]: target.value }); }} />
         ))}
-        <Select label={t('num.product')} value={product ?? ''} onChange={({ target }) => {
-          const next = new URLSearchParams(params);
-          if (target.value === '') next.delete('product');
-          else next.set('product', target.value);
-          setParams(next, { replace: true, preventScrollReset: true });
-        }}>
+        <Select label={t('num.product')} value={product ?? ''} onChange={({ target }) => { set('product', target.value); }}>
           <option value="">{t('num.product.all')}</option>
           {products.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </Select>
       </div>
       {chosen === null ? <p className="neg" role="alert">{t('period.wrong')}</p> : <Figures {...chosen} product={product} />}
+      {chosen !== null && params.get('open') === 'time' && <TimeSheet period={chosen.period} when={chosen.when} onClose={close} onSaved={(day) => {
+        if (day >= chosen.period.from && day <= chosen.period.to) close();
+        else change({ month: day.slice(0, 7) });
+      }} />}
     </>
   );
 }

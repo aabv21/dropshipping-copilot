@@ -7,7 +7,7 @@ import { capital, dayOf, daysOf, monthSaid } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { address, useMonth } from '../ledger/place.ts';
 import { type EntryRow, useEntries } from '../ledger/useEntries.ts';
-import { AdsPerOrder, Delivered, Margin } from '../numbers/Figures.tsx';
+import { AdsPerOrder, Delivered, Margin, PerHour } from '../numbers/Figures.tsx';
 import { MonthOptions } from '../numbers/MonthOptions.tsx';
 import { aroundMonth, weeksUpTo } from '../numbers/period.ts';
 import { WeeksChart } from '../numbers/WeeksChart.tsx';
@@ -15,6 +15,7 @@ import { Compared, isTooSoon, Missing, TooSoon } from '../numbers/Won.tsx';
 import { isLate } from '../orders/steps.ts';
 import { type OrderRow, useOpenOrders, useOrders } from '../orders/useOrders.ts';
 import { type Profile, useProfile } from '../profile/useProfile.ts';
+import { useTime } from '../time/useTime.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { type Part, Ruler } from '../ui/Ruler.tsx';
@@ -142,13 +143,14 @@ export function HomeScreen() {
   const entries = useEntries(aroundMonth(month));
   const orders = useOrders(period);
   const waiting = useOpenOrders();
-  const queries = [entries, orders, waiting, profile];
-  const isReady = entries.data !== undefined && orders.data !== undefined && waiting.data !== undefined;
+  const time = useTime(period);
+  const queries = [entries, orders, waiting, time, profile];
+  const isReady = entries.data !== undefined && orders.data !== undefined && waiting.data !== undefined && time.data !== undefined;
 
   const open = isNow ? waiting.data ?? [] : [];
-  const figures = kpis({ entries: entries.data ?? [], orders: orders.data ?? [], time: [], period });
+  const figures = kpis({ entries: entries.data ?? [], orders: orders.data ?? [], time: time.data ?? [], period });
   const isNew = isNow && entries.data?.length === 0 && orders.data?.length === 0 && open.length === 0;
-  const isQuiet = figures.cameIn === 0 && figures.wentOut === 0 && figures.finished === 0;
+  const isQuiet = figures.cameIn === 0 && figures.wentOut === 0 && figures.finished === 0 && figures.minutes === 0;
   const budget = isNow && profile.data !== undefined && <BudgetCard profile={profile.data} spent={figures.parts.ads} />;
 
   return (
@@ -171,7 +173,7 @@ export function HomeScreen() {
             <div className="side"><ToDo late={open.filter((order) => isLate(order, today)).length} />{budget}</div>
           </div>
           {!isQuiet && (isTooSoon(figures) ? <Missing figures={figures} /> : (
-            <section className="card"><h2>{t('home.figures')}</h2><div className="figures"><Margin figures={figures} /><AdsPerOrder figures={figures} /><Delivered figures={figures} /></div></section>
+            <section className="card"><h2>{t('home.figures')}</h2><div className="figures"><Margin figures={figures} /><AdsPerOrder figures={figures} /><Delivered figures={figures} /><PerHour figures={figures} /></div></section>
           ))}
           <WeeksChart weeks={weeks} entries={entries.data} />
         </>

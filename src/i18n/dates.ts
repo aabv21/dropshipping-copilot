@@ -20,6 +20,11 @@ export const daysName = ({ from, to }: Period, locale: Locale) =>
 /** "7 dic", for where there is hardly any room. */
 export const dayShort = (day: string, locale: Locale) =>
   new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatToParts(new Date(day)).flatMap(({ type, value }) => (type === 'literal' ? [] : value)).join(' ');
+/** "1 h 30 min". */
+export function durationName(minutes: number, locale: Locale): string {
+  const say = (value: number, unit: 'hour' | 'minute') => (value === 0 ? [] : [new Intl.NumberFormat(REGION[locale], { style: 'unit', unit }).format(value)]);
+  return [...say(Math.floor(minutes / 60), 'hour'), ...say(minutes % 60, 'minute')].join(' ');
+}
 export const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 /** The day `by` days later, or earlier if it is negative. */

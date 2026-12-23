@@ -3,7 +3,7 @@ import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { dayOf, monthSaid, moveMonth } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { Icon } from '../ui/Icon.tsx';
-import { AdsPerOrder, Delivered, Margin } from './Figures.tsx';
+import { AdsPerOrder, Delivered, Margin, PerHour } from './Figures.tsx';
 import { stretchBefore } from './period.ts';
 
 /** Money was put in, but no order has ended: nobody can say yet whether it was worth it. */
@@ -17,7 +17,7 @@ export function TooSoon({ pending }: { pending: number }) {
 
 export function Missing({ figures }: { figures: Kpis }) {
   const { t } = useI18n();
-  return <section className="card"><h2>{t('early.title')}</h2><div className="figures"><Margin figures={figures} /><Delivered figures={figures} />{figures.parts.ads > 0 && <AdsPerOrder figures={figures} />}</div></section>;
+  return <section className="card"><h2>{t('early.title')}</h2><div className="figures"><Margin figures={figures} /><Delivered figures={figures} />{figures.parts.ads > 0 && <AdsPerOrder figures={figures} />}<PerHour figures={figures} early /></div></section>;
 }
 
 /** How a month goes against the one before. A percentage would say little: it explodes when there was almost nothing. */

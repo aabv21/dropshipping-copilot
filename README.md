@@ -15,11 +15,12 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;
 - open Home and read what was left of the month and where the rest went, against the same days of the month before, with what needs an answer and what is left of the test budget;
 - see the business in figures, by period and by product: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
+- record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark;
 - download everything they have saved, or delete their account.
 
-Next are the time worked and the spreadsheet reports. After them come products and tests.
+Next are the spreadsheet reports. After them come products and tests.
 
 ## Quick start
 

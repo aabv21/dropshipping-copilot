@@ -1,10 +1,7 @@
 import { useI18n } from '../i18n/index.ts';
 import { Field } from '../ui/Field.tsx';
 import { Select } from '../ui/Select.tsx';
-import { useProducts } from './useProducts.ts';
-
-/** `id` is empty for the whole business. `name` is a string while a new product is being written. */
-export type PickedProduct = { id: string; name: string | null };
+import { type PickedProduct, useProducts } from './useProducts.ts';
 
 const NEW = 'new';
 

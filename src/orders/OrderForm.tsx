@@ -4,8 +4,8 @@ import { formatMoney, parseAmount } from '../../supabase/functions/_shared/money
 import { dayName, dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
-import { type PickedProduct, ProductPicker } from '../products/ProductPicker.tsx';
-import { useProductNamed } from '../products/useProducts.ts';
+import { ProductPicker } from '../products/ProductPicker.tsx';
+import { type PickedProduct, useProductId } from '../products/useProducts.ts';
 import { Field } from '../ui/Field.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { type OrderRow, useWriteOrder } from './useOrders.ts';
@@ -18,7 +18,7 @@ export function OrderForm({ order, onSaved }: { order?: OrderRow; onSaved: (arri
   const i18n = useI18n();
   const { locale, t } = i18n;
   const { save } = useWriteOrder();
-  const productNamed = useProductNamed();
+  const productId = useProductId();
   const { busy, error, run } = useTask<MessageKey>();
   // One per form, so saving again after a lost answer changes the same order instead of adding another.
   const [id] = useState(() => order?.id ?? crypto.randomUUID());
@@ -62,14 +62,10 @@ export function OrderForm({ order, onSaved }: { order?: OrderRow; onSaved: (arri
       return;
     }
     void run(async () => {
-      let productId = product.id;
-      if (product.name !== null) {
-        const saved = await productNamed(product.name.trim());
-        if ('error' in saved) return saved.error;
-        productId = saved.id;
-      }
+      const picked = await productId(product);
+      if ('error' in picked) return picked.error;
       const failure = await save({
-        p_id: id, p_product: productId, p_units: count, p_amount: amount, p_placed_on: placed,
+        p_id: id, p_product: picked.id, p_units: count, p_amount: amount, p_placed_on: placed,
         ...(note.trim() !== '' && { p_note: note.trim() }),
         ...(order === undefined && state !== 'placed' && { p_state: state, p_state_day: since }),
       });

@@ -5,8 +5,8 @@ import { type Currency, formatMoney, formatRate, parseAmount } from '../../supab
 import { dayName, dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { OrderForm } from '../orders/OrderForm.tsx';
-import { type PickedProduct, ProductPicker } from '../products/ProductPicker.tsx';
-import { useProductNamed } from '../products/useProducts.ts';
+import { ProductPicker } from '../products/ProductPicker.tsx';
+import { type PickedProduct, useProductId } from '../products/useProducts.ts';
 import { Field } from '../ui/Field.tsx';
 import { Select } from '../ui/Select.tsx';
 import { useTask } from '../ui/useTask.ts';
@@ -39,7 +39,7 @@ function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corr
   const i18n = useI18n();
   const { locale, t } = i18n;
   const write = useWriteEntry();
-  const productNamed = useProductNamed();
+  const productId = useProductId();
   const { busy, error, run } = useTask<MessageKey>();
   // One per form, so tapping "Save" again after a lost answer can't record it twice.
   const [id] = useState(() => crypto.randomUUID());
@@ -80,16 +80,12 @@ function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corr
       return;
     }
     void run(async () => {
-      let productId = product.id === '' ? null : product.id;
-      if (product.name !== null) {
-        const saved = await productNamed(product.name.trim());
-        if ('error' in saved) return saved.error;
-        productId = saved.id;
-      }
+      const picked = await productId(product);
+      if ('error' in picked) return picked.error;
       const typedNote = note?.trim() ?? '';
       const entry = argsOf(id, {
         type, day, currency, amount_minor: minor, rate: asksRate ? ownRate : null, rate_source: asksRate ? 'own' : null,
-        product_id: productId, order_id: start.order_id ?? null, note: typedNote === '' ? null : typedNote,
+        product_id: picked.id === '' ? null : picked.id, order_id: start.order_id ?? null, note: typedNote === '' ? null : typedNote,
       });
       const unchanged = corrects !== undefined && JSON.stringify(entry) === JSON.stringify(argsOf(id, corrects));
       const failure = unchanged ? null : await write(entry, corrects?.id);

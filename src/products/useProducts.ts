@@ -5,6 +5,8 @@ import { isOffline } from '../lib/offlineCache.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type Product = { id: string; name: string };
+/** `id` is empty for the whole business. `name` is a string while a new product is being written. */
+export type PickedProduct = { id: string; name: string | null };
 
 const KEY = ['products'];
 
@@ -15,10 +17,12 @@ async function readProducts(): Promise<Product[]> {
 
 export const useProducts = () => useQuery({ queryKey: KEY, queryFn: readProducts });
 
-/** The product with that name, added if it is new. The database keeps one per name, so trying again never leaves two. */
-export function useProductNamed(): (name: string) => Promise<{ id: string } | { error: 'save.offline' | 'save.failed' | 'save.unsure' }> {
+/** The id of what was picked, adding the product if it is new. The database keeps one per name, so trying again never leaves two. */
+export function useProductId(): (picked: PickedProduct) => Promise<{ id: string } | { error: 'save.offline' | 'save.failed' | 'save.unsure' }> {
   const client = useQueryClient();
-  return useCallback(async (name) => {
+  return useCallback(async ({ id, name: typed }) => {
+    if (typed === null) return { id };
+    const name = typed.trim();
     if (isOffline()) return { error: 'save.offline' };
     const { error, status } = await supabase.from('products').insert({ id: crypto.randomUUID(), name });
     if (status === 0) return { error: 'save.unsure' };
