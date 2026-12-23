@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": { "title": "Dropshipping Copilot: from a sale to the profit", "locale": "en", "output": "docs/diagrams/money.html", "quality_profile": "showcase", "column_fit": "spread", "viewBox": [1300, 816] },
+  "participants": [
+    { "id": "app", "type": "frontend", "label": "The app" },
+    { "id": "orders", "type": "database", "label": "orders" },
+    { "id": "ledger", "type": "database", "label": "ledger_entries" },
+    { "id": "kpis", "type": "backend", "label": "kpis.ts" }
+  ],
+  "segments": [
+    { "from": 160, "to": 254, "label": "A sale is made" },
+    { "from": 266, "to": 394, "label": "It arrives" },
+    { "from": 406, "to": 534, "label": "A cost, and a mistake" },
+    { "from": 546, "to": 706, "label": "Seeing the month" }
+  ],
+  "messages": [
+    { "from": "app", "to": "orders", "y": 190, "label": "save_order", "variant": "emphasis" },
+    { "from": "orders", "to": "app", "y": 226, "label": "pending money, not income", "variant": "return" },
+    { "from": "app", "to": "orders", "y": 296, "label": "set_order_state: delivered", "variant": "emphasis" },
+    { "from": "orders", "to": "ledger", "y": 332, "label": "one sale, that day" },
+    { "from": "orders", "to": "ledger", "y": 368, "label": "if it comes back: a refund" },
+    { "from": "app", "to": "ledger", "y": 436, "label": "add_entry", "variant": "emphasis" },
+    { "from": "app", "to": "ledger", "y": 472, "label": "correct_entry", "variant": "emphasis" },
+    { "from": "ledger", "to": "app", "y": 508, "label": "reversal, plus the new one", "variant": "return" },
+    { "from": "orders", "to": "app", "y": 576, "label": "rows of the period", "variant": "return" },
+    { "from": "ledger", "to": "app", "y": 612, "label": "rows of the period", "variant": "return" },
+    { "from": "app", "to": "kpis", "y": 648, "label": "entries, orders, time, period" },
+    { "from": "kpis", "to": "app", "y": 684, "label": "Home, Numbers and reports", "variant": "return" }
+  ]
+}
