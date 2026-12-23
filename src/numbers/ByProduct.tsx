@@ -4,16 +4,20 @@ import { useI18n } from '../i18n/index.ts';
 import type { EntryRow } from '../ledger/useEntries.ts';
 import type { OrderRow } from '../orders/useOrders.ts';
 
-/** What each product leaves, and what belongs to none, so that they add up to the total. */
-export function ByProduct({ period, entries, orders, names }: { period: Period; entries: readonly EntryRow[]; orders: readonly OrderRow[]; names: ReadonlyMap<string, string> }) {
-  const { locale, t } = useI18n();
+/** The figures of each product, and of what belongs to none, so that they add up to the total. The one that leaves most goes first. */
+export function productsOf(period: Period, entries: readonly EntryRow[], orders: readonly OrderRow[]) {
   const inPeriod = entries.filter(({ day }) => day >= period.from && day <= period.to);
-  const products = [...new Set([...inPeriod, ...orders].map(({ product_id }) => product_id))]
+  return [...new Set([...inPeriod, ...orders].map(({ product_id }) => product_id))]
     .map((id) => {
       const own = <T extends { product_id: string | null }>(rows: readonly T[]) => rows.filter(({ product_id }) => product_id === id);
       return { id, ...kpis({ entries: own(inPeriod), orders: own(orders), time: [], period }) };
     })
     .sort((a, b) => b.kept - a.kept);
+}
+
+export function ByProduct({ period, entries, orders, names }: { period: Period; entries: readonly EntryRow[]; orders: readonly OrderRow[]; names: ReadonlyMap<string, string> }) {
+  const { locale, t } = useI18n();
+  const products = productsOf(period, entries, orders);
   const largest = Math.max(1, ...products.map(({ kept }) => Math.abs(kept)));
   return (
     <section className="card">

@@ -42,7 +42,7 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
  */
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
-    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[], loseAnswer: false };
+    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[], premium: false, loseAnswer: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
     const rate = args.p_currency === 'COP' ? null : args.p_rate === undefined ? rateFor(args.p_day, rates) : { day: args.p_day, rate: args.p_rate };
@@ -139,6 +139,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const move = body as { p_order_id: string; p_state: OrderRow['state']; p_day: string };
       return Promise.resolve(moveOrder(move.p_order_id, move.p_state, move.p_day));
     }
+    if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/add_entry') return Promise.resolve(record(body as EntryArgs));
     if (path === '/rest/v1/rpc/correct_entry') return Promise.resolve(correct(body as { p_entry_id: string }));
     if (path === '/rest/v1/products') {

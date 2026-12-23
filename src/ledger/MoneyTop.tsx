@@ -1,17 +1,23 @@
+import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 
 import { capital, dayOf, monthName, moveMonth } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { Icon } from '../ui/Icon.tsx';
 
-/** The title and the parts of Money, the same on each of them. */
-export function MoneyTop({ record }: { record: string }) {
+export function RecordLink({ to }: { to: string }) {
+  const { t } = useI18n();
+  return <Link className="btn primary" to={to} preventScrollReset><Icon name="plus" />{t('ledger.add')}</Link>;
+}
+
+/** The title and the parts of Money, the same on each of them. Inside goes the main thing to do in one. */
+export function MoneyTop({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   return (
     <>
       <header className="top">
         <h1>{t('nav.money')}</h1>
-        <Link className="btn primary" to={record} preventScrollReset><Icon name="plus" />{t('ledger.add')}</Link>
+        {children}
       </header>
       <nav className="tabs" aria-label={t('nav.money')}>
         <NavLink to="/ledger" end>{t('tabs.entries')}</NavLink>

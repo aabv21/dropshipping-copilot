@@ -1,19 +1,21 @@
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { kpis, type Period } from '../../supabase/functions/_shared/kpis.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { dayOf, daysName, daysOf, monthSaid, moveDay, moveMonth } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { MoneyTop } from '../ledger/MoneyTop.tsx';
-import { address, useMonth } from '../ledger/place.ts';
+import { isPeriod, useMonth, usePanel } from '../ledger/place.ts';
 import { useEntries } from '../ledger/useEntries.ts';
 import { useOpenOrders, useOrders } from '../orders/useOrders.ts';
 import { useProducts } from '../products/useProducts.ts';
+import { ReportSheet } from '../reports/ReportSheet.tsx';
 import { TimeLink } from '../time/TimeLink.tsx';
 import { TimeSheet } from '../time/TimeSheet.tsx';
 import { useTime } from '../time/useTime.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Field } from '../ui/Field.tsx';
+import { Icon } from '../ui/Icon.tsx';
 import { Select } from '../ui/Select.tsx';
 import { ByProduct } from './ByProduct.tsx';
 import { AdsPerOrder, AverageSale, Days, Delivered, Margin, PerHour, PerPeso } from './Figures.tsx';
@@ -99,6 +101,7 @@ export function NumbersScreen() {
   const [params, setParams] = useSearchParams();
   const { data: products = [] } = useProducts();
   const month = useMonth();
+  const report = usePanel('report');
   const today = dayOf(new Date());
   const kind = params.has('from') ? DATES : params.get('month') === QUARTER ? QUARTER : 'month';
   const dates = { from: params.get('from') ?? '', to: params.get('to') ?? '' };
@@ -115,14 +118,13 @@ export function NumbersScreen() {
     setParams(next, { replace: true, preventScrollReset: true });
   };
   const close = () => { set('open', ''); };
-  const isRange = dates.from >= '2000-01-01' && dates.from <= dates.to && dates.to <= '2100-01-01';
   const chosen = kind === 'month' ? { period: daysOf(month), month, when: t('when.month', { month: monthSaid(month, locale) }) }
     : kind === QUARTER ? { period: quarter, when: t('when.quarter') }
-      : isRange ? { period: dates, when: t('when.dates', { days: daysName(dates, locale) }) } : null;
+      : isPeriod(dates) ? { period: dates, when: t('when.dates', { days: daysName(dates, locale) }) } : null;
 
   return (
     <>
-      <MoneyTop record={address('/ledger', { open: 'new' })} />
+      <MoneyTop><Link className="btn" to={report} preventScrollReset><Icon name="down" />{t('report.title')}</Link></MoneyTop>
       <div className="pair">
         <Select label={t('period')} value={kind === 'month' ? month : kind} onChange={({ target }) => { choose(target.value); }}>
           <MonthOptions chosen={month} />
@@ -138,6 +140,7 @@ export function NumbersScreen() {
         </Select>
       </div>
       {chosen === null ? <p className="neg" role="alert">{t('period.wrong')}</p> : <Figures {...chosen} product={product} />}
+      {params.get('open') === 'report' && <ReportSheet start={chosen?.period ?? daysOf(month)} onClose={close} />}
       {chosen !== null && params.get('open') === 'time' && <TimeSheet period={chosen.period} when={chosen.when} onClose={close} onSaved={(day) => {
         if (day >= chosen.period.from && day <= chosen.period.to) close();
         else change({ month: day.slice(0, 7) });

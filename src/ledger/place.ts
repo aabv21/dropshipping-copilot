@@ -19,6 +19,17 @@ export function useMonth(): string {
   return MONTH.test(asked) && asked < thisMonth() ? asked : thisMonth();
 }
 
+/** Two real days, in order. */
+export const isPeriod = ({ from, to }: Period) => from >= '2000-01-01' && from <= to && to <= '2100-01-01';
+
+/** The link that opens a panel of Numbers, over whatever period is being seen. */
+export function usePanel(open: 'time' | 'report'): string {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params);
+  next.set('open', open);
+  return `/ledger/numbers?${next.toString()}`;
+}
+
 /** The week in the address, by its first day: what a bar of the chart opens. */
 export function useWeek(): Period | undefined {
   const [params] = useSearchParams();

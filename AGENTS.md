@@ -31,6 +31,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/ledger/`, `src/orders/`, `src/products/` | the Money place: the entries of each month and the panel that records anything, the orders, and what both are about |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
 | `src/time/` | the time worked: the timer, the panel that records it and its data |
+| `src/reports/` | the `.csv` and `.xlsx` files: what they have, and how each is written |
 | `src/i18n/` | every text on screen, in `en.ts` and `es.ts`; `dates.ts` names and moves days and months |
 | `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
 | `src/ui/` | pieces used by more than one part |
