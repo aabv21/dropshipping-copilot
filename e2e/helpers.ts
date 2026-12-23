@@ -24,7 +24,7 @@ export async function arriveSignedIn(page: Page, name: string) {
   await page.evaluate(([key, session]) => { localStorage.setItem(key, session); }, [AUTH_STORAGE_KEY, JSON.stringify(data.session)] as const);
   await page.goto('/');
   await page.getByRole('navigation').waitFor();
-  return { email };
+  return { email, id };
 }
 
 /** Cuts the connection once the device has what it needs to do without it: the app's files, and the data, written a moment after it is read. */

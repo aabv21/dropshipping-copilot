@@ -28,7 +28,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 |---|---|
 | `src/app/` | the root component, the routes, the menu and the update notice |
 | `src/auth/`, `src/onboarding/`, `src/home/`, `src/budget/`, `src/more/`, `src/profile/`, `src/account/` | one folder per part of the app: its screens and its data |
-| `src/i18n/` | every text on screen, in `en.ts` and `es.ts` |
+| `src/ledger/`, `src/products/` | the entries of each month, the form that records and corrects them, and what they are about |
+| `src/i18n/` | every text on screen, in `en.ts` and `es.ts`; `dates.ts` names and moves days and months |
 | `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
 | `src/ui/` | pieces used by more than one part |
 | `src/lib/` | the database client, the saved session and the offline data |

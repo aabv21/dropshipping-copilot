@@ -2,6 +2,7 @@ import { Link, type RouteObject } from 'react-router';
 
 import { HomeScreen } from '../home/HomeScreen.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { LedgerScreen } from '../ledger/LedgerScreen.tsx';
 import { MoreScreen } from '../more/MoreScreen.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { SoonScreen } from './SoonScreen.tsx';
@@ -23,7 +24,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomeScreen /> },
       { path: 'radar', element: <SoonScreen place="radar" /> },
       { path: 'camera', element: <SoonScreen place="camera" /> },
-      { path: 'ledger', element: <SoonScreen place="money" /> },
+      { path: 'ledger', element: <LedgerScreen /> },
       { path: 'more', element: <MoreScreen /> },
       { path: '*', element: <LostScreen /> },
     ],

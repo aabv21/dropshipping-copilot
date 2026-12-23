@@ -23,6 +23,17 @@ After that, `src/app/App.tsx` reads the profile and decides: the first steps if 
 
 **Language and appearance belong to the device**, and work with no connection. The account keeps a copy of the last device used. A device where nobody has chosen takes the account's. The sign-in email keeps the language of the first sign-in.
 
+## Money
+
+`src/ledger/` shows one month at a time, at `/ledger?month=2026-11`; with no month, the current one. The database rules behind it are in [`database.md`](database.md#the-ledger).
+
+- `useEntries(month)` reads the whole month, 1,000 rows at a time, and checks the count: a total made from part of them would be wrong without looking wrong.
+- `linesOf()` turns rows into what a person sees: an entry, what it said before, and whether it was cancelled. The rows that cancel others are never shown on their own, but they do count in the totals.
+- `<EntryForm>` records and corrects. Each form makes one id when it opens, so saving again after a lost answer can't leave two entries. If the first try was saved with something else, it says so.
+- An amount like "1.5" is asked again, because it could be 1,500 or 1,500,000.
+- In dollars, the form shows the pesos and the rate before saving. With no official rate for that day it asks for one.
+- A product is added from the same form. Its name is unique, ignoring case, so writing it twice gives the same product.
+
 ## With no connection
 
 Two separate copies live on the device:

@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n/index.ts';
 
 /** A place that isn't built yet: says what it will do, with no made-up data. */
-export function SoonScreen({ place }: { place: 'radar' | 'camera' | 'money' }) {
+export function SoonScreen({ place }: { place: 'radar' | 'camera' }) {
   const { t } = useI18n();
   return (
     <>

@@ -42,3 +42,7 @@ export function formatMoney({ minor, currency }: Money, locale: Locale): string 
     maximumFractionDigits: digits,
   }).format(minor / 10 ** digits);
 }
+
+/** Pesos per dollar, with the two decimals the official rate has. */
+export const formatRate = (rate: number, locale: Locale): string =>
+  new Intl.NumberFormat(REGION[locale], { style: 'currency', currency: 'COP', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate);

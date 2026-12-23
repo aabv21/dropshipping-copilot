@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import type { Locale } from '../locale.ts';
-import { formatMoney, parseAmount } from '../money.ts';
+import { formatMoney, formatRate, parseAmount } from '../money.ts';
 import type { Currency } from '../money.ts';
 
 test.each([
@@ -59,4 +59,9 @@ test('what formatMoney writes, parseAmount reads back', () => {
       expect(parseAmount(formatMoney(money, locale), money.currency, locale)).toBe(money.minor);
     }
   }
+});
+
+test('a rate keeps its two decimals', () => {
+  expect(formatRate(3_472.7, 'es').replace(/\s/g, ' ')).toBe('$ 3.472,70');
+  expect(formatRate(3_472.7, 'en').replace(/\s/g, ' ')).toBe('COP 3,472.70');
 });
