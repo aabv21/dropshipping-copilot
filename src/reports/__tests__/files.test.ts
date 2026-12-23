@@ -13,6 +13,13 @@ test.each(['=1+1', '=HYPERLINK("http://example.com")', '+1', '-1', '@SUM(A1)', '
   expect(readWorkbook(toXlsx([sheet([[text]])])).get('Movimientos')?.[1]).toEqual([text.replace('\r', '\n')]);
 });
 
+test.each(['a,=1+1,b', 'a;=1+1;b', 'a\t=1+1', 'a\n=1+1', 'a, "=1+1"', 'a;""=1+1', '"=1+1', 'a,\t+1', 'a;-1', 'a,@SUM(A1)', 'a;＝1+1', 'a|=1+1'])('a program that splits %j where it shouldn’t finds nothing to run either', (text) => {
+  for (const locale of ['es', 'en'] as const) {
+    const pieces = (lines([[text]], locale)[0] ?? '').split(/[,;|\t\r\n]/).map((piece) => piece.replace(/^[\s"]+/, ''));
+    expect(pieces.filter((piece) => /^[=+\-@＝＋－＠]/.test(piece)), locale).toEqual([]);
+  }
+});
+
 test('a text keeps its quotes, separators and accents, and is never cut in two', () => {
   expect(lines([['Dijo "sí"; y pagó, ¿ya?', 'Talla 3-4']])).toEqual(['"Dijo ""sí""; y pagó, ¿ya?";"Talla 3-4"']);
 });

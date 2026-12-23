@@ -71,7 +71,7 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 
 - `report.ts` decides what each sheet has. `csv.ts` and `xlsx.ts` only write cells, and each cell says what it holds, so a number stays a number and a day stays a day.
 - Entries are the ones that count, as they are now. What was cancelled or corrected adds up to nothing, so it isn't there; the download of all the data, in More, has the whole history.
-- **No text can run.** In a `.csv`, a text that looks like a formula gets an apostrophe in front. In a `.xlsx`, it is marked as text.
+- **No text can run.** In a `.csv`, a text that looks like a formula gets an apostrophe in front, also after a comma or a semicolon inside it: a program that splits by the other one would leave that part alone in a cell. In a `.xlsx`, it is marked as text.
 - The `.csv` follows the language: semicolons and decimal commas in Spanish, or Excel in Colombia would put everything in one column.
 - The `.xlsx` is for Premium, and the app is what decides it: the file only has the person's own data, which they can always take for free.
 - The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas, charts or reading files.

@@ -1,11 +1,14 @@
 import { type Locale, REGION } from '../../supabase/functions/_shared/locale.ts';
 import type { Cell, Sheet } from './cells.ts';
 
-/** What a spreadsheet could take for a formula, also in the wide letters that Asian keyboards write. */
-const FORMULA = /^\s*[=+\-@＝＋－＠]|^[\t\r\n]/;
+/**
+ * Where a spreadsheet could start reading a formula, also in the wide letters that Asian keyboards write. Not only at the start: a program
+ * that splits by another separator than ours ignores the quotes, and cuts the text there.
+ */
+const FORMULA = /(^|[,;|\t\r\n])(?=[\s"]*[=+\-@＝＋－＠])|^(?=[\t\r\n])/g;
 
 /** Someone else's text can reach a note or a product name: an apostrophe makes a spreadsheet show it instead of running it. */
-const quote = (text: string) => `"${FORMULA.test(text) ? "'" : ''}${text.replaceAll('"', '""')}"`;
+const quote = (text: string) => `"${text.replace(FORMULA, "$1'").replaceAll('"', '""')}"`;
 
 /**
  * One sheet as text. Spreadsheets split and read it as the computer's region says: with a decimal comma, the separator is a semicolon.
