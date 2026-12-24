@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 
-import { kpis, type Period } from '../../supabase/functions/_shared/kpis.ts';
+import { isTooSoon, kpis, type Period } from '../../supabase/functions/_shared/kpis.ts';
 import { GROUP } from '../../supabase/functions/_shared/ledger.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { dayOf, daysName, daysOf, monthSaid, moveDay, moveMonth } from '../i18n/dates.ts';
@@ -23,7 +23,7 @@ import { AdsPerOrder, AverageSale, Days, Delivered, Margin, PerHour, PerPeso } f
 import { MonthOptions } from './MonthOptions.tsx';
 import { aroundMonth, weeksUpTo } from './period.ts';
 import { WeeksChart } from './WeeksChart.tsx';
-import { Compared, isTooSoon, Missing, TooSoon } from './Won.tsx';
+import { Compared, Missing, TooSoon } from './Won.tsx';
 
 /** `month` is there only when the period is a whole one: the rest isn't compared with anything. */
 interface Chosen { period: Period; month?: string; when: string; product: string | undefined }

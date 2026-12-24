@@ -1,7 +1,8 @@
 import { Link, useSearchParams } from 'react-router';
 
-import { type Kpis, kpis, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
+import { isTooSoon, type Kpis, kpis, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
+import { underWay } from '../../supabase/functions/_shared/outcome.ts';
 import { TestBoxes } from '../budget/TestBoxes.tsx';
 import { useBudget } from '../budget/useBudget.ts';
 import { capital, dayOf, daysOf, monthSaid } from '../i18n/dates.ts';
@@ -15,13 +16,13 @@ import { AdsPerOrder, Delivered, PerHour } from '../numbers/Figures.tsx';
 import { MonthOptions } from '../numbers/MonthOptions.tsx';
 import { aroundMonth, weeksUpTo } from '../numbers/period.ts';
 import { WeeksChart } from '../numbers/WeeksChart.tsx';
-import { Compared, isTooSoon, Missing, TooSoon } from '../numbers/Won.tsx';
+import { Compared, Missing, TooSoon } from '../numbers/Won.tsx';
 import { isLate } from '../orders/steps.ts';
 import { type OrderRow, useOpenOrders, useOrders } from '../orders/useOrders.ts';
 import { useProducts } from '../products/useProducts.ts';
 import { useTime } from '../time/useTime.ts';
 import { TestLine } from '../trials/TestLine.tsx';
-import { type Tested, underWay, useTested } from '../trials/useTested.ts';
+import { type Tested, useTested } from '../trials/useTested.ts';
 import { sayTests } from '../trials/words.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';

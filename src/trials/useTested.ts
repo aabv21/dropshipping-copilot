@@ -19,12 +19,6 @@ export interface Tested {
   ownSpent: number;
 }
 
-/** From the one that needs an answer first to the one that only needs time. */
-const URGENT = ['limit', 'bad', 'unwritten', 'unknown', 'early', 'good'];
-const placeOf = ({ phase, health }: Tested) => (phase === 'running' ? URGENT.indexOf(health) : URGENT.length);
-/** The tests that aren't over, the most urgent first. */
-export const underWay = (tested: readonly Tested[]) => tested.filter(({ phase }) => phase !== 'finished').sort((a, b) => placeOf(a) - placeOf(b));
-
 /** Where a test is seen. One that stopped says which it is: the product may have a newer one. */
 export const pageOf = ({ id, product_id, stopped_on }: TestRow) => `/radar/${product_id}${stopped_on === null ? '' : `?test=${id}`}`;
 

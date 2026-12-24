@@ -30,6 +30,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/app/` | the root component, the routes, the menu and the update notice |
 | `src/auth/`, `src/onboarding/`, `src/home/`, `src/budget/`, `src/more/`, `src/profile/`, `src/account/`, `src/plan/`, `src/privacy/` | one folder per part of the app: its screens and its data |
 | `src/ledger/`, `src/orders/`, `src/products/` | the Money place: the entries of each month and the panel that records anything, the orders, and what both are about |
+| `src/ask/` | asking the app from any screen, by text or voice, and its answers |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
 | `src/market/` | the products a person is thinking of selling: the radar that lists them, the guided check and its answer |
 | `src/trials/` | the tests of those products with ads: starting one, how it goes, stopping it and how it went |
@@ -48,7 +49,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `e2e/` | tests of the built app in a browser |
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
-| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing |
+| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them |
 | `supabase/functions/send-push/` | the server that sends the notices to the phones |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |

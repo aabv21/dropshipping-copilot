@@ -1,10 +1,11 @@
 import { Link } from 'react-router';
 
+import { underWay } from '../../supabase/functions/_shared/outcome.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { pesos } from '../market/words.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { TestLine } from './TestLine.tsx';
-import { pageOf, type Tested, underWay } from './useTested.ts';
+import { pageOf, type Tested } from './useTested.ts';
 
 /** With fewer results, one more or one less would change how often the app seems to be right. */
 const ENOUGH = 10;

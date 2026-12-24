@@ -150,6 +150,19 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
 
+## Asking the app
+
+`<Ask>` puts a button on every screen, and `?ask=1` in the address opens the panel, so the back button closes it. It answers by itself, with no outside service:
+
+- `_shared/ask/facts.ts` has one fact for each question it knows (`QUESTION_KEYS`), computed by the same functions as the screens. `Answer.tsx` puts a fact in words, with where it comes from and the way there. **An answer never has a figure of its own.**
+- `NEEDS`, in `useFacts.ts`, says what each answer comes from. If that was never read, it says so instead of answering. The answers in the panel are always today's.
+- `_shared/ask/match.ts` finds the question that looks most like what was written. With no clear one it offers up to three, and never guesses.
+- Inside a product, the questions are about it, and about its test while one is running. Only those with an answer are offered.
+- What was asked lives in memory while the app is open. It is never stored or sent.
+- To add a question: its key and its fact in `facts.ts`, its words in `match.ts`, what it needs in `NEEDS`, its answer in `Answer.tsx`, and `talk.q.<key>` in both languages.
+
+The voice belongs to the browser (`useDictation.ts`). What it hears is written in the box, and only the person sends it. The first time, the app says that the browser may turn the voice into text on the servers of its maker. Where the app can't listen, like one installed on an iPhone, a phone says to use the microphone of its keyboard. Reading aloud (`useReadAloud.ts`) uses the voice of the device, and is off until the person turns it on in More.
+
 ## The camera
 
 `/camera` starts a check from a photo. The person says what the product is: nothing recognizes it, and nothing leaves the device until the product is saved.

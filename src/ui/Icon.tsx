@@ -20,6 +20,10 @@ const PATHS = {
   back: 'M19 12H5M11 6l-6 6 6 6',
   ask: 'M9 9.2a3 3 0 1 1 4.4 2.6c-.9.5-1.4 1.2-1.4 2.2M12 18h.01',
   bulb: 'M9 17h6M10 20h4M8 13.5a5.5 5.5 0 1 1 8 0c-.7.7-1 1.5-1 2.5H9c0-1-.3-1.8-1-2.5z',
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',
+  send: 'M12 19V5M5.5 11.5 12 5l6.5 6.5',
+  sound: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5a4 4 0 0 1 0 5M18 7.5a7 7 0 0 1 0 9',
+  next: 'M9 5l7 7-7 7',
 } as const;
 
 export type IconName = keyof typeof PATHS;

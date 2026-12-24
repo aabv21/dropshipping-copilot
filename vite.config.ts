@@ -14,7 +14,7 @@ const hostHeaders = (database: string) => ({
     "script-src 'self' https://challenges.cloudflare.com", 'frame-src https://challenges.cloudflare.com',
     "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
   ].join('; '),
-  'permissions-policy': 'camera=(self), geolocation=(), microphone=(), payment=()',
+  'permissions-policy': 'camera=(self), geolocation=(), microphone=(self), payment=()',
   'referrer-policy': 'no-referrer',
   'x-content-type-options': 'nosniff',
 });

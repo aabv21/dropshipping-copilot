@@ -6,9 +6,6 @@ import { Icon } from '../ui/Icon.tsx';
 import { AdsPerOrder, Delivered, Margin, PerHour } from './Figures.tsx';
 import { stretchBefore } from './period.ts';
 
-/** Money was put in, but no order has ended: nobody can say yet whether it was worth it. */
-export const isTooSoon = ({ cameIn, finished }: Kpis) => cameIn === 0 && finished === 0;
-
 /** What to say then. `pending` is how many orders may still arrive. */
 export function TooSoon({ pending }: { pending: number }) {
   const { t } = useI18n();

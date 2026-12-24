@@ -141,6 +141,14 @@ export function phase({ stopped_on }: Test, figures: TestFigures, today: string)
   return stillToClose(figures) === 0 || waited >= WAIT_DAYS ? 'finished' : 'waiting';
 }
 
+/** From the one that needs an answer first to the one that only needs time. */
+const URGENT = ['limit', 'bad', 'unwritten', 'unknown', 'early', 'good'];
+/** The tests that aren't over, the most urgent first. */
+export function underWay<T extends { phase: ReturnType<typeof phase>; health: ReturnType<typeof health> }>(tested: readonly T[]): T[] {
+  const placeOf = ({ phase: now, health: goes }: T) => (now === 'running' ? URGENT.indexOf(goes) : URGENT.length);
+  return tested.filter(({ phase: now }) => now !== 'finished').sort((a, b) => placeOf(a) - placeOf(b));
+}
+
 /** Whether the days with no ads written could change how the test went. */
 export function lacksAds(test: Test, figures: TestFigures): boolean {
   const { spent, kept, unwritten } = figures;

@@ -10,7 +10,7 @@ import type { Step } from './steps.ts';
 import type { Check } from './useChecks.ts';
 import { countryName, HERE, inSentence, pesos } from './words.ts';
 
-const LOOK: Record<Verdict['key'], { icon: IconName; tone: string }> = {
+export const LOOK: Record<Verdict['key'], { icon: IconName; tone: string }> = {
   test: { icon: 'check', tone: 'pos' }, promising: { icon: 'star', tone: '' }, wait: { icon: 'clock', tone: '' }, discard: { icon: 'cross', tone: 'neg' }, missing: { icon: 'ask', tone: '' },
 };
 /** While data is missing, or it isn't wanted, the score would only confuse. */
