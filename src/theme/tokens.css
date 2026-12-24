@@ -17,14 +17,12 @@
   --type-body: 1rem;
   --type-lead: 1.125rem;
   --type-title: 1.375rem;
-  --type-figure: 1.5rem;
-  --type-hero: 2.5rem;
+  --type-figure: 2rem;
+  --type-hero: 4rem;
   --radius-control: 0.625rem;
   --radius-card: 0.875rem;
   --radius-pill: 999px;
-  --motion-fast: 120ms;
-  /* Drawn over a color, so neighbors are told apart without it. The last one leans the other way: what was lost. */
-  --stripes: repeating-linear-gradient(115deg, transparent 0 5px, color-mix(in srgb, var(--surface) 34%, transparent) 5px 6.5px);
+  /* Only over what was lost, so it is told apart without its color. */
   --lost: repeating-linear-gradient(65deg, transparent 0 5px, color-mix(in srgb, var(--textMuted) 60%, transparent) 5px 7px);
 }
 :root[data-theme='light'] { color-scheme: light; }

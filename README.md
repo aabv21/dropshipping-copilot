@@ -18,7 +18,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
 - take their entries to a spreadsheet as `.csv`, or with Premium the full report as `.xlsx`: summary, entries, orders, products, and what each figure means;
 - install the app on a phone or computer, and open it with no connection on the last data;
-- use it in Spanish or English, light or dark;
+- use it in Spanish or English, light or dark, and in one of five colors;
 - download everything they have saved, or delete their account.
 
 Next are products and tests.

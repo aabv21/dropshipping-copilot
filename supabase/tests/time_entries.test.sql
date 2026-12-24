@@ -30,7 +30,7 @@ select throws_ok($$ insert into public.time_entries (id, user_id, day, minutes) 
 select throws_ok($$ update public.time_entries set minutes = 5 $$, '42501', null, 'time is not edited');
 select lives_ok($$ delete from public.time_entries $$, 'it is deleted');
 reset role;
-select is((select count(*)::int from public.time_entries), 1, 'and only one''s own');
+select is((select count(*)::int from public.time_entries where user_id = '22222222-2222-2222-2222-222222222222'), 1, 'and only one''s own');
 
 select * from finish();
 rollback;

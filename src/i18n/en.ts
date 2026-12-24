@@ -12,6 +12,8 @@ export const en = {
   'nav.camera': 'Camera',
   'nav.money': 'Money',
   'nav.more': 'More',
+  'nav.late': 'to confirm',
+  'ruler.mark': 'Each mark is {amount}.',
 
   'offline.since': 'No connection. Latest data: {when}',
   'load.since': 'We couldn’t read the latest. This data is from {when}',

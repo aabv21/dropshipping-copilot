@@ -6,7 +6,20 @@ Every text is in `src/i18n/en.ts` and `src/i18n/es.ts`, with the same keys. Type
 
 ## Themes and styles
 
-`src/theme/tokens.css` holds the colors for light and dark. With no choice made, CSS alone follows the device. A choice sets `data-theme` on the page.
+`src/theme/tokens.css` holds the colors, each one written once for light and dark with `light-dark()`. With no choice made, CSS alone follows the device. A choice sets `data-theme` on the page.
+
+Each person also picks the color of the app: blue, orange, teal, violet or pink. It sets `data-palette`, and is kept like the theme: on the device, and in the account for the next one. A palette is one color in five strengths, and `tokens.test.ts` measures the contrast of all of them, in light and dark. To add one, write it in `tokens.css`, in `PALETTE` (`theme.ts`), in both languages, and in the check of `profiles.palette`.
+
+What a color means doesn't change with the palette:
+
+- the strong one is the figure a card is about, and what the person keeps;
+- a limit is in the color of the text;
+- what was lost is gray, with stripes. Nothing else has stripes;
+- green and red are for changes and verdicts, always with a sign or an icon.
+
+Titles are wide and figures narrow and tall. Both are the same font, Archivo, which has a width axis. The ruler (`src/ui/Ruler.tsx`) shows where the money went, with marks of a round amount below it (`stepOf`).
+
+There is one menu, below on a phone and on top on a computer. It says how many orders wait for an answer.
 
 Styles are plain CSS, in `src/theme/app.css`. The layout depends on the width of the app in `rem`, not on the screen: someone who doubles the text size on a computer gets the phone layout instead of a broken one.
 

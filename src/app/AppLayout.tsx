@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 
 import { useI18n } from '../i18n/index.ts';
+import { LateCount } from '../orders/LateCount.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { UpdateNotice } from './UpdateNotice.tsx';
 
@@ -29,18 +30,18 @@ export function AppLayout() {
   return (
     <div className="app">
       <a className="skip" href="#content">{t('app.skip')}</a>
-      <main className="main" id="content" ref={main} tabIndex={-1}>
-        <UpdateNotice />
-        <Outlet />
-      </main>
       <nav className="nav" aria-label={t('app.menu')}>
         <p className="brand" translate="no">Dropshipping Copilot</p>
         <ul>
           {PLACES.map(({ name, path }) => (
-            <li key={name}><NavLink to={path} end={path === '/'}><Icon name={name} />{t(`nav.${name}`)}</NavLink></li>
+            <li key={name}><NavLink to={path} end={path === '/'}><Icon name={name} />{t(`nav.${name}`)}{name === 'money' && <LateCount />}</NavLink></li>
           ))}
         </ul>
       </nav>
+      <main className="main" id="content" ref={main} tabIndex={-1}>
+        <UpdateNotice />
+        <Outlet />
+      </main>
       <ScrollRestoration />
     </div>
   );

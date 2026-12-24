@@ -62,6 +62,19 @@ test('with little data, both say what is missing', async ({ page }) => {
   await checkScreen(page, 'numbers, too soon');
 });
 
+test('hundreds of millions fit on the smallest phone', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Sol');
+  const entry = (type: string, amount_minor: number) => ({ id: crypto.randomUUID(), user_id: id, type, day: daysAgo(0), amount_minor, currency: 'COP', main_minor: amount_minor });
+  await admin.from('ledger_entries').insert([entry('other_income', 988_888_888), entry('product_cost', 99_999_999)]).throwOnError();
+  await page.reload();
+  await expect(page.getByText('888.888.889').first()).toBeVisible();
+  await expect(page.getByText(/Cada marca son .*100\.000\.000/)).toBeVisible();
+  await checkScreen(page, 'home with hundreds of millions');
+  await page.goto('/ledger/numbers');
+  await expect(page.getByText('888.888.889').first()).toBeVisible();
+  await checkScreen(page, 'numbers with hundreds of millions');
+});
+
 test('Home still says what was left with no connection', async ({ page }) => {
   const { id } = await arriveSignedIn(page, 'Eva');
   await sell(id);

@@ -14,6 +14,8 @@ export const es: Record<keyof typeof en, string> = {
   'nav.camera': 'Cámara',
   'nav.money': 'Cuentas',
   'nav.more': 'Más',
+  'nav.late': 'por confirmar',
+  'ruler.mark': 'Cada marca son {amount}.',
 
   'offline.since': 'Sin conexión. Últimos datos: {when}',
   'load.since': 'No pudimos leer lo último. Estos datos son del {when}',

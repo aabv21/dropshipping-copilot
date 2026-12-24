@@ -37,6 +37,7 @@ test('with sales, it says first what was left, and where the rest went', async (
   expect(part(kept, 'Publicidad')).toBe('$ 466.000');
   expect(part(kept, 'Te quedó')).toBe('$ 313.000');
   expect(kept.queryByText('Otros gastos')).not.toBeInTheDocument();
+  expect(kept.text()).toContain('Cada marca son $ 200.000.');
   expect(kept.text()).toMatch(/Dinero pendiente de 6 pedidos.*\$ 539\.400/);
 });
 
@@ -85,7 +86,7 @@ test('a loss is said and drawn as a loss', async () => {
   expect(part(lost, 'Perdiste')).toBe('$ 100.000');
   // Gray, as every loss: the strong color is only for what the person keeps.
   expect(lost.getByText('Perdiste', { selector: 'dt' }).querySelector('[data-part]')).toHaveAttribute('data-part', 'lost');
-  expect(document.querySelector('.split [data-part=kept]')).toBeNull();
+  expect(document.querySelector('.tape [data-part=kept]')).toBeNull();
   expect(document.querySelector('.loss')).toHaveStyle({ marginInlineStart: '50%' });
   expect((await card('En pocas palabras')).text()).toContain('Por cada $ 100 que entran, pierdes 100.');
 });
