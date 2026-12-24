@@ -1,7 +1,7 @@
 import { budgetBand } from '../budget.ts';
 import { type Evidence, evidence, latest, type Observation } from './facts.ts';
 import { type Lines, maxProductCost, minPrice, unitEconomics, works } from './money.ts';
-import { type Answers, opportunity, type Score } from './score.ts';
+import { type Answers, opportunity, QUESTIONS, type Score } from './score.ts';
 
 /** From this score on, a product is worth a closer look. */
 export const ENOUGH_SCORE = 65;
@@ -21,7 +21,7 @@ export interface Case {
 export type Verdict = { evidence: Evidence; score: Score } & (
   | { key: 'discard'; why: 'unwanted' }
   | { key: 'discard'; why: 'loses'; at: number; beforeAds: number }
-  | { key: 'missing'; why: 'evidence' | 'price' }
+  | { key: 'missing'; why: 'evidence' | 'price' | 'answers' }
   | { key: 'wait'; why: 'score' | 'permit' }
   /** `maxCost` is null while the price, the shipping or how many arrive are missing. */
   | { key: 'promising'; maxCost: number | null }
@@ -51,6 +51,8 @@ export function verdict({ observations, answers, costs, permit, unwanted, ownAds
   }
   if (known.evidence === 'weak') return { ...known, key: 'missing', why: 'evidence' };
   if (low === null) return { ...known, key: 'missing', why: 'price' };
+  // Without them the score is low because nobody has said, not because it is bad.
+  if (QUESTIONS.some((question) => answers[question] === undefined)) return { ...known, key: 'missing', why: 'answers' };
   if (known.score.total < ENOUGH_SCORE) return { ...known, key: 'wait', why: 'score' };
   if (answers.permit !== 'no' && permit === null) return { ...known, key: 'wait', why: 'permit' };
 

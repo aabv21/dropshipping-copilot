@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import type { Observation } from '../facts.ts';
-import type { Answers } from '../score.ts';
+import { type Answers, QUESTIONS } from '../score.ts';
 import { type Case, forYou, type Verdict, verdict } from '../verdict.ts';
 
 const TODAY = '2026-12-24';
@@ -51,17 +51,22 @@ test('with little data, or no local price, it does not answer', () => {
   expect(say({ observations: seen().map((one) => ({ ...one, day: '2026-12-01' })) })).toMatchObject({ key: 'missing', why: 'evidence' });
 });
 
+test('a question with no answer is not a bad answer: it is missing data', () => {
+  for (const question of QUESTIONS) {
+    const answers = Object.fromEntries(Object.entries(good.answers).filter(([name]) => name !== question));
+    expect(say({ answers }), question).toMatchObject({ key: 'missing', why: 'answers' });
+  }
+});
+
 test('a low score waits, before asking for a cost', () => {
   expect(say(lowScore)).toMatchObject({ key: 'wait', why: 'score' });
   expect(say({ ...lowScore, ...noCost })).toMatchObject({ key: 'wait', why: 'score' });
 });
 
 test('a permit waits until it is resolved, and not being sure is not a no', () => {
-  for (const permit of ['yes', 'unknown', undefined] as const) {
-    const answers: Answers = { ...good.answers };
-    if (permit === undefined) delete answers.permit;
-    else answers.permit = permit;
-    expect(say({ answers }), String(permit)).toMatchObject({ key: 'wait', why: 'permit' });
+  for (const permit of ['yes', 'unknown'] as const) {
+    const answers: Answers = { ...good.answers, permit };
+    expect(say({ answers }), permit).toMatchObject({ key: 'wait', why: 'permit' });
     expect(say({ answers, ...noCost })).toMatchObject({ key: 'wait', why: 'permit' });
     expect(say({ answers, permit: 'confirmed' })).toMatchObject({ key: 'test' });
     expect(say({ answers, permit: 'not_needed' })).toMatchObject({ key: 'test' });

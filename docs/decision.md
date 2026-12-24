@@ -16,7 +16,7 @@ The first row that applies wins. It goes from what can't be fixed to what can.
 | Answer | When |
 |---|---|
 | Discard | it is of a kind the person never wants to sell, or each order loses money even at the highest price seen here |
-| Missing data | what we know is weak, or there is no local price |
+| Missing data | what we know is weak, there is no local price, or a question has no answer |
 | Wait | the score is under 65, or it may need a permit and that isn't resolved |
 | Promising | only its cost is missing. It says the most to pay for it |
 | Test | the money works |
