@@ -1,6 +1,8 @@
 import type { Period } from '../../supabase/functions/_shared/kpis.ts';
 import { daysOf, moveDay, moveMonth, weekdayOf } from '../i18n/dates.ts';
 
+export { aroundMonth } from '../../supabase/functions/_shared/days.ts';
+
 const WEEKS = 8;
 
 /** The last eight weeks, from Monday to Sunday, up to the one with this day. */
@@ -15,6 +17,3 @@ export function stretchBefore(month: string, today: string): Period {
   const sameDay = `${before.from.slice(0, 7)}${today.slice(7)}`;
   return month === today.slice(0, 7) && sameDay < before.to ? { ...before, to: sameDay } : before;
 }
-
-/** All the days that the screens of a month need. The same ones all month long, so the copy on the device is still good the day after with no connection. */
-export const aroundMonth = (month: string): Period => ({ from: `${moveMonth(month, -2)}-01`, to: moveDay(daysOf(month).to, 6) });

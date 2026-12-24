@@ -94,7 +94,21 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - **No text can run.** In a `.csv`, a text that looks like a formula gets an apostrophe in front, also after a comma or a semicolon inside it: a program that splits by the other one would leave that part alone in a cell. In a `.xlsx`, it is marked as text.
 - The `.csv` follows the language: semicolons and decimal commas in Spanish, or Excel in Colombia would put everything in one column.
 - The `.xlsx` is for Premium, and the app is what decides it: the file only has the person's own data, which they can always take for free.
-- The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas, charts or reading files.
+- The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas or charts.
+
+### Orders and expenses from a file
+
+`/ledger/import`, in three steps: the file, its columns, and what it will bring. Nothing is saved before the last one.
+
+- **The file stays on the device.** `readFile.ts` reads it there, up to 5 MB and 2,000 rows. A column that looks like something of a customer starts left out, its data isn't shown, and only the columns the person chose are sent. The person can still choose it, because the guess may be wrong: "Nombre" can be the name of a product. An email or a cell phone in the note of an expense is hidden before saving it.
+- `readCsv.ts` and `readXlsx.ts` are our own, for the reason that the writers are. What a file is comes from what it has, not from its name. An Excel file is opened only up to 50 MB, whatever size it says it has.
+- `columns.ts` has the names that the reports of here give to each column and to each state. What isn't there is asked: once for each word, whatever the number of rows. A day like 03/12 is asked too, unless another row settles which number is the month.
+- **Bringing the file again repeats nothing.** `ids.ts` makes the id of a row from the number of the order and its day. Without a number, from the day, the product, the units and the price, which don't change from one report to the next. Two rows alike in all of that are two orders. An expense uses its day, its amount, its product and its note.
+- One that looks like another written by hand, with the same product, day and price, is asked about, and left out unless the person says that it is another.
+- Several rows with the number of one order bring only the first: each one has the total of the whole order.
+- When the file doesn't say which day an order arrived, it is the day of the order, and the screen says so.
+- Only pesos. NOTE: a report in dollars would need the rate of each day; until then, those are written by hand.
+- It saves in parts. If the connection drops, the screen says how many entered, and trying again finishes it.
 
 ## Checking a product
 
@@ -150,6 +164,27 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
 
+## Asking the app
+
+`<Ask>` puts a button on every screen, and `?ask=1` in the address opens the panel, so the back button closes it. What it knows it answers by itself, with no outside service:
+
+- `_shared/ask/facts.ts` has one fact for each question it knows (`QUESTION_KEYS`), computed by the same functions as the screens. `Answer.tsx` puts a fact in words, with where it comes from and the way there. **An answer never has a figure of its own.**
+- `NEEDS`, in `useFacts.ts`, says what each answer comes from. If that was never read, it says so instead of answering. The answers in the panel are always today's.
+- `_shared/ask/match.ts` finds the question that looks most like what was written. With no clear one it offers up to three, and never guesses.
+- Inside a product, the questions are about it, and about its test while one is running. Only those with an answer are offered.
+- What was asked lives in memory while the app is open. It is never stored, and it is sent only to the assistant.
+- To add a question: its key and its fact in `facts.ts`, its words in `match.ts`, what it needs in `NEEDS`, its answer in `Answer.tsx`, and `talk.q.<key>` in both languages.
+
+If the assistant is on (`useAssistantStatus()`), the panel says who reads what is written, and sends it what the app can't answer. What happens to a message is in [`architecture.md`](architecture.md#the-assistant); this is what the panel does:
+
+- **The app goes first.** A tapped question, or a written one that surely is one of its own, never leaves the device or costs a message. Under the second there is a button to ask the assistant after all. With a number in it, it always goes to the assistant: it is something to work out or to write down.
+- The words are the assistant's and the figures are the app's: each fact it used is drawn by `Answer.tsx`, and a line says which is which. With words that weren't fit to show, only the figures are there.
+- **What it prepares isn't saved** (`DraftCard.tsx`). It is an entry when the person presses **Guardar**, or saves it from the usual form. The entry takes the id of the message, so pressing twice, or again after a lost answer, leaves one.
+- One message at a time, and it can be stopped: the words go back to the box. An answer that arrives with the panel closed is there when it opens.
+- When it can't answer, the panel says why, and offers the questions that cost nothing. "It didn't use a message" is said only when the server said so; if its answer never came, nobody knows.
+
+The voice belongs to the browser (`useDictation.ts`). What it hears is written in the box, and only the person sends it. The first time, the app says that the browser may turn the voice into text on the servers of its maker. Where the app can't listen, like one installed on an iPhone, a phone says to use the microphone of its keyboard. Reading aloud (`useReadAloud.ts`) uses the voice of the device, and is off until the person turns it on in More. An answer of the assistant also has a button to hear only that one.
+
 ## The camera
 
 `/camera` starts a check from a photo. The person says what the product is: nothing recognizes it, and nothing leaves the device until the product is saved.
@@ -172,7 +207,7 @@ Two separate copies live on the device:
 - Who is signed in comes from the saved session, without asking the server. That only chooses which copy to open; the database decides what each person may read.
 - `clearCache()` empties the device and the memory, and drops any save still waiting. Signing out and deleting the account call it, and neither waits more than 2 seconds for the server.
 - Opening the app always reads again, even if the saved data looks recent.
-- Every request gives up after 12 seconds, reads included.
+- Every request gives up after 12 seconds, reads included; one to the assistant, after 30.
 - Writing needs a connection. A form keeps what was typed and says it wasn't saved.
 
 The service worker is written by hand because the usual plugin (`vite-plugin-pwa`) depends on a package that lost its proof of origin, and our dependency policy refuses it. The build writes the list of files and their version at the top of `dist/sw.js`. It only exists in the built app: try it with `pnpm build && pnpm preview`.

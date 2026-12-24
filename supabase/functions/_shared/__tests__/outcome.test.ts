@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Costs } from '../decision/verdict.ts';
 import type { EntryType } from '../ledger.ts';
-import { adsForTests, health, heldByTests, mostPerOrder, outcome, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
+import { adsForTests, finishedOn, health, heldByTests, mostPerOrder, outcome, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
 
 const VACUUM = 'vacuum';
 const TODAY = '2026-12-23';
@@ -258,4 +258,13 @@ describe('the money for tests', () => {
     const entries = [spend(1_000, '2026-12-12'), spend(2_000, '2026-12-15'), spend(4_000, '2026-12-20')];
     expect(adsForTests(entries, [again, won])).toEqual({ tests: 6_000, grown: new Map([[VACUUM, 1_000]]) });
   });
+});
+
+test('a result is known when its last order closed, or when waiting for them ended', () => {
+  const it = newTest({ stopped_on: '2026-12-04' });
+  const known = (orders: TestOrder[]) => finishedOn(it, testFigures(it, { orders, entries: [], costs, today: TODAY }));
+  expect(known([])).toBe('2026-12-04');
+  expect(known([order('delivered', { delivered_on: '2026-12-03' })])).toBe('2026-12-04');
+  expect(known([order('delivered'), order('returned')])).toBe('2026-12-08');
+  expect(known([order('delivered'), order('shipped')])).toBe('2027-01-03');
 });

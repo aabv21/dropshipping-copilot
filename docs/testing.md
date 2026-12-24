@@ -14,10 +14,14 @@
 `pnpm db:test` runs the pgTAP tests in `supabase/tests/` against the local database. Each file rolls back, so it leaves nothing behind, and must not depend on the accounts already there. `database_audit.test.sql` holds the rules every new table and function has to meet.
 
 - Tests of the app never reach the network. `src/test/profile.ts` has a ready-made person, `src/test/session.ts` signs them in, and `src/test/server.ts` answers for the database, with the same limits and refusals. Its `loseAnswer` does what was asked and cuts the connection before saying so, and `readsHang` leaves every read without an answer.
-- `src/test/december.ts` is the month of the approved screens, and `src/test/screen.tsx` opens the app on 23 December 2026. `src/test/workbook.ts` reads an Excel file with `unzip`, so what wrote the file isn't what checks it.
+- `src/test/december.ts` is the month of the approved screens, and `src/test/screen.tsx` opens the app on 23 December 2026. `src/test/workbook.ts` reads an Excel file with `unzip`, so what wrote the file isn't what checks it. `src/test/zip.ts` makes the ones that are read, so no real file, with someone's customers, is ever here.
 - `signedIn()` in `integration/` and `arriveSignedIn()` in `e2e/` give a new person, already signed in. Call `removeInvited` at the end.
 - Write the test first and watch it fail for the right reason.
 - Tests run with every optional key missing, because that is how the app works by default.
 - The browser of the tests never lets a page show notices, so `e2e/push.spec.ts` checks what the service worker asks to show. `src/test/device.ts` is a browser that can get them.
+- Nothing can be heard in a test. `src/test/voice.ts` is a browser that listens and one that reads aloud, and `e2e/ask.spec.ts` puts its own in place of the real one, which in a test never answers.
 - `pnpm preview` sends the security headers that the real host has to send, so a file from a new address fails a test in `e2e/` until `hostHeaders`, in `vite.config.ts`, allows it.
+- No test calls a provider. `_shared/assistant/__tests__/sample.ts` answers as Claude and as Jev would, and `integration/assistant.int.test.ts` runs the whole server with them and the local database. Whether the real models do what they should is checked apart, by the owner, with `pnpm assistant:check --spend` and the 230 messages of `cases.ts`.
+- In `e2e/ask.spec.ts` the messages of the page go to the real `handle()`, in the test, with the rows of the local database. The switch of the assistant is one for the whole database, so a test there says for its own page whether it is on.
+- `src/ask/__tests__/same.test.tsx` compares each figure of the assistant with the one on screen.
 - Test data is fictional: `example.com` emails, invented products and amounts.

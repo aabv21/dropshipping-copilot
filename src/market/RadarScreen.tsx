@@ -2,11 +2,12 @@ import { useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { forYou, type Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
+import { underWay } from '../../supabase/functions/_shared/outcome.ts';
 import { useBudget } from '../budget/useBudget.ts';
 import { dayName, dayOf, moveMonth } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { TestsList } from '../trials/TestsList.tsx';
-import { underWay, useTested } from '../trials/useTested.ts';
+import { useTested } from '../trials/useTested.ts';
 import { useTests } from '../trials/useTests.ts';
 import { sayTests } from '../trials/words.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';

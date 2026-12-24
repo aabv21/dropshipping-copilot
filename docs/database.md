@@ -19,7 +19,9 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
 | `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, up to which day the ads are written, the reason and the winner's own money |
 | `corrections` | where the person said the app was wrong about a product | read and add theirs |
+| `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
 | `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
+| `assistant_days` | how many messages a person wrote to the assistant each day, how many were given back, and what they cost. Never what they said | read theirs |
 
 Rules that aren't obvious from the columns:
 
@@ -28,6 +30,7 @@ Rules that aren't obvious from the columns:
 - `profiles.palette` is one of the five colors of the app, blue at first.
 - `profiles.country` and `main_currency` accept one value each for now. Adding a country means a migration, and rates for its currency.
 - A niche can't be liked and refused at once, and the loss allowed per test can't pass the monthly budget.
+- A rule of `lessons` is worth 10 points, more or less, and a reminder none. Whether a rule still holds isn't a column: [`decision.md`](decision.md#what-it-learns) says how it is worked out.
 - `onboarding_completed_at` is set only by `complete_onboarding()`, which refuses with `budget_required` when there is no budget.
 
 ## Accounts
@@ -40,7 +43,7 @@ Rules that aren't obvious from the columns:
 
 ## The ledger
 
-Nothing in it is changed or erased, not even by the server. Four functions write, and each one can be sent again with the same values: a retry after a lost answer leaves one row.
+Nothing in it is changed or erased, not even by the server. Five functions write, and each one can be sent again with the same values: a retry after a lost answer leaves one row.
 
 | Function | What it does |
 |---|---|
@@ -48,6 +51,7 @@ Nothing in it is changed or erased, not even by the server. Four functions write
 | `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
+| `import_orders` | adds up to 200 orders that come from a file, or moves ahead the ones it already had |
 
 - **A correction adds two rows.** A reversal takes away what the entry added, on the same day, and points at it with `reverses`. The new entry points at it with `replaces`. So the period with the mistake is the one that gets fixed, and the history stays.
 - **A total is a sum of `main_minor`.** That column is the amount in pesos, rounded once, when it was written. `amount_minor` and `currency` are what the person typed. Both are positive except in a reversal; the type says whether it is income or a cost.
@@ -61,6 +65,7 @@ Nothing in it is changed or erased, not even by the server. Four functions write
   | returned without being delivered | nothing |
 
   Going back, or changing the price or the product, corrects those rows the same way. The costs of an order follow its product.
+- **An order from a file never undoes what the person did.** The app gives the same order the same id each time. `import_orders` answers what it did with each one: `saved` if it is new, `moved` if the file has it further ahead, and `kept` otherwise. One that arrived can only come back, and nothing else goes back or changes its price or its product. Its shipping is written when it leaves, once. One order it refuses stops them all.
 - **Links include the owner.** Every foreign key between these tables is `(user_id, …)`, so the database itself refuses a row that points at someone else's.
 - **One unique index per rule.** The primary key is `(user_id, id)`, with no other over `id`. `on conflict` watches a single index, so with two, equal writes at the same instant could fail in the other one after being saved.
 
@@ -70,6 +75,7 @@ What the functions refuse, as the message of the error:
 |---|---|
 | `already_saved` | that id was already used for something else: the first version is the one stored |
 | `already_corrected` | the entry was corrected before; correct its replacement |
+| `too_many` | more than 200 orders in one call |
 | `belongs_to_order` | a sale or its refund: change the order instead |
 | `no_rate` | an amount in dollars with no official rate for that day; send the person's own |
 | `day_out_of_range` | before 2000, or later than tomorrow |
@@ -114,6 +120,17 @@ Every fifteen minutes `private.send_pushes()` calls the `send-push` function, wh
 - What fails for one person is skipped with a warning in the log, and the rest get theirs.
 - They are marked before they are sent, so one is never sent twice. One that gets lost stays in the list of the app.
 - Names and amounts leave the database only with `profiles.notify_details`.
+
+## The assistant
+
+What it may cost is decided here, before anything that costs. The functions of the server are only for the service key.
+
+- `take_message()` counts a message before it is answered: `ok`, or why not: `off`, `cap` (the money of the month, for everyone), `month` or `today` (the messages of the person). It also sets aside the most a message can cost, 0.01 dollars, so many at once can't go over the limit together.
+- `close_message()` says how it ended and puts the real cost in its place. Only an answer counts for the person: one that was refused, or that failed, is given back. All of them count for the 60 tries a day.
+- A message that was cut halfway is never closed. It stays counted, as if it had cost all of it.
+- The month and the day are Bogotá's, for everyone.
+- `private.assistant_settings` is one row: whether it is on, the limit, and what the month has cost. The cost isn't a sum of the days, because those are erased with each account. Only `manage_assistant()` changes it, from the owner's command.
+- `assistant_status()` is what the app asks to know whether to offer it.
 
 ## The dollar rate
 

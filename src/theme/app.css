@@ -12,12 +12,13 @@
 * { box-sizing: border-box; margin: 0; }
 body { font-family: Archivo, system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; -webkit-text-size-adjust: 100%; }
 /* Titles are wide and figures narrow and tall, like on a price tag: a long amount in pesos fits on a phone. */
-h1, h2, h3 { line-height: 1.2; font-weight: 620; font-stretch: 112%; letter-spacing: -.012em; text-wrap: balance; }
+h1, h2, h3, h4 { line-height: 1.2; font-weight: 620; font-stretch: 112%; letter-spacing: -.012em; text-wrap: balance; }
 strong { font-weight: 600; }
 h1 { font-size: var(--type-title); }
 h2 { font-size: var(--type-lead); }
 h2.lead { font-size: var(--type-title); }
-h3 { font-size: 1rem; }
+p.lead { font-size: var(--type-lead); font-weight: 620; line-height: 1.3; }
+h3, h4 { font-size: 1rem; }
 a { color: inherit; }
 ul, ol { list-style: none; padding: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -53,12 +54,17 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .figures > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; align-content: start; }
 .figures h3 { font-weight: 400; }
 .aside { padding: .75rem; border-radius: var(--radius-control); background: var(--bg); }
+/* Something the app proposes and nobody has agreed to yet. */
+.draft { display: grid; gap: .75rem; padding: 1rem; border: 2px dashed var(--textMuted); border-radius: var(--radius-control); }
+/* Its names are short words: better to break the value than one of them. */
+.draft .parts th { overflow-wrap: break-word; hyphens: manual; }
+.learned > li { grid-template-columns: minmax(0, 1fr); }
 
 /* The frame: the same menu below on phones and on top from 56.25rem. In rem, so a doubled text size gives the phone layout. */
 #root { container: app / inline-size; }
 .app { min-height: 100dvh; display: flex; flex-direction: column; }
 .main { flex: 1; padding: 1.25rem 1rem 2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; min-width: 0; }
-.main :focus-visible { scroll-margin-block: 6rem; }
+.main :focus-visible { scroll-margin-block: 6rem 9rem; }
 .skip { position: absolute; z-index: 10; top: .5rem; left: .5rem; padding: .75rem 1rem; background: var(--surface); border-radius: var(--radius-control); }
 .skip:not(:focus) { clip-path: inset(50%); }
 /* First in the page, so what comes after would be drawn over it. */
@@ -83,7 +89,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .top { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
 /* Beside the title, and beside the other buttons where there is room for all. */
-.top > .btn { margin-left: auto; }
+.top > :is(.btn, .actions) { margin-left: auto; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1.125rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; align-content: start; min-width: 0; }
 .bleed { margin-inline: -1rem; border-inline: 0; border-radius: 0; }
 .notice { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .75rem; border-radius: var(--radius-control); border: 1px solid var(--border); background: var(--surface); }
@@ -97,7 +103,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .steps > li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border); }
 .steps > li:last-child { border: 0; }
 .steps > li > * { grid-column: 2; min-width: 0; }
-.steps > li > h3 { align-self: center; }
+.steps > li > :is(h3, h4) { align-self: center; }
 .steps > li > .actions, .steps > li > .form { margin-top: .5rem; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
 .steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
@@ -180,8 +186,12 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .parts { width: 100%; border-collapse: collapse; }
 .parts td, .parts th { padding: .5rem 0; border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; vertical-align: top; }
 .parts th { overflow-wrap: anywhere; hyphens: auto; }
+.parts thead th { overflow-wrap: normal; hyphens: manual; }
 .parts tr:last-child > * { border-bottom: 0; }
-.parts td:last-child { text-align: right; padding-left: .75rem; }
+.columns-of :is(td, tbody th) { vertical-align: middle; }
+.columns-of td { width: 58%; }
+.columns-of select { width: 100%; min-height: 2.75rem; padding: .25rem .5rem; border: 1px solid var(--textMuted); border-radius: var(--radius-control); background: var(--surface); }
+.parts :is(td, thead th):last-child { text-align: right; padding-left: .75rem; }
 .plans :is(th, td) { padding-right: .75rem; hyphens: manual; overflow-wrap: break-word; }
 .plans thead th { font-weight: 620; }
 .plans td:last-child { text-align: left; padding: .5rem 0; }
@@ -289,6 +299,42 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 .sheet::backdrop { background: rgb(0 0 0 / .45); }
 html:has(.sheet[open]) { overflow: hidden; }
 
+/* Always at hand, over the page and clear of the menu. It ends below the last thing on the page, so it never covers it. */
+.ask { position: sticky; z-index: 2; bottom: calc(4.75rem + env(safe-area-inset-bottom)); align-self: flex-end; margin: 0 1rem 1rem; min-height: 3.25rem; padding: 0 1.25rem 0 1rem; display: inline-flex; gap: .5rem; align-items: center; border-radius: var(--radius-pill); background: var(--primary); color: var(--onPrimary); font-weight: 620; text-decoration: none; box-shadow: 0 0 0 3px var(--bg); touch-action: manipulation; }
+.asked > [role='log']:empty { margin-top: -1.25rem; }
+.asked:not([hidden]) { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+/* A talk is a list of questions with their answers, not two people sending messages. */
+.talk { display: grid; gap: 1.5rem; }
+.talk > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem; }
+.talk h3 { font-size: var(--type-lead); line-height: 1.3; scroll-margin-top: 4.5rem; }
+.talk .figure { line-height: 1.1; overflow-wrap: anywhere; }
+.source { font-size: var(--type-caption); color: var(--textMuted); }
+/* What the app worked out, next to the words of the assistant. */
+.fact { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding-left: .875rem; border-left: 2px solid var(--border); }
+.questions button { width: 100%; min-height: 3rem; padding: .625rem 0; display: flex; align-items: center; justify-content: space-between; gap: .75rem; border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; cursor: pointer; touch-action: manipulation; }
+.questions li:last-child button { border-bottom: 0; }
+.questions button:hover { text-decoration: underline; }
+.questions .icon { color: var(--textMuted); }
+/* What was said scrolls between the title, with the way out, and where to write. */
+.sheet:has(> .write) { grid-template-rows: auto 1fr auto; }
+.sheet:has(> .write) > .row { position: sticky; z-index: 1; top: -1rem; margin: -1rem -1rem 0; padding: .5rem 1rem; align-items: center; background: var(--surface); }
+.sheet > .write { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom)); padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: .375rem; background: var(--surface); border-top: 1px solid var(--border); }
+.write > div:has(input) { display: flex; gap: .5rem; align-items: center; }
+.write input { flex: 1; min-width: 0; min-height: 3rem; padding: .5rem .875rem; border: 1px solid var(--textMuted); border-radius: var(--radius-control); background: var(--surface); }
+.write div .btn { width: 3rem; min-height: 3rem; padding: 0; flex: none; }
+.write > .btn { justify-self: start; }
+/* Held with the finger: it must not scroll the page or select anything. */
+.mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mic.on { background: var(--accent); border-color: var(--accent); color: var(--onAccent); }
+.hearing { min-height: 1.3em; font-size: var(--type-title); line-height: 1.3; overflow-wrap: anywhere; }
+.voice { display: flex; gap: .25rem; align-items: center; height: 3rem; }
+.voice i { flex: 1; max-width: .375rem; border-radius: 2px; background: var(--accent); scale: 1 .15; }
+.voice.on i { scale: 1; }
+.voice i:nth-child(3n) { animation-delay: -.3s; }
+.voice i:nth-child(4n) { animation-delay: -.15s; }
+@media (prefers-reduced-motion: no-preference) { .voice.on i { animation: hears .5s ease-in-out infinite alternate; } }
+@keyframes hears { from { scale: 1 .3; } }
+
 /* Before the menu exists: signing in and the first steps. */
 .door .aside, .door .fields { background: var(--surface); border: 1px solid var(--border); }
 .door .fields { padding: 1.125rem 1rem; border-radius: var(--radius-card); }
@@ -305,6 +351,7 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
 /* A small phone with the text doubled: less margin, and each value under its name. */
 @container app (max-width: 15rem) {
   .main, .card, fieldset.card, .door .fields, .sheet, .choice, .aside { padding-inline: .5rem; }
+  .sheet:has(> .write) > .row, .sheet > .write { margin-inline: -.5rem; padding-inline: .5rem; }
   .bleed { margin-inline: -.5rem; }
   .choice, .pick label { hyphens: auto; gap: .375rem; }
   .field :is(input, select) { padding-inline: .375rem; }
@@ -339,6 +386,7 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .bleed { margin-inline: 0; border: 1px solid var(--border); border-radius: var(--radius-card); }
   .pairs { gap: 1.25rem; }
   .said { align-content: center; }
+  .sheet > .said { align-content: start; }
   .card, fieldset.card { padding: 1.25rem; }
   /* Two columns of different heights: the row that stretches is the one no card starts and ends in. */
   .settings { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto 1fr auto; gap: 1.25rem; align-items: start; }
@@ -349,6 +397,9 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
   .columns > .side { grid-area: 1 / 2; }
   .columns > .lists { grid-area: 1 / 1; }
+  .ask { bottom: 1.75rem; margin: 0 1.75rem 1.75rem; }
+  .sheet:has(> .write) > .row { top: -1.5rem; margin: -1.5rem -1.25rem 0; padding: 1rem 1.25rem .5rem; }
+  .sheet > .write { bottom: -1.5rem; margin: 0 -1.25rem -1.5rem; padding: .75rem 1.25rem 1.25rem; }
   .sheet { inset: 0 0 0 auto; width: 26rem; height: 100dvh; max-height: none; border-width: 0 0 0 1px; border-radius: 0; padding: 1.5rem 1.25rem; }
   .app.door { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
   .app.door.split { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }

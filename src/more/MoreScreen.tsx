@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
@@ -7,7 +7,9 @@ import { CHANNELS, EXPERIENCES, NICHES } from '../../supabase/functions/_shared/
 import { AccountCard } from '../account/AccountCard.tsx';
 import { DeleteAccount } from '../account/DeleteAccount.tsx';
 import { BudgetForm } from '../budget/BudgetForm.tsx';
+import { canReadAloud } from '../ask/useReadAloud.ts';
 import { type Locale, useI18n } from '../i18n/index.ts';
+import { READ_KEY } from '../lib/offlineCache.ts';
 import { Group } from '../profile/choices.tsx';
 import { ProfileForm } from '../profile/ProfileForm.tsx';
 import { type Profile, useProfile } from '../profile/useProfile.ts';
@@ -60,7 +62,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
         [t('niches.never'), niches(profile.niches_never)],
         [t('profile.xp'), t(experience === undefined ? 'profile.unset' : `xp.${experience}`)],
       ]} />
-      <div className="actions"><Link className="btn" to={OPEN.profile} preventScrollReset>{t('profile.edit')}</Link></div>
+      <div className="actions"><Link className="btn" to={OPEN.profile} preventScrollReset>{t('profile.edit')}</Link><Link className="btn" to="/more/learned">{t('learned.title')}</Link></div>
     </section>
   );
 }
@@ -69,6 +71,7 @@ function PreferencesCard() {
   const { locale, setLocale, t } = useI18n();
   const theme = THEME.useValue();
   const palette = PALETTE.useValue();
+  const [readsAloud, setReadsAloud] = useState(() => localStorage.getItem(READ_KEY) !== null);
   const zone = new Intl.DateTimeFormat(REGION[locale], { timeZoneName: 'longGeneric' }).formatToParts().find(({ type }) => type === 'timeZoneName')?.value ?? '';
   return (
     <section className="card prefs">
@@ -96,6 +99,19 @@ function PreferencesCard() {
           ))}
         </div>
       </Group>
+      {canReadAloud() && (
+        <label className="switch">
+          <span>{t('prefs.aloud')}</span>
+          <input
+            type="checkbox" checked={readsAloud}
+            onChange={({ target: { checked } }) => {
+              if (checked) localStorage.setItem(READ_KEY, '1');
+              else localStorage.removeItem(READ_KEY);
+              setReadsAloud(checked);
+            }}
+          />
+        </label>
+      )}
       <p className="muted small">{t('prefs.timezone', { zone })}</p>
     </section>
   );

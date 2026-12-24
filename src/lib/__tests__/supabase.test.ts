@@ -34,3 +34,14 @@ test('a read that is cancelled stops at once', async () => {
   expect(await answer).toBe(0);
   expect(signals[0]?.aborted).toBe(true);
 });
+
+test('the assistant has longer: it thinks for up to twenty seconds, and says so itself', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  hang();
+  const done = vi.fn();
+  void supabase.functions.invoke('ask', { body: {} }).then(done);
+  await vi.advanceTimersByTimeAsync(25_000);
+  expect(done).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(done).toHaveBeenCalledWith(expect.objectContaining({ data: null }));
+});

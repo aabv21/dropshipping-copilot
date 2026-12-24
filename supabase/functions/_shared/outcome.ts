@@ -20,6 +20,8 @@ export interface TestFigures {
   /** Null with no orders. */
   adsPerOrder: number | null;
   days: ReadonlyMap<string, { spent: number; orders: number }>;
+  /** The last day one of its orders arrived or came back. */
+  lastClosed: string | null;
   /** The days with no ads written, up to yesterday or to its last one. It is more often one that was forgotten than one with no ads. */
   unwritten: string[];
   cameIn: number; parts: Record<Exclude<EntryGroup, 'income'>, number>; kept: number;
@@ -107,7 +109,8 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
   return {
     spent: parts.ads, placed: placed.length, arrived, back, onRoad: placed.length - arrived - back,
     adsPerOrder: placed.length === 0 ? null : parts.ads / placed.length,
-    days, unwritten, cameIn, parts, kept: cameIn - Object.values(parts).reduce((total, part) => total + part, 0),
+    days, lastClosed: placed.flatMap(({ delivered_on, returned_on }) => returned_on ?? delivered_on ?? []).sort().at(-1) ?? null,
+    unwritten, cameIn, parts, kept: cameIn - Object.values(parts).reduce((total, part) => total + part, 0),
     supposed: [...supposed], missing: [...missing],
   };
 }
@@ -139,6 +142,21 @@ export function phase({ stopped_on }: Test, figures: TestFigures, today: string)
   if (stopped_on === null) return 'running';
   const waited = (Date.parse(today) - Date.parse(stopped_on)) / DAY;
   return stillToClose(figures) === 0 || waited >= WAIT_DAYS ? 'finished' : 'waiting';
+}
+
+/** From the one that needs an answer first to the one that only needs time. */
+const URGENT = ['limit', 'bad', 'unwritten', 'unknown', 'early', 'good'];
+/** The tests that aren't over, the most urgent first. */
+export function underWay<T extends { phase: ReturnType<typeof phase>; health: ReturnType<typeof health> }>(tested: readonly T[]): T[] {
+  const placeOf = ({ phase: now, health: goes }: T) => (now === 'running' ? URGENT.indexOf(goes) : URGENT.length);
+  return tested.filter(({ phase: now }) => now !== 'finished').sort((a, b) => placeOf(a) - placeOf(b));
+}
+
+/** The day the result of a finished test could be known. */
+export function finishedOn({ stopped_on }: Test, figures: Pick<TestFigures, 'placed' | 'arrived' | 'back' | 'lastClosed'>): string {
+  const stopped = stopped_on ?? '';
+  if (stillToClose(figures) > 0) return new Date(Date.parse(stopped) + WAIT_DAYS * DAY).toISOString().slice(0, 10);
+  return figures.lastClosed !== null && figures.lastClosed > stopped ? figures.lastClosed : stopped;
 }
 
 /** Whether the days with no ads written could change how the test went. */

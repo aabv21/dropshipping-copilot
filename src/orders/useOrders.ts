@@ -2,18 +2,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import type { OrderState, Period } from '../../supabase/functions/_shared/kpis.ts';
+import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { failureOf } from '../ledger/failure.ts';
 import { ENTRIES } from '../ledger/useEntries.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
-import { readAll } from '../lib/readAll.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type OrderArgs = Database['public']['Functions']['save_order']['Args'];
 export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user_id' | 'state' | 'created_at' | 'updated_at'> & { state: OrderState };
 
-const ORDERS = ['orders'];
+/** Where every list of orders is kept. */
+export const ORDERS = ['orders'];
 const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note';
 
 const select = () => supabase.from('orders').select(COLUMNS, { count: 'exact' });

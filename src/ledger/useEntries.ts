@@ -4,10 +4,10 @@ import { useCallback } from 'react';
 import type { EntryType } from '../../supabase/functions/_shared/ledger.ts';
 import type { Period } from '../../supabase/functions/_shared/kpis.ts';
 import type { Currency } from '../../supabase/functions/_shared/money.ts';
+import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
-import { readAll } from '../lib/readAll.ts';
 import { supabase } from '../lib/supabase.ts';
 import { failureOf } from './failure.ts';
 

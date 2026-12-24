@@ -1,6 +1,6 @@
 # Is this product worth testing?
 
-The rules behind each answer, in `supabase/functions/_shared/decision/`. They are plain functions: the same facts always give the same answer, and no model takes part. They don't know who brought the facts, so a person typing what they see and an automatic search are the same to them.
+The rules behind each answer, in `supabase/functions/_shared/decision/`. They are plain functions: the same facts always give the same answer, and no model takes part. What a person teaches the app is in `_shared/lessons.ts`, and changes only the score. They don't know who brought the facts, so a person typing what they see and an automatic search are the same to them.
 
 | File | What it decides |
 |---|---|
@@ -45,6 +45,7 @@ It compares products with each other. It is not a probability of selling.
 | Gap here, 25 | sellers: up to 10, 15 points; 30, 11; 100, 6; 300, 3. Ads: up to 3, 10 points; 10, 6; 30, 3 |
 | Local fit, 20 | a short video explains it 6; it suits the climate and the homes 7; people would pay the lowest price seen 7 |
 | Logistics, 10 | not big, heavy or fragile 7; no battery and no sizes 3 |
+| Learned from the person | what [their rules](#what-it-learns) add or take, up to 15 either way. The total stays between 0 and 100 |
 
 Not being sure is worth half. If the person saw that almost nobody searches for it here, and there are no ads, the gap gives at most half: an empty shelf may mean that nobody wants it.
 
@@ -96,3 +97,24 @@ Among those to test or promising, the best scores, as many as tests fit in the b
 | not known | anything else |
 
 **The money for tests.** A running test holds what it may still spend. What a winner spends in ads after its test isn't taken from there once it has money of its own.
+
+## What it learns
+
+`_shared/lessons.ts`. Nothing is learned until the person agrees, and the words come from templates, not from a model.
+
+**When it asks**
+
+- After "this isn't right". That it doesn't sell here takes points. That the answer is wrong takes them if it said to go ahead, and adds them if it said to wait because of the score. In any other case nobody can say whether the product is better or worse for it, so it can only be a reminder.
+- After saying why a test was lost, unless they don't know why.
+- When three different products of a category lost for the same reason, or won. Testing one product three times counts as one. With results both ways it doesn't ask.
+
+**What it does**
+
+| Kind | Effect |
+|---|---|
+| Rule | 10 points more or less for the products of its category, from a price up if the price was the reason. All the rules together move at most 15 |
+| Reminder | shows with those products, and changes nothing |
+
+**A rule that stops being true goes back to a reminder.** One result against it is enough: a win for one that takes points, a loss for one that adds them. For a rule the person wrote, only results known since that day count, because they already knew the earlier ones. This is worked out each time and never stored, so correcting an amount can bring the rule back.
+
+**It is never used in silence.** A product with a rule says which one, how many points, and what the answer would be without it. Everything learned is listed in More, with where it comes from, to change, pause or delete.

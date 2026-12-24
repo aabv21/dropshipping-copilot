@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "corrections": {
+            "assistant_days": {
+                  Row: {
+                    "cost_micros": number,"day": string,"messages": number,"refused": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_micros"?: number,"day": string,"messages"?: number,"refused"?: number,"user_id": string
+                  }
+                  Update: {
+                    "cost_micros"?: number,"day"?: string,"messages"?: number,"refused"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"corrections": {
                   Row: {
                     "about": string,"created_at": string,"id": string,"note": string | null,"product_id": string,"snapshot": NonNullable<Json>,"user_id": string
                   }
@@ -122,6 +136,20 @@ isOneToOne: true
       referencedRelation: "ledger_entries"
       referencedColumns: ["user_id","id"]
     }
+                  ]
+                },"lessons": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"niche": string | null,"other_way": string,"points": number,"price_from": number | null,"reason": string | null,"source": string,"state": string,"text": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"kind": string,"niche"?: string | null,"other_way"?: string,"points": number,"price_from"?: number | null,"reason"?: string | null,"source": string,"state"?: string,"text": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"niche"?: string | null,"other_way"?: string,"points"?: number,"price_from"?: number | null,"reason"?: string | null,"source"?: string,"state"?: string,"text"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"notices": {
                   Row: {
@@ -314,6 +342,14 @@ isOneToOne: false
             "add_entry":
 { Args: { "p_amount": number,"p_currency": string,"p_day": string,"p_id": string,"p_note"?: string,"p_order"?: string,"p_product"?: string,"p_rate"?: number,"p_type": string }; Returns: undefined
                            },
+"assistant_status":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "again_on": string,"is_on": boolean,"most": number,"used": number
+            }[]
+                           },
+"close_message":
+{ Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
+                           },
 "complete_onboarding":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -331,6 +367,16 @@ isOneToOne: false
                            },
 "hook_invited_only":
 { Args: { "event": Json }; Returns: Json
+                           },
+"import_orders":
+{ Args: { "p_orders": Json }; Returns: {
+              "done": string,"id": string
+            }[]
+                           },
+"manage_assistant":
+{ Args: { "p_cap_micros"?: number,"p_enabled"?: boolean }; Returns: {
+              "enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
+            }[]
                            },
 "read_notices":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -359,6 +405,9 @@ isOneToOne: false
                            },
 "set_order_state":
 { Args: { "p_day": string,"p_order_id": string,"p_state": string }; Returns: undefined
+                           },
+"take_message":
+{ Args: { "p_user": string }; Returns: string
                            },
 "take_pushes":
 { Args: { "p_now"?: string }; Returns: {

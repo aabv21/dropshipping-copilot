@@ -1,9 +1,7 @@
-import { ENOUGH_ORDERS, kpis, type OrderState, type Period, type TimeEntry } from '../../supabase/functions/_shared/kpis.ts';
+import { ENOUGH_ORDERS, isTooSoon, kpis, type OrderState, type Period, productsOf, type TimeEntry } from '../../supabase/functions/_shared/kpis.ts';
 import type { I18n, MessageKey } from '../i18n/index.ts';
 import { isIncome, linesOf } from '../ledger/lines.ts';
 import type { EntryRow } from '../ledger/useEntries.ts';
-import { productsOf } from '../numbers/ByProduct.tsx';
-import { isTooSoon } from '../numbers/Won.tsx';
 import type { OrderRow } from '../orders/useOrders.ts';
 import type { Cell, Sheet } from './cells.ts';
 

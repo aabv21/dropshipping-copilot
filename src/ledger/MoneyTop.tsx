@@ -11,6 +11,12 @@ export function RecordLink({ to }: { to: string }) {
   return <Link className="btn primary" to={to} preventScrollReset><Icon name="plus" />{t('ledger.add')}</Link>;
 }
 
+/** The two ways to write something down in Money: many at once from a file, or one by hand. */
+export function RecordLinks({ to }: { to: string }) {
+  const { t } = useI18n();
+  return <div className="actions"><Link className="btn quiet" to="/ledger/import">{t('import.title')}</Link><RecordLink to={to} /></div>;
+}
+
 /** The title and the parts of Money, the same on each of them. Inside goes the main thing to do in one. */
 export function MoneyTop({ children }: { children: ReactNode }) {
   const { t } = useI18n();

@@ -13,7 +13,7 @@ import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Amount } from './Amount.tsx';
 import { dollarsText, EntrySheet } from './EntrySheet.tsx';
 import { isIncome, type Line, linesOf } from './lines.ts';
-import { MoneyTop, MonthLinks, RecordLink } from './MoneyTop.tsx';
+import { MoneyTop, MonthLinks, RecordLinks } from './MoneyTop.tsx';
 import { address, useMonth, useWeek } from './place.ts';
 import { RecordSheet } from './RecordSheet.tsx';
 import { type EntryRow, useEntries } from './useEntries.ts';
@@ -116,7 +116,7 @@ export function LedgerScreen() {
 
   return (
     <>
-      <MoneyTop><RecordLink to={address('/ledger', { ...place, open: 'new' })} /></MoneyTop>
+      <MoneyTop><RecordLinks to={address('/ledger', { ...place, open: 'new' })} /></MoneyTop>
       <DataNotice query={query} />
       {entries !== undefined && (
         <div className="columns">

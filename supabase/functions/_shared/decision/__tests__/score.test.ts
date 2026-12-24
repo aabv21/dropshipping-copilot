@@ -12,7 +12,7 @@ const printer: Observation[] = [
 const answers: Answers = { video: 'yes', home: 'yes', price: 'unknown', big: 'no', parts: 'yes', permit: 'no', brand: 'no' };
 
 test('the points say where they come from, and add up', () => {
-  expect(opportunity(printer, answers, TODAY)).toEqual({ total: 72, parts: { demand: 18, momentum: 14, gap: 17, fit: 16, logistics: 7 }, capped: false });
+  expect(opportunity(printer, answers, TODAY)).toEqual({ total: 72, parts: { demand: 18, momentum: 14, gap: 17, fit: 16, logistics: 7 }, capped: false, learned: 0 });
 });
 
 test('the best answers fill each part, and none is worth more than its weight', () => {
@@ -49,4 +49,10 @@ test('not being sure is worth more than a bad answer and less than a good one', 
   const easy = (big: 'yes' | 'unknown' | 'no') => opportunity([], { big }, TODAY).parts.logistics;
   expect([fit('yes'), fit('unknown'), fit('no')]).toEqual([6, 3, 0]);
   expect([easy('no'), easy('unknown'), easy('yes')]).toEqual([7, 3, 0]);
+});
+
+test('what was learned from the person is a part of its own, and the total stays between 0 and 100', () => {
+  expect(opportunity(printer, answers, TODAY, -10)).toMatchObject({ total: 62, learned: -10 });
+  expect(opportunity([], {}, TODAY, -10)).toMatchObject({ total: 0, learned: 0 });
+  expect(opportunity(printer, answers, TODAY, 40)).toMatchObject({ total: 100, learned: 28 });
 });

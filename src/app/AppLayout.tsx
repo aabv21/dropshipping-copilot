@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 
+import { Ask } from '../ask/Ask.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { LateCount } from '../orders/LateCount.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -42,6 +43,7 @@ export function AppLayout() {
         <UpdateNotice />
         <Outlet />
       </main>
+      <Ask />
       <ScrollRestoration />
     </div>
   );

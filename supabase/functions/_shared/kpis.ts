@@ -74,6 +74,20 @@ export function kpis({ entries, orders, time, period }: { entries: readonly Entr
 
 export type Kpis = ReturnType<typeof kpis>;
 
+/** Money was put in, but no order has ended: nobody can say yet whether it was worth it. */
+export const isTooSoon = ({ cameIn, finished }: Pick<Kpis, 'cameIn' | 'finished'>) => cameIn === 0 && finished === 0;
+
+/** The figures of each product, and of what belongs to none, so that they add up to the total. The one that leaves most goes first. */
+export function productsOf(period: Period, entries: readonly (Entry & { product_id: string | null })[], orders: readonly (Order & { product_id: string })[]) {
+  const inPeriod = entries.filter(({ day }) => day >= period.from && day <= period.to);
+  return [...new Set([...inPeriod, ...orders].map(({ product_id }) => product_id))]
+    .map((id) => {
+      const own = <T extends { product_id: string | null }>(rows: readonly T[]) => rows.filter(({ product_id }) => product_id === id);
+      return { id, ...kpis({ entries: own(inPeriod), orders: own(orders), time: [], period }) };
+    })
+    .sort((a, b) => b.kept - a.kept);
+}
+
 /** What the orders on their way will bring if they arrive. Never part of the profit. */
 export function pendingMoney(orders: readonly Order[]): { orders: number; minor: number } {
   const open = orders.filter(isOpen);

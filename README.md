@@ -13,6 +13,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - see how many product tests that budget allows, and change it at any time;
 - record a sale and follow it until it arrives or comes back: it counts as income only when it is delivered, and what it cost is kept with it;
 - record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;
+- bring many orders or expenses at once, from the report of where they sell, their carrier or their ads, in Excel or `.csv`: the app says what it understood before saving anything, bringing the same file again repeats nothing, and what it has about their customers never leaves the device;
 - open Home and read what was left of the month and where the rest went, against the same days of the month before; what needs an answer; how many tests the budget still allows; whether ads, deliveries and their time pay off; which days orders come in; and what each product leaves;
 - see the business in figures, by period and by product: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
@@ -23,13 +24,15 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - work out what a product would leave, the most to pay for it and to spend on ads per order, and send the supplier a message that is already written;
 - test a product with a limit on what they can lose: write what was spent each day, see whether it goes well, be told when to turn the ads off, and learn how it went once the orders arrive or come back; and see all of them in one list, with how often the app was right;
 - be told, inside the app, when a test gets close to its limit, when an order takes long and when a result is known, and choose which of those they want; and get them on the phone too, at most two a day, never at night, and with no names or amounts on a locked screen unless they ask;
-- say where the app was wrong about a product, and what they think explains each result;
+- say where the app was wrong about a product, and what they think explains each result; and let the app learn from it, or from what keeps happening in their tests: as a reminder, or as a rule that moves the score of the next ones, always in sight and theirs to change or delete;
+- ask the app from any screen, by text or voice, about their month, their tests, their budget or the product they are looking at: it answers with their own figures and says where each one comes from, with no AI and no connection needed; and have the answers read aloud;
+- if the owner turns the assistant on, ask anything else about their business, or tell it about an expense: it answers with the figures the app worked out, and what it prepares is saved only when they say so;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;
 - see what each plan has, and say they want Premium when it exists: nobody is charged yet;
 - read what happens with their data before giving an email, download everything they have saved, or delete their account.
 
-Next is the assistant: always at hand, by text or voice, with the person's own numbers. It will be optional too, like everything that needs an outside service.
+The assistant is off by default: it needs two outside services, and each answer costs money. It was tested with made-up answers, and not yet with the real models.
 
 ## Quick start
 

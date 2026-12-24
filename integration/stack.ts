@@ -22,6 +22,9 @@ function variable(name: string): string {
 const url = variable('VITE_SUPABASE_URL');
 if (new URL(url).hostname !== '127.0.0.1') throw new Error('Integration tests only run against the local stack');
 
+/** What a server function reads from its settings. */
+export const local = { url, anon: variable('VITE_SUPABASE_ANON_KEY'), service: variable('SUPABASE_SERVICE_ROLE_KEY') };
+
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 
 /** A browser that nobody has signed in on. */

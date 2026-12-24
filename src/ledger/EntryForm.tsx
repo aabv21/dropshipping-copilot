@@ -35,14 +35,14 @@ const argsOf = (id: string, { type, day, amount_minor, currency, rate, rate_sour
 type Saved = { onSaved: (day: string) => void };
 
 /** Everything about an entry but its kind. */
-function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corrects: EntryRow | undefined; start: Partial<Draft> } & Saved) {
+function EntryFields({ id: given, type, corrects, start, onSaved }: { id: string | undefined; type: EntryType; corrects: EntryRow | undefined; start: Partial<Draft> } & Saved) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const write = useWriteEntry();
   const productId = useProductId();
   const { busy, error, run } = useTask<MessageKey>();
   // One per form, so tapping "Save" again after a lost answer can't record it twice.
-  const [id] = useState(() => crypto.randomUUID());
+  const [id] = useState(() => given ?? crypto.randomUUID());
   /** A try reached the database, or may have: what it holds is no longer what the form started from. */
   const [sent, setSent] = useState(false);
   const today = dayOf(new Date());
@@ -145,9 +145,10 @@ function EntryFields({ type, corrects, start, onSaved }: { type: EntryType; corr
 
 /**
  * Records anything, starting with what is in `start`, or corrects an entry. The rest of the form waits for the kind, because a wrong one
- * chosen beforehand would misfile a cost in silence. A sale is an order, with its own form; it is offered only with `onSold`.
+ * chosen beforehand would misfile a cost in silence. A sale is an order, with its own form; it is offered only with `onSold`. `id` is for
+ * something that may have been saved already, from outside the form.
  */
-export function EntryForm({ corrects, start = corrects ?? {}, onSaved, onSold }: { corrects?: EntryRow; start?: Partial<Draft>; onSold?: (arrived: string | null) => void } & Saved) {
+export function EntryForm({ id, corrects, start = corrects ?? {}, onSaved, onSold }: { id?: string; corrects?: EntryRow; start?: Partial<Draft>; onSold?: (arrived: string | null) => void } & Saved) {
   const { t } = useI18n();
   const [type, setType] = useState<EntryType | null>(start.type ?? null);
   // The refund of an order is written when the order comes back; the database takes no other.
@@ -168,7 +169,7 @@ export function EntryForm({ corrects, start = corrects ?? {}, onSaved, onSold }:
           {others.map((other) => <option key={other} value={other}>{t(`type.${other}`)}</option>)}
         </Select>
       )}
-      {type === 'sale' ? onSold !== undefined && <OrderForm product={start.product_id} onSaved={onSold} /> : type !== null && <EntryFields type={type} corrects={corrects} start={start} onSaved={onSaved} />}
+      {type === 'sale' ? onSold !== undefined && <OrderForm product={start.product_id} onSaved={onSold} /> : type !== null && <EntryFields id={id} type={type} corrects={corrects} start={start} onSaved={onSaved} />}
     </div>
   );
 }

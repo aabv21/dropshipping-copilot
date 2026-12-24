@@ -6,7 +6,7 @@ import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { dayName, dayOf, daysOf, monthName } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
-import { MoneyTop, MonthLinks, RecordLink } from '../ledger/MoneyTop.tsx';
+import { MoneyTop, MonthLinks, RecordLinks } from '../ledger/MoneyTop.tsx';
 import { address, useMonth } from '../ledger/place.ts';
 import { RecordSheet } from '../ledger/RecordSheet.tsx';
 import { useProducts } from '../products/useProducts.ts';
@@ -121,7 +121,7 @@ export function OrdersScreen() {
 
   return (
     <>
-      <MoneyTop><RecordLink to={here('new')} /></MoneyTop>
+      <MoneyTop><RecordLinks to={here('new')} /></MoneyTop>
       <DataNotice query={showsDone ? ofMonth : waiting} />
       {moved !== null && (
         <div className="notice pinned" role="status">

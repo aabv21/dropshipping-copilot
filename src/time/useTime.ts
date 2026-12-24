@@ -2,10 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import type { Period } from '../../supabase/functions/_shared/kpis.ts';
+import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
-import { readAll } from '../lib/readAll.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type TimeRow = Pick<Database['public']['Tables']['time_entries']['Row'], 'id' | 'product_id' | 'day' | 'minutes'>;

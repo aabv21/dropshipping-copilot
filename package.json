@@ -25,6 +25,8 @@
     "db:lint": "supabase db lint --local --level warning --fail-on warning",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "env:local": "node scripts/env-local.ts",
+    "assistant": "node scripts/assistant.ts",
+    "assistant:check": "node scripts/assistant-check.ts",
     "invite": "node scripts/invite.ts",
     "push:keys": "node scripts/push-keys.ts",
     "premium": "node scripts/premium.ts"

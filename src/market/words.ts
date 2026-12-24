@@ -14,6 +14,9 @@ export const inSentence = (country: string, i18n: I18n) => `${country === 'US' &
 export const pesos = (minor: number, { locale }: I18n) => formatMoney({ minor, currency: 'COP' }, locale);
 export const formatNumber = (n: number, { locale }: I18n) => new Intl.NumberFormat(REGION[locale]).format(n);
 
+/** With its sign, also when it is more. */
+export const signed = (n: number, { locale }: I18n) => new Intl.NumberFormat(REGION[locale], { signDisplay: 'exceptZero' }).format(n);
+
 /** What was seen in a step, in a sentence. */
 export function sayStep(id: StepId, { observations, origin }: Check, today: string, i18n: I18n): string {
   const { t } = i18n;

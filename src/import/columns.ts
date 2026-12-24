@@ -1,0 +1,66 @@
+import type { OrderState } from '../../supabase/functions/_shared/kpis.ts';
+import type { EntryType } from '../../supabase/functions/_shared/ledger.ts';
+import type { MessageKey } from '../i18n/index.ts';
+import { simple } from './table.ts';
+
+export type ImportKind = 'orders' | 'expenses';
+/** What a column can be. `kind` is what an expense was. */
+export type Field = 'number' | 'day' | 'product' | 'units' | 'amount' | 'shipping' | 'state' | 'ended' | 'kind' | 'note';
+
+export const FIELDS: Record<ImportKind, ReadonlyMap<Field, MessageKey>> = {
+  orders: new Map([['number', 'import.number'], ['day', 'import.day'], ['product', 'import.product'], ['units', 'import.units'], ['amount', 'import.amount'], ['shipping', 'import.shipping'], ['state', 'import.state'], ['ended', 'import.ended']]),
+  expenses: new Map([['day', 'import.expense.day'], ['amount', 'import.expense.amount'], ['kind', 'import.kind'], ['product', 'import.product'], ['note', 'import.note']]),
+};
+
+/** What an expense can be. A refund and a sale belong to an order. */
+export const EXPENSES = ['product_cost', 'shipping', 'return_shipping', 'import_cost', 'ad_spend', 'payment_fee', 'platform_fee', 'tax', 'tool', 'other'] as const satisfies readonly EntryType[];
+
+const WORDS: Record<OrderState, readonly string[]> = {
+  placed: ['pendiente', 'pendiente confirmacion', 'por confirmar', 'confirmado', 'nuevo', 'pagado', 'preparando', 'en preparacion', 'por enviar', 'guia generada', 'pending', 'paid', 'unfulfilled', 'processing'],
+  shipped: ['enviado', 'despachado', 'en camino', 'en transito', 'en reparto', 'en ruta', 'en distribucion', 'en bodega transportadora', 'shipped', 'in transit', 'out for delivery', 'fulfilled'],
+  delivered: ['entregado', 'entregada', 'delivered', 'completado', 'completada', 'completed'],
+  returned: ['devolucion', 'devuelto', 'devuelta', 'returned', 'return'],
+  cancelled: ['cancelado', 'cancelada', 'anulado', 'anulada', 'cancelled', 'canceled', 'voided'],
+};
+/** What the reports call each state. A word that isn't here is asked. */
+export const STATES: ReadonlyMap<string, OrderState> = new Map((Object.keys(WORDS) as OrderState[]).flatMap((state) => WORDS[state].map((word) => [word, state] as const)));
+
+/** The names that the reports of the shops and carriers of here give to each one, the surest first. */
+const DAY = [/^(fecha|dia|date|day)$/, /^(fecha|dia) (de |del |de la )?(pedido|orden|venta|creacion|compra|gasto|pago)$/, /^(created at|order date|inicio del informe|reporting starts)$/];
+const PRODUCT = [/^productos?$/, /^(nombre|titulo) (de |del |de la )?(producto|publicacion|articulo)$/, /^(product|product name|lineitem name|articulo|item)$/];
+const NAMES: Record<ImportKind, Partial<Record<Field, readonly RegExp[]>>> = {
+  orders: {
+    number: [/^(id|numero|nro|no|#|codigo) (de |del |de la )?(pedido|orden|venta|compra)$/, /^(pedido|orden|order) (id|number|no|numero)$/, /^(id|pedido|orden|order|#)$/],
+    day: DAY,
+    product: PRODUCT,
+    units: [/^(cantidad|unidades|quantity|qty|units|lineitem quantity)$/],
+    amount: [/^ingresos por productos( cop)?$/, /^(total|valor|precio) (de |del |de la |a )?(pedido|orden|venta|cliente|pagar|recaudar)( cop)?$/, /^(total|valor facturado|valor total|precio total|recaudo|valor|monto|importe|precio|amount|price)( cop)?$/],
+    // Not "Shipping" alone: in the report of a shop, that is what the customer paid for it.
+    shipping: [/^(precio|valor|costo|costos|total) (de |del )?(flete|envio|envios)( cop)?$/, /^flete$/, /^shipping cost$/],
+    state: [/^(estatus|estado|status)$/, /^(estatus|estado) (de |del |de la )?(pedido|orden|venta|envio|guia)$/, /^(order|fulfillment|delivery) status$/],
+    ended: [/^fecha (de |del )?(entrega|entregado|devolucion|ultimo movimiento)$/, /^delivered at$/],
+  },
+  expenses: {
+    day: DAY,
+    amount: [/^(importe gastado|amount spent)( cop)?$/, /^(valor|monto|importe|total|costo|gasto|precio|cuanto|amount|cost)( cop)?$/],
+    kind: [/^(tipo|categoria|type|category|que fue)( de gasto)?$/],
+    product: PRODUCT,
+    note: [/^(descripcion|detalle|concepto|nota|description|note|nombre de la campana|campaign name)$/],
+  },
+};
+
+/** Who bought it, and where they live. The app never needs it. */
+const PERSONAL = /\b(cliente|comprador|destinatario|customer|buyer|telefono|tel|celular|movil|whatsapp|phone|mobile|correo|e ?mail|direccion|address|ciudad|city|municipio|departamento|barrio|provincia|cedula|documento|identificacion|nit|dni|apellidos?|billing|zip|postal)\b|^(nombre|nombres|name)$/;
+/** "TOTAL CLIENTE" is what they pay, not who they are. */
+export const isPersonal = (header: string) => PERSONAL.test(simple(header)) && !/^(total|valor|precio)\b/.test(simple(header));
+
+/** What each column seems to be. The person sees it and corrects it. */
+export function guessColumns(kind: ImportKind, headers: readonly string[]): Map<number, Field> {
+  const found = new Map<number, Field>();
+  const names = headers.map((header) => (isPersonal(header) ? '' : simple(header)));
+  for (const field of FIELDS[kind].keys()) {
+    const at = (NAMES[kind][field] ?? []).map((name) => names.findIndex((header, index) => !found.has(index) && name.test(header))).find((index) => index !== -1);
+    if (at !== undefined) found.set(at, field);
+  }
+  return found;
+}

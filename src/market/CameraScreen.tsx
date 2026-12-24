@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { useI18n } from '../i18n/index.ts';
+import { FilePicker } from '../ui/FilePicker.tsx';
 import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
@@ -12,21 +13,6 @@ import { useWritePhoto } from './usePhoto.ts';
 type Take = (image: Blob | HTMLVideoElement) => void;
 /** Why there is no picture: it isn't allowed, or there is no camera that works. */
 type Trouble = 'blocked' | 'none';
-
-/** Chooses an image from the device. Over an area, one can also be dropped on it. */
-function Picker({ className, capture, isNext = false, onTake, children }: { className: string; capture?: 'environment'; isNext?: boolean; onTake: Take; children: ReactNode }) {
-  return (
-    <label className={className}>
-      <input ref={isNext ? focusHere : undefined} type="file" accept="image/*" capture={capture} onChange={({ target }) => {
-        const file = target.files?.[0];
-        if (file !== undefined) onTake(file);
-        // Choosing the same one again counts too.
-        target.value = '';
-      }} />
-      {children}
-    </label>
-  );
-}
 
 /** What the computer's camera sees. It is on only while this is on the page. */
 function Live({ onTake, onTrouble, children }: { onTake: Take; onTrouble: (trouble: Trouble) => void; children: ReactNode }) {
@@ -131,10 +117,10 @@ export function CameraScreen() {
               </>
             ) : (
               <>
-                <Picker className="shot drop" isNext={isAgain} onTake={take}><Icon name="plus" />{t(isPhone ? 'camera.pick' : 'camera.drop')}</Picker>
+                <FilePicker accept="image/*" className="shot drop" isNext={isAgain} onTake={take}><Icon name="plus" />{t(isPhone ? 'camera.pick' : 'camera.drop')}</FilePicker>
                 {isWrong && <p className="neg" role="alert">{t('camera.wrong')}</p>}
                 <div className="actions">
-                  {isPhone ? <Picker className="btn primary" capture="environment" onTake={take}><Icon name="camera" />{t('camera.take')}</Picker>
+                  {isPhone ? <FilePicker accept="image/*" className="btn primary" capture="environment" onTake={take}><Icon name="camera" />{t('camera.take')}</FilePicker>
                     : trouble === null && <button type="button" className="btn primary" onClick={turnOn}><Icon name="camera" />{t('camera.use')}</button>}
                   {typeIt}
                 </div>

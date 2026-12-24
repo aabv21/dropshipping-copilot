@@ -424,6 +424,10 @@ deno_version = 2
 [functions.send-push]
 verify_jwt = false
 
+# The assistant: only for someone signed in.
+[functions.ask]
+verify_jwt = true
+
 
 [analytics]
 enabled = true

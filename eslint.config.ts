@@ -19,4 +19,9 @@ export default defineConfig(
     files: ['scripts/**/*.ts', 'integration/**/*.ts', 'e2e/**/*.ts', 'src/test/workbook.ts'],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
   },
+  {
+    // Its patterns are made of the names of the months and of a limit of the app, never of a text from outside.
+    files: ['supabase/functions/_shared/assistant/check.ts'],
+    rules: { 'security/detect-non-literal-regexp': 'off' },
+  },
 );

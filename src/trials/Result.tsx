@@ -7,6 +7,7 @@ import { dayName, dayOf, moveDay } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
 import { address } from '../ledger/place.ts';
+import { LessonOfTest, Repeated } from '../lessons/LessonOffer.tsx';
 import { Ask, CheckForm } from '../market/CheckForm.tsx';
 import { pesos } from '../market/words.ts';
 import { useProfile } from '../profile/useProfile.ts';
@@ -221,7 +222,7 @@ type Reason = (typeof REASONS)[number][0];
 const SAID: ReadonlyMap<string | null, MessageKey> = new Map(REASONS);
 
 /** What the person thinks explains the result. Kept with the test. */
-function Why({ tested: { test }, title }: { tested: Tested; title: MessageKey }) {
+function Why({ tested: { test, result }, title }: { tested: Tested; title: MessageKey }) {
   const { t } = useI18n();
   const { change } = useWriteTest();
   // Only what the person changed: the page may open on an old copy, and what was already answered arrive a moment later.
@@ -253,6 +254,7 @@ function Why({ tested: { test }, title }: { tested: Tested; title: MessageKey })
         <>
           <p className="long" ref={moved ? focusHere : undefined} tabIndex={-1}>{t('reason.said', { reason: t(SAID.get(test.reason) ?? 'reason.unsure') })} {test.reason_note}</p>
           <div className="actions"><button type="button" className="btn quiet" onClick={() => { setChanging(true); }}>{t('reason.change')}</button></div>
+          {moved && result?.outcome === 'lost' && <LessonOfTest result={result} />}
         </>
       )}
     </section>
@@ -262,7 +264,7 @@ function Why({ tested: { test }, title }: { tested: Tested; title: MessageKey })
 const ASKS = { won: 'reason.won', lost: 'reason.lost', inconclusive: 'reason.what' } as const;
 
 /** How a finished test went, why, and what to do now. */
-export function Finished({ tested, outcome, canUndo, canRepeat, moved, onMoved }: { tested: Tested; outcome: keyof typeof ASKS; canUndo: boolean; canRepeat: boolean; moved: boolean; onMoved: () => void }) {
+export function Finished({ tested, all, outcome, canUndo, canRepeat, moved, onMoved }: { tested: Tested; all: readonly Tested[]; outcome: keyof typeof ASKS; canUndo: boolean; canRepeat: boolean; moved: boolean; onMoved: () => void }) {
   // Days later, one that ended isn't a slip any more.
   const undo = canUndo && tested.test.stopped_on === dayOf(new Date()) && <div className="actions"><Undo tested={tested} onMoved={onMoved} /></div>;
   return (
@@ -270,6 +272,7 @@ export function Finished({ tested, outcome, canUndo, canRepeat, moved, onMoved }
       {outcome === 'inconclusive' ? <Unsure tested={tested} canRepeat={canRepeat} moved={moved} onMoved={onMoved}>{undo}</Unsure> : <Judged tested={tested} won={outcome === 'won'} moved={moved}>{undo}</Judged>}
       <Why tested={tested} title={ASKS[outcome]} />
       <Orders figures={tested.figures} />
+      <Repeated tested={tested} all={all} />
     </>
   );
 }

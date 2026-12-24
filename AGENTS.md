@@ -22,6 +22,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `pnpm invite add\|remove\|list` | who may create an account |
 | `pnpm push:keys <contact>` | makes the keys of the notices on the phone, once, in `.env.push` |
 | `pnpm premium grant\|revoke <email>` | premium access given by the owner |
+| `pnpm assistant on\|off\|status` | turns the assistant on, with the most it may cost in a month, or off |
+| `pnpm assistant:check` | tries the assistant with the real providers; it costs money, so it asks for `--spend` |
 
 ## Where things live
 
@@ -30,8 +32,11 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/app/` | the root component, the routes, the menu and the update notice |
 | `src/auth/`, `src/onboarding/`, `src/home/`, `src/budget/`, `src/more/`, `src/profile/`, `src/account/`, `src/plan/`, `src/privacy/` | one folder per part of the app: its screens and its data |
 | `src/ledger/`, `src/orders/`, `src/products/` | the Money place: the entries of each month and the panel that records anything, the orders, and what both are about |
+| `src/ask/` | asking the app from any screen, by text or voice, and its answers |
+| `src/import/` | orders and expenses from a file: reading it, understanding its columns, and saying what it will bring |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
 | `src/market/` | the products a person is thinking of selling: the radar that lists them, the guided check and its answer |
+| `src/lessons/` | what the app learned from the person: what it offers to learn, where it counted, and the list to change it |
 | `src/trials/` | the tests of those products with ads: starting one, how it goes, stopping it and how it went |
 | `src/notices/` | what needs attention: the list, how many are new, and choosing what to be told |
 | `src/time/` | the time worked: the timer, the panel that records it and its data |
@@ -39,7 +44,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/i18n/` | every text on screen, in `en.ts` and `es.ts`; `dates.ts` names and moves days and months |
 | `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
 | `src/ui/` | pieces used by more than one part, like the ruler that measures money |
-| `src/lib/` | the database client, reading every page of a list, the saved session and the offline data |
+| `src/lib/` | the database client, the saved session and the offline data |
 | `src/sw.ts` | the service worker: the app's own files, offline |
 | `src/test/` | test setup and shared examples |
 | `src/lib/database.types.ts` | generated from the database, never edited by hand |
@@ -48,7 +53,9 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `e2e/` | tests of the built app in a browser |
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
-| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing |
+| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them; `known.ts` joins the rows of a person into what those rules need; `readAll.ts` reads every page of a list |
+| `supabase/functions/_shared/assistant/` | the assistant: who may ask, what it may do, and what it may say |
+| `supabase/functions/ask/` | the server that starts it |
 | `supabase/functions/send-push/` | the server that sends the notices to the phones |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |
@@ -94,6 +101,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 ## Branches and pull requests
 
 - `main` and `develop` are protected. Work on a branch and open a pull request into `develop`. The owner merges.
+- **One pull request for each block of work, and one commit for each milestone in it.** Don't open one for each task: add to the one that is open.
 - **Don't wait for a merge.** If the previous pull request is still open, branch from it and use its branch as the base. When it is merged, move yours: `git rebase --onto origin/develop <last commit of the previous branch>`.
 - Conventional Commits. **No AI attribution** in commits or pull requests: no `Co-Authored-By`, no "Generated with".
 

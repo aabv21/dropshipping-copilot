@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-ro
 
 import { dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
+import { LearnedCard } from '../lessons/LearnedCard.tsx';
 import { useProfile } from '../profile/useProfile.ts';
 import { StartSheet } from '../trials/StartSheet.tsx';
 import { TestScreen } from '../trials/TestScreen.tsx';
@@ -23,8 +24,8 @@ import { NumbersSheet } from './NumbersSheet.tsx';
 import { PermitCard } from './Permit.tsx';
 import { stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
-import { type Judge, useJudge } from './useJudge.ts';
-import { isSettled, type Own } from './useOwnFigures.ts';
+import { type Judging, useJudge } from './useJudge.ts';
+import { isSettled } from './useOwnFigures.ts';
 import { usePhoto, useWritePhoto } from './usePhoto.ts';
 
 /** The photo of a product, where it can be taken away. */
@@ -70,7 +71,7 @@ function Top({ check, tests, children }: { check: Check; tests: readonly TestRow
   );
 }
 
-function Checked({ check, last, judge, own, tests }: { check: Check; last: Check | undefined; judge: Judge; own: Own; tests: readonly TestRow[] }) {
+function Checked({ check, last, judging: { judge, own, learnedOf, without }, tests }: { check: Check; last: Check | undefined; judging: Judging; tests: readonly TestRow[] }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -104,6 +105,7 @@ function Checked({ check, last, judge, own, tests }: { check: Check; last: Check
       </Answer>
       {isMoney(verdict) && <MoneyCard check={check} verdict={verdict} own={own} />}
       {verdict.key === 'wait' && verdict.why === 'permit' && <PermitCard check={check} answer={answer} />}
+      <LearnedCard learned={learnedOf(check)} verdict={verdict} without={without(check)} price={check.costs.price} />
       <Guide check={check} steps={steps} answer={answer} wide={verdict.key === 'discard' && verdict.why === 'loses'} />
       {hasScore(verdict) && <ScoreCard check={check} score={verdict.score} />}
       {panel === 'numbers' && <NumbersSheet check={check} last={last} judge={judge} own={own} onClose={close} />}
@@ -144,7 +146,7 @@ export function ProductScreen({ part }: { part?: 'check' }) {
       {!showsTest && <DataNotice query={checks.data !== undefined && tests.isError ? tests : checks} />}
       {showsTest && <Top check={check} tests={mine} />}
       {showsTest && <TestScreen key={test.id} id={test.id} />}
-      {!showsTest && check !== undefined && judging !== undefined && isSettled(tests) && <Checked key={check.id} check={check} last={last} judge={judging.judge} own={judging.own} tests={mine} />}
+      {!showsTest && check !== undefined && judging !== undefined && isSettled(tests) && <Checked key={check.id} check={check} last={last} judging={judging} tests={mine} />}
       {check === undefined && checks.data !== undefined && <section className="card"><h1>{t('radar.missing')}</h1></section>}
     </>
   );

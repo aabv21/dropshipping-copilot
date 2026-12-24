@@ -7,6 +7,7 @@ import { ProductPicker } from '../products/ProductPicker.tsx';
 import { type PickedProduct, useProductId, useProducts } from '../products/useProducts.ts';
 import { Field } from '../ui/Field.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { Losing } from '../ui/Losing.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { timerText } from './TimeLink.tsx';
@@ -17,19 +18,6 @@ import { useTime, useWriteTime } from './useTime.ts';
 const DAY = 1_440;
 
 type Recording = { record: (id: string, day: string, minutes: number) => Promise<MessageKey | null> };
-
-/** A button that asks before losing something. */
-function Losing({ what, label, yes, busy = false, onYes }: { what: string; label?: string; yes: string; busy?: boolean; onYes: () => void }) {
-  const { t } = useI18n();
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <button type="button" className="btn quiet" aria-label={label} onClick={() => { setAsking(true); }}>{what}</button>;
-  return (
-    <>
-      <button type="button" className="btn danger" aria-disabled={busy} onClick={onYes}>{yes}</button>
-      <button type="button" className="btn" autoFocus onClick={() => { setAsking(false); }}>{t('entry.cancel.no')}</button>
-    </>
-  );
-}
 
 function Stopwatch({ product, record }: { product: PickedProduct } & Recording) {
   const i18n = useI18n();
