@@ -3,13 +3,13 @@ import { Link, type RouteObject } from 'react-router';
 import { HomeScreen } from '../home/HomeScreen.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { LedgerScreen } from '../ledger/LedgerScreen.tsx';
+import { CameraScreen } from '../market/CameraScreen.tsx';
 import { ProductScreen } from '../market/ProductScreen.tsx';
 import { RadarScreen } from '../market/RadarScreen.tsx';
 import { MoreScreen } from '../more/MoreScreen.tsx';
 import { NumbersScreen } from '../numbers/NumbersScreen.tsx';
 import { OrdersScreen } from '../orders/OrdersScreen.tsx';
 import { AppLayout } from './AppLayout.tsx';
-import { SoonScreen } from './SoonScreen.tsx';
 
 function LostScreen() {
   const { t } = useI18n();
@@ -28,7 +28,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomeScreen /> },
       { path: 'radar', element: <RadarScreen /> },
       { path: 'radar/:id', element: <ProductScreen /> },
-      { path: 'camera', element: <SoonScreen /> },
+      { path: 'camera', element: <CameraScreen /> },
       { path: 'ledger', element: <LedgerScreen /> },
       { path: 'ledger/orders', element: <OrdersScreen /> },
       { path: 'ledger/numbers', element: <NumbersScreen /> },

@@ -169,6 +169,12 @@ export function RadarScreen() {
       return null;
     }} />
   );
+  const camera = (
+    <>
+      <p className="or muted">{t('signin.or')}</p>
+      <Link className="btn" to="/camera"><Icon name="camera" />{t('camera.take')}</Link>
+    </>
+  );
   const tab = (to: string, label: MessageKey, n: number, isHere: boolean) => <Link to={to} aria-current={isHere ? 'page' : undefined}>{t('radar.count', { list: t(label), n })}</Link>;
   return (
     <>
@@ -183,6 +189,7 @@ export function RadarScreen() {
             <h2 className="lead">{t('add.title')}</h2>
             <p>{t('add.why')}</p>
             {form}
+            {camera}
           </section>
           <Answers />
         </>
@@ -196,7 +203,7 @@ export function RadarScreen() {
       {all.length > 0 && (isAside ? <PutAside checks={aside} /> : judging !== undefined && <Yours checks={yours} judge={judging.judge} />)}
       <Ideas isFirst={all.length === 0} />
       {params.get('open') === 'new' && all.length > 0 && (
-        <Sheet title={t('empty.check')} onClose={() => { setParams({}, { replace: true, preventScrollReset: true }); }}>{form}</Sheet>
+        <Sheet title={t('empty.check')} onClose={() => { setParams({}, { replace: true, preventScrollReset: true }); }}>{form}{camera}</Sheet>
       )}
     </>
   );

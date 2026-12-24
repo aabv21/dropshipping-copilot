@@ -22,7 +22,8 @@ a { color: inherit; }
 ul, ol { list-style: none; padding: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-main:focus { outline: none; }
+/* They take the focus so it isn't lost, but nothing can be done on them. */
+:is(main, h1, h2, h3):focus { outline: none; }
 .icon { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .num { font-variant-numeric: tabular-nums; font-stretch: 88%; white-space: nowrap; }
 :is(.hero, .figure).num, .answer { font-stretch: 68%; font-weight: 680; line-height: 1; letter-spacing: -.01em; }
@@ -95,7 +96,6 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .steps > li:last-child { border: 0; }
 .steps > li > * { grid-column: 2; min-width: 0; }
 .steps > li > h3 { align-self: center; }
-.steps > li > h3:focus { outline: none; }
 .steps > li > .actions, .steps > li > .form { margin-top: .5rem; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
 .steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
@@ -190,6 +190,17 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .product .row { align-items: center; }
 .now { background: var(--primary); color: var(--onPrimary); }
 
+/* A photo, what the camera sees, or the place to put one. */
+.shot { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--radius-control); background: var(--bg); }
+.drop { position: relative; display: grid; place-content: center; justify-items: center; gap: .5rem; padding: 1rem; border: 2px dashed var(--textMuted); text-align: center; cursor: pointer; }
+.drop:hover { border-color: var(--text); }
+/* The input itself is there, unseen: it is what takes the file that is dropped. */
+.drop input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.btn > input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+:is(.drop, .btn):has(> input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+.named { display: flex; gap: .75rem; align-items: center; min-width: 0; }
+.named img { width: 3.25rem; height: 3.25rem; flex: none; object-fit: cover; border-radius: var(--radius-control); }
+
 /* The whole row opens the entry, and the link inside it says which one. */
 .entry { position: relative; }
 .list > .entry { grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: start; }
@@ -244,7 +255,6 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 html:has(.sheet[open]) { overflow: hidden; }
 
 /* Before the menu exists: signing in and the first steps. */
-.door h1:focus { outline: none; }
 .door .aside, .door .fields { background: var(--surface); border: 1px solid var(--border); }
 .door .fields { padding: 1.125rem 1rem; border-radius: var(--radius-card); }
 .progress { display: grid; gap: .375rem; }

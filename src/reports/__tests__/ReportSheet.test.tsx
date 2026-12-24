@@ -135,13 +135,14 @@ test('a file never comes from an old copy while the latest is being read', async
   // Recorded on another device a while later.
   server.entries.push(entryRow({ amount_minor: 700_000 }));
   vi.setSystemTime(new Date(2026, 11, 23, 10, 10));
-  server.delay = 100;
+  // Long enough to look at the screen meanwhile, even on a busy computer.
+  server.delay = 500;
   await userEvent.click(screen.getByRole('link', { name: 'Descargar reporte' }));
   const form = await panel();
   await userEvent.click(form.getByRole('button', { name: 'Descargar' }));
   expect(files).toHaveLength(0);
   expect(form.getByText('Buscando lo último…')).toBeVisible();
-  expect(await form.findByText('26 movimientos y 33 pedidos.')).toBeVisible();
+  expect(await form.findByText('26 movimientos y 33 pedidos.', undefined, { timeout: 4_000 })).toBeVisible();
   expect(csvRows((await download(form)).bytes)).toHaveLength(26);
 });
 

@@ -163,6 +163,26 @@ isOneToOne: true
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"product_photos": {
+                  Row: {
+                    "created_at": string,"image": string,"product_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"image": string,"product_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"image"?: string,"product_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_photos_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: true
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"products": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"user_id": string

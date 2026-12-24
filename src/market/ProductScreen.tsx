@@ -2,10 +2,11 @@ import { useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { dayOf } from '../i18n/dates.ts';
-import { useI18n } from '../i18n/index.ts';
+import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
+import { useTask } from '../ui/useTask.ts';
 import { Answer, hasScore, ScoreCard } from './Answer.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
 import { Dismissed, DismissSheet } from './Dismiss.tsx';
@@ -18,12 +19,28 @@ import { stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
 import { type Judge, useJudge } from './useJudge.ts';
 import type { Own } from './useOwnFigures.ts';
+import { usePhoto, useWritePhoto } from './usePhoto.ts';
+
+/** The photo of a product, where it can be taken away. */
+function Photo({ id, image }: { id: string; image: string }) {
+  const { t } = useI18n();
+  const { removePhoto } = useWritePhoto();
+  const { busy, error, run } = useTask<MessageKey>();
+  return (
+    <div className="said">
+      <img className="shot" src={image} alt={t('camera.yours')} />
+      {error !== null && <p className="neg" role="alert">{t(error)}</p>}
+      <div className="actions"><button type="button" className="btn" aria-disabled={busy} onClick={() => { void run(() => removePhoto(id)); }}>{t('camera.remove')}</button></div>
+    </div>
+  );
+}
 
 function Checked({ check, last, judge, own }: { check: Check; last: Check | undefined; judge: Judge; own: Own }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { describe } = useWriteCheck();
+  const { data: photo = null } = usePhoto(check.id);
   const answer = useRef<HTMLHeadingElement>(null);
   const verdict = judge(check);
   const steps = stepsOf(check, dayOf(new Date()));
@@ -32,7 +49,10 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
   return (
     <>
       <header className="top">
-        <h1>{check.name}</h1>
+        <div className="named">
+          {photo !== null && <img src={photo} alt="" />}
+          <h1>{check.name}</h1>
+        </div>
         <div className="actions">
           <Link className="btn quiet" to="?open=details" preventScrollReset><Icon name="edit" />{t('add.edit')}</Link>
           {check.dismissed === null && <Link className="btn quiet" to="?open=dismiss" preventScrollReset><Icon name="cross" />{t('dismiss.go')}</Link>}
@@ -54,6 +74,7 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
             if (failure === null) close();
             return failure;
           }} />
+          {photo !== null && <Photo id={check.id} image={photo} />}
         </Sheet>
       )}
     </>

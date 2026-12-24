@@ -4,6 +4,7 @@ import { toMain } from '../../supabase/functions/_shared/ledger.ts';
 import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
+import type { PhotoRow } from '../market/usePhoto.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
@@ -56,7 +57,7 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], premium: false, loseAnswer: false, readsHang: false };
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
     if (args.p_type === 'sale' || (args.p_type === 'refund' && args.p_order !== undefined)) return refused('belongs_to_order');
@@ -173,6 +174,14 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const key = ({ product_id, source, country, day }: SeenRow) => [product_id, source, country, day].join();
       server.seen = [...server.seen.filter((old) => !rows.some((row) => key(row) === key(old))), ...rows];
       return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/product_photos') {
+      if (server.photosFail) return Promise.resolve(json({ message: 'broken' }, 500));
+      const id = method === 'POST' ? (body as PhotoRow).product_id : searchParams.get('product_id')?.slice(3);
+      if (method === 'GET') return Promise.resolve(json(server.photos.filter(({ product_id }) => product_id === id)));
+      server.photos = server.photos.filter(({ product_id }) => product_id !== id);
+      if (method === 'POST') server.photos.push(body as PhotoRow);
+      return Promise.resolve(done());
     }
     if (path === '/rest/v1/products') {
       if (method === 'GET') return Promise.resolve(json(server.products));

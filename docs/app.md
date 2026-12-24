@@ -119,6 +119,15 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
 
+## The camera
+
+`/camera` starts a check from a photo. The person says what the product is: nothing recognizes it, and nothing leaves the device until the product is saved.
+
+- A phone (`pointer: coarse`) opens its own camera app, through a file input with `capture`. A computer uses `getUserMedia`, asked for only when the button is pressed, and `Live` turns the camera off as soon as it isn't on the page.
+- Both can choose an image instead. On a computer it can be dropped: the file input covers the whole area.
+- `shrink()` draws the photo again at 480 pixels at most. That makes it small, and leaves behind what the camera wrote inside the file, like the place.
+- The photo of a product is read only on its page, and stays 5 minutes in memory: everything in memory is written to the device each time something changes.
+
 ## With no connection
 
 Two separate copies live on the device:

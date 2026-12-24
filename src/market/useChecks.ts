@@ -66,7 +66,7 @@ export const useChecks = () => useQuery({
 });
 
 const isSameLook = (a: SeenRow, b: SeenRow) => a.product_id === b.product_id && a.source === b.source && a.country === b.country && a.day === b.day;
-const failed = (status: number): MessageKey => (status === 0 ? 'save.unsure' : 'save.failed');
+export const failed = (status: number): MessageKey => (status === 0 ? 'save.unsure' : 'save.failed');
 const describe = ({ nameThere, niche, origin }: Described) => ({ name_there: nameThere, niche, origin });
 
 /** All of them are harmless to repeat. What the database saved takes the place of what was on screen, with nothing to wait for. */

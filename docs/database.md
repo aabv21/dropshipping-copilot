@@ -16,6 +16,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `time_entries` | minutes worked | read, add and delete theirs |
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
 | `observations` | what they saw on each public page, by day and country | read, add and change theirs |
+| `product_photos` | one small photo of each product | read, add, change and delete theirs |
 
 Rules that aren't obvious from the columns:
 
@@ -76,6 +77,7 @@ What the functions refuse, as the message of the error:
 - **One look per page, country and day.** Looking again the same day fixes it. Another day adds a row, so the history stays.
 - Each page answers one thing, and `observations_match_source` refuses anything else: Amazon gives a rank, Mercado Libre a number of offers and two prices.
 - A null cost is one nobody has typed yet. It isn't a zero.
+- A photo is the image itself, a JPEG of at most 120,000 characters as text, and never an address: opening one would tell its owner who is looking. It has its own table so that reading the products doesn't bring the photos along.
 
 ## The dollar rate
 
