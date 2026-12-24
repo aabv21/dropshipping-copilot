@@ -86,6 +86,19 @@ test('a device where nobody has chosen takes the language, the appearance and th
   vi.restoreAllMocks();
 });
 
+test('what nobody chose on this device never replaces what the account has', async () => {
+  localStorage.removeItem('palette');
+  const server = fakeServer(profile);
+  open();
+  await screen.findByLabelText('Oscura');
+  // Meanwhile, on another device. This one hasn't heard yet.
+  server.profile.palette = 'pink';
+  await userEvent.click(screen.getByLabelText('Oscura'));
+  await waitFor(() => { expect(server.profile.theme).toBe('dark'); });
+  expect(server.profile.palette).toBe('pink');
+  await waitFor(() => { expect(screen.getByLabelText('Rosa')).toBeChecked(); });
+});
+
 test('the account learns the time zone of the device', async () => {
   const server = fakeServer({ ...profile, timezone: 'Asia/Tokyo' });
   open();

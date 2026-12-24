@@ -51,7 +51,8 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .main :focus-visible { scroll-margin-block: 6rem; }
 .skip { position: absolute; z-index: 10; top: .5rem; left: .5rem; padding: .75rem 1rem; background: var(--surface); border-radius: var(--radius-control); }
 .skip:not(:focus) { clip-path: inset(50%); }
-.nav { order: 1; position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--border); }
+/* First in the page, so what comes after would be drawn over it. */
+.nav { order: 1; position: sticky; z-index: 3; bottom: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--border); }
 .nav ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .nav a { position: relative; min-height: 3.75rem; display: grid; justify-items: center; align-content: center; gap: .125rem; text-decoration: none; color: var(--textMuted); font-size: clamp(11px, .75rem, 3.4cqw); touch-action: manipulation; }
 .nav a[aria-current] { color: var(--text); font-weight: 620; }
@@ -230,7 +231,7 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
 }
 
 @container app (min-width: 56.25rem) {
-  .nav { order: 0; z-index: 2; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--border); padding: .625rem max(1.75rem, calc(50% - 38.25rem)); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .nav { order: 0; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--border); padding: .625rem max(1.75rem, calc(50% - 38.25rem)); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .nav .brand { display: block; font-weight: 680; font-stretch: 112%; font-size: 1.125rem; line-height: 1.2; }
   .nav ul { display: flex; gap: .25rem; }
   .nav a { min-height: 2.75rem; display: flex; align-items: center; gap: .5rem; padding: 0 .875rem; font-size: 1rem; border-radius: var(--radius-pill); }
@@ -259,6 +260,6 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .sheet { inset: 0 0 0 auto; width: 26rem; height: 100dvh; max-height: none; border-width: 0 0 0 1px; border-radius: 0; padding: 1.5rem 1.25rem; }
   .app.door { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
   .app.door.split { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
-  .door > .main { grid-column: 1; grid-template-columns: minmax(0, 1fr); }
+  .door > .main { max-width: 34rem; grid-column: 1; grid-template-columns: minmax(0, 1fr); }
   .door > .beside { display: block; grid-column: 2; grid-row: 1; padding: 1.75rem; }
 }

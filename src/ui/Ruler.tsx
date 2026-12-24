@@ -18,14 +18,14 @@ export function Ruler({ parts }: { parts: readonly Part[] }) {
   const step = stepOf(total);
   return (
     <>
-      <div aria-hidden="true">
+      {total > 0 && <div aria-hidden="true">
         <div className="tape">
           {drawn.map(({ kind, label, minor }) => <span key={kind} data-part={kind} style={{ flex: `${String(minor)} 0 0` }}><b>{label}</b></span>)}
         </div>
         <div className="marks" style={{ backgroundSize: `${String((step / total) * 100)}% 100%` }} />
         {lost > 0 && <div className="loss" data-part="lost" style={{ marginInlineStart: `${String((1 - lost / total) * 100)}%` }} />}
-      </div>
-      <p className="muted small">{t('ruler.mark', { amount: pesos(step) })}</p>
+      </div>}
+      {total > 0 && <p className="muted small">{t('ruler.mark', { amount: pesos(step) })}</p>}
       <dl className="legend">
         {parts.map(({ kind, label, minor }) => (
           <div key={kind}>

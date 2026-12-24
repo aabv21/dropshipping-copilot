@@ -105,6 +105,12 @@ test('with money put in and nothing delivered, it says that nobody can know yet'
   expect(missing.text()).not.toContain('%');
 });
 
+test('an order that came back, with no money written, draws nothing', async () => {
+  home().orders = [orderRow({ state: 'returned', placed_on: '2026-12-10', shipped_on: '2026-12-11', returned_on: '2026-12-15' })];
+  open('/');
+  expect((await card('En diciembre te quedaron')).text()).not.toContain('Cada marca');
+});
+
 test('the budget subtracts what ads have spent this month', async () => {
   Object.assign(home(), december());
   open('/');

@@ -7,6 +7,7 @@ import { type Profile, useSaveProfile } from './useProfile.ts';
 /**
  * Language, appearance and color belong to the device and work with no connection. A device where nobody has chosen takes the
  * account's; after that the account keeps a copy of the last device used, for its emails and dates.
+ * What nobody chose here is never sent: this device may not know yet what was chosen on another one.
  */
 export function useSettingsSync(profile: Profile | undefined): void {
   const { locale, setLocale } = useI18n();
@@ -28,9 +29,15 @@ export function useSettingsSync(profile: Profile | undefined): void {
       PALETTE.set(profile.palette);
       return;
     }
-    const device = { language: locale, theme, palette, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
-    const same = profile.language === device.language && profile.theme === device.theme && profile.palette === device.palette && profile.timezone === device.timezone;
-    // If it can't be saved now, it is tried again the next time the profile is read.
-    if (!same) void save(device);
+    const isChosen = (setting: string) => localStorage.getItem(setting) !== null;
+    const { timeZone: timezone } = Intl.DateTimeFormat().resolvedOptions();
+    const news = {
+      ...(profile.language !== locale && isChosen('locale') && { language: locale }),
+      ...(profile.theme !== theme && isChosen('theme') && { theme }),
+      ...(profile.palette !== palette && isChosen('palette') && { palette }),
+      ...(profile.timezone !== timezone && { timezone }),
+    };
+    // If it can't be saved now, it is tried again when something of the profile changes, or the app opens.
+    if (Object.keys(news).length > 0) void save(news);
   }, [profile, locale, setLocale, theme, palette, save]);
 }

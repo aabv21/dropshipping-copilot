@@ -86,3 +86,25 @@ test('Home still says what was left with no connection', async ({ page }) => {
   await expect(title).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Sin conexión');
 });
+
+test('the menu stays over whatever scrolls behind it', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Ana');
+  await sell(id);
+  const places = { '/': 'Ganancia por semana', '/ledger': 'Te quedó', [`/ledger/numbers?from=${daysAgo(20)}&to=${daysAgo(0)}`]: '¿Gané?' };
+  for (const [path, last] of Object.entries(places)) {
+    await page.goto(path);
+    await page.getByText(last).first().waitFor();
+    const covered = await page.evaluate(() => {
+      const found = new Set<string>();
+      for (let top = 0; top < document.documentElement.scrollHeight; top += 20) {
+        window.scrollTo(0, top);
+        for (const link of document.querySelectorAll('.nav a')) {
+          const { x, y, width, height } = link.getBoundingClientRect();
+          if (!link.contains(document.elementFromPoint(x + width / 2, y + height / 2))) found.add(link.textContent);
+        }
+      }
+      return [...found];
+    });
+    expect(covered, path).toEqual([]);
+  }
+});

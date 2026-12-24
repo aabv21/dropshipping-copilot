@@ -34,7 +34,7 @@ After that, `src/app/App.tsx` reads the profile and decides: the first steps if 
 - The profile and budget forms are the same in the first steps and in More.
 - In More, each panel has its own address (`/more?open=budget`), so the back button closes it and a link can open it.
 
-**Language and appearance belong to the device**, and work with no connection. The account keeps a copy of the last device used. A device where nobody has chosen takes the account's. The sign-in email keeps the language of the first sign-in.
+**Language and appearance belong to the device**, and work with no connection. The account keeps a copy of the last device used. A device where nobody has chosen takes the account's, and never sends its own defaults. The sign-in email keeps the language of the first sign-in.
 
 ## Money
 
