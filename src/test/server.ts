@@ -266,7 +266,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       return Promise.resolve(done());
     }
     if (path === '/rest/v1/products') {
-      if (method === 'GET') return Promise.resolve(json(server.products));
+      if (method === 'GET') return Promise.resolve(page(server.products, searchParams));
       if (method === 'PATCH') {
         const id = searchParams.get('id')?.slice(3);
         const { name } = body as Product;

@@ -21,6 +21,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `corrections` | where the person said the app was wrong about a product | read and add theirs |
 | `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
 | `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
+| `assistant_days` | how many messages a person wrote to the assistant each day, how many were given back, and what they cost. Never what they said | read theirs |
 
 Rules that aren't obvious from the columns:
 
@@ -119,6 +120,17 @@ Every fifteen minutes `private.send_pushes()` calls the `send-push` function, wh
 - What fails for one person is skipped with a warning in the log, and the rest get theirs.
 - They are marked before they are sent, so one is never sent twice. One that gets lost stays in the list of the app.
 - Names and amounts leave the database only with `profiles.notify_details`.
+
+## The assistant
+
+What it may cost is decided here, before anything that costs. The functions of the server are only for the service key.
+
+- `take_message()` counts a message before it is answered: `ok`, or why not: `off`, `cap` (the money of the month, for everyone), `month` or `today` (the messages of the person). It also sets aside the most a message can cost, 0.01 dollars, so many at once can't go over the limit together.
+- `close_message()` says how it ended and puts the real cost in its place. Only an answer counts for the person: one that was refused, or that failed, is given back. All of them count for the 60 tries a day.
+- A message that was cut halfway is never closed. It stays counted, as if it had cost all of it.
+- The month and the day are Bogotá's, for everyone.
+- `private.assistant_settings` is one row: whether it is on, the limit, and what the month has cost. The cost isn't a sum of the days, because those are erased with each account. Only `manage_assistant()` changes it, from the owner's command.
+- `assistant_status()` is what the app asks to know whether to offer it.
 
 ## The dollar rate
 

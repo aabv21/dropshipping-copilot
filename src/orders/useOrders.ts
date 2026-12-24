@@ -2,12 +2,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import type { OrderState, Period } from '../../supabase/functions/_shared/kpis.ts';
+import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { failureOf } from '../ledger/failure.ts';
 import { ENTRIES } from '../ledger/useEntries.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
-import { readAll } from '../lib/readAll.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type OrderArgs = Database['public']['Functions']['save_order']['Args'];

@@ -1,7 +1,10 @@
+import { moveDay } from '../../supabase/functions/_shared/days.ts';
 import type { Period } from '../../supabase/functions/_shared/kpis.ts';
 import { type Locale, REGION } from '../../supabase/functions/_shared/locale.ts';
 
-// Days are written YYYY-MM-DD and months YYYY-MM, as in the database: they sort as text and belong to no time zone.
+export { daysOf, moveDay, moveMonth } from '../../supabase/functions/_shared/days.ts';
+
+// How days and months are said. What moves them is in _shared/days.ts.
 
 /** The day it is on this device. */
 export const dayOf = (moment: Date | string) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(moment));
@@ -32,15 +35,3 @@ export function durationName(minutes: number, locale: Locale): string {
   return [...say(Math.floor(minutes / 60), 'hour'), ...say(minutes % 60, 'minute')].join(' ');
 }
 export const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
-/** The day `by` days later, or earlier if it is negative. */
-export const moveDay = (day: string, by: number) => new Date(Date.parse(day) + by * 86_400_000).toISOString().slice(0, 10);
-
-export function moveMonth(month: string, by: number): string {
-  const first = new Date(`${month}-01`);
-  first.setUTCMonth(first.getUTCMonth() + by);
-  return first.toISOString().slice(0, 7);
-}
-
-/** The first and last day of a month. */
-export const daysOf = (month: string) => ({ from: `${month}-01`, to: moveDay(`${moveMonth(month, 1)}-01`, -1) });

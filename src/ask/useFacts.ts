@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { type Fact, factOf, type Known, type QuestionKey } from '../../supabase/functions/_shared/ask/facts.ts';
+import { knownProduct } from '../../supabase/functions/_shared/known.ts';
 import { useBudget } from '../budget/useBudget.ts';
 import { dayOf } from '../i18n/dates.ts';
 import { useEntries } from '../ledger/useEntries.ts';
@@ -36,10 +37,7 @@ export function useFacts(): { answer: (key: QuestionKey, about?: string) => Fact
     today, from: months.from, entries: entries.data, orders: orders.data, tested, budget,
     late: open.data?.filter((order) => isLate(order, today)).length,
     names: names.data && new Map(names.data.map(({ id, name }) => [id, name])),
-    products: judging && checks.data?.map((check) => ({
-      id: check.id, name: check.name, verdict: judging.judge(check), ownAds: judging.own.ads, isAside: check.dismissed !== null,
-      costs: { ...check.costs, arrives: judging.own.arrives ?? check.costs.arrives },
-    })),
+    products: judging && checks.data?.map((check) => knownProduct(check, judging)),
   };
   const queries: UseQueryResult[] = [entries, orders, open, checks, names, tests];
   return {

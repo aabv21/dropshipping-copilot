@@ -22,6 +22,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `pnpm invite add\|remove\|list` | who may create an account |
 | `pnpm push:keys <contact>` | makes the keys of the notices on the phone, once, in `.env.push` |
 | `pnpm premium grant\|revoke <email>` | premium access given by the owner |
+| `pnpm assistant on\|off\|status` | turns the assistant on, with the most it may cost in a month, or off |
+| `pnpm assistant:check` | tries the assistant with the real providers; it costs money, so it asks for `--spend` |
 
 ## Where things live
 
@@ -42,7 +44,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/i18n/` | every text on screen, in `en.ts` and `es.ts`; `dates.ts` names and moves days and months |
 | `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
 | `src/ui/` | pieces used by more than one part, like the ruler that measures money |
-| `src/lib/` | the database client, reading every page of a list, the saved session and the offline data |
+| `src/lib/` | the database client, the saved session and the offline data |
 | `src/sw.ts` | the service worker: the app's own files, offline |
 | `src/test/` | test setup and shared examples |
 | `src/lib/database.types.ts` | generated from the database, never edited by hand |
@@ -51,7 +53,9 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `e2e/` | tests of the built app in a browser |
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
-| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them |
+| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them; `known.ts` joins the rows of a person into what those rules need; `readAll.ts` reads every page of a list |
+| `supabase/functions/_shared/assistant/` | the assistant: who may ask, what it may do, and what it may say |
+| `supabase/functions/ask/` | the server that starts it |
 | `supabase/functions/send-push/` | the server that sends the notices to the phones |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |

@@ -1,31 +1,23 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import type { Observation } from '../../supabase/functions/_shared/decision/facts.ts';
-import { type Answers, QUESTIONS } from '../../supabase/functions/_shared/decision/score.ts';
-import type { Case, Costs } from '../../supabase/functions/_shared/decision/verdict.ts';
-import type { NICHES } from '../../supabase/functions/_shared/niches.ts';
-import { dayOf, moveDay } from '../i18n/dates.ts';
+import { moveDay } from '../../supabase/functions/_shared/days.ts';
+import { type Check, toCheck } from '../../supabase/functions/_shared/known.ts';
+import { dayOf } from '../i18n/dates.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
-import { readAll } from '../lib/readAll.ts';
 import { supabase } from '../lib/supabase.ts';
 import { useProductId } from '../products/useProducts.ts';
-import type { Origin } from './links.ts';
+
+export type { Check, Niche } from '../../supabase/functions/_shared/known.ts';
+import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 
 type Tables = Database['public']['Tables'];
 export type CheckRow = Omit<Tables['product_checks']['Row'], 'user_id' | 'created_at' | 'updated_at'> & { products: { name: string } };
 export type SeenRow = Omit<Tables['observations']['Row'], 'user_id' | 'created_at'>;
 type CheckChange = Omit<Tables['product_checks']['Update'], 'user_id' | 'product_id' | 'created_at' | 'updated_at'>;
-export type Niche = (typeof NICHES)[number];
 
-/** A product being checked: what was seen of it, what the person answered, and what it would cost them. */
-export interface Check {
-  id: string; name: string; nameThere: string | null; niche: Niche; origin: Origin;
-  observations: Observation[]; answers: Answers; costs: Costs; permit: Case['permit'];
-  dismissed: { day: string; why: string } | null;
-}
 /** What a person says a product is, before looking at any page. */
 export type Described = Pick<Check, 'name' | 'nameThere' | 'niche' | 'origin'>;
 
@@ -37,18 +29,6 @@ const SEEN_DAYS = 90;
 
 interface Rows { checks: CheckRow[]; seen: SeenRow[] }
 
-function toCheck(row: CheckRow, seen: readonly SeenRow[]): Check {
-  const { price, cost, fees, shipping, back, arrives, resells } = row;
-  // The database only accepts, for each page, the answer that page gives, and the words of each list.
-  const observations = seen.filter(({ product_id, source, country }) => product_id === row.product_id && (source.endsWith('_here') || country === row.origin)) as unknown as Observation[];
-  return {
-    id: row.product_id, name: row.products.name, nameThere: row.name_there, niche: row.niche as Niche, origin: row.origin as Origin, observations,
-    answers: Object.fromEntries(QUESTIONS.flatMap((question) => (row[`q_${question}`] === null ? [] : [[question, row[`q_${question}`]]]))),
-    costs: { price, cost, fees, shipping, back, arrives, resells },
-    permit: row.permit as Check['permit'],
-    dismissed: row.dismissed_on === null ? null : { day: row.dismissed_on, why: row.dismissed_why ?? 'other' },
-  };
-}
 const toChecks = ({ checks, seen }: Rows) => checks.map((row) => toCheck(row, seen));
 
 /** Every product the person has checked, the newest first. */

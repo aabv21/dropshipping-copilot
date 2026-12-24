@@ -2,11 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import type { Lesson, Result } from '../../supabase/functions/_shared/lessons.ts';
+import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 import { dayOf } from '../i18n/dates.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
-import { readAll } from '../lib/readAll.ts';
 import { supabase } from '../lib/supabase.ts';
 import { failed } from '../market/useChecks.ts';
 import { isSettled } from '../market/useOwnFigures.ts';

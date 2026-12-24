@@ -1,8 +1,8 @@
 import type { Source } from '../../supabase/functions/_shared/decision/facts.ts';
+import type { Origin } from '../../supabase/functions/_shared/known.ts';
 
-/** The countries a product can be compared with. The table accepts the same ones. */
-export const ORIGINS = ['US', 'MX', 'BR', 'ES'] as const;
-export type Origin = (typeof ORIGINS)[number];
+export type { Origin } from '../../supabase/functions/_shared/known.ts';
+export { ORIGINS } from '../../supabase/functions/_shared/niches.ts';
 
 /** The language to look it up in there, when it isn't Spanish. */
 export const LANGUAGE = { US: 'en', BR: 'pt', MX: null, ES: null } as const satisfies Record<Origin, string | null>;
