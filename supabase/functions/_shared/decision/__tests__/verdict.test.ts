@@ -17,7 +17,7 @@ const good: Case = {
 };
 const say = (change: Partial<Case>) => verdict({ ...good, ...change });
 /** Each of these is enough for its own verdict. Together, the first one wins. */
-const lowScore = { observations: [...seen({ offers: 900 }).slice(1), { source: 'trends_origin', day, trend: 'down' } as const], answers: { ...good.answers, video: 'no', home: 'no', price: 'no', big: 'yes' } } satisfies Partial<Case>;
+const lowScore = { observations: [...seen({ offers: 900 }).slice(1), { source: 'trends_origin', day, trend: 'down' }, { source: 'tiktok', day, found: false }] as Observation[], answers: { ...good.answers, video: 'no', home: 'no', price: 'no', big: 'yes' } } satisfies Partial<Case>;
 const noCost = { costs: { ...costs, cost: null } };
 const tooDear = { costs: { ...costs, cost: 45_000 } };
 
@@ -47,7 +47,6 @@ test('with little data, or no local price, it does not answer', () => {
   expect(say({ observations: seen().slice(0, 3) })).toMatchObject({ key: 'missing', why: 'price' });
   expect(say({ observations: seen().slice(3) })).toMatchObject({ key: 'missing', why: 'evidence' });
   expect(say({ ...lowScore, observations: seen().slice(3) })).toMatchObject({ key: 'missing' });
-  expect(say({ observations: seen({ offers: 0, low: null, high: null }) })).toMatchObject({ key: 'missing', why: 'price' });
   expect(say({ observations: seen().map((one) => ({ ...one, day: '2026-12-01' })) })).toMatchObject({ key: 'missing', why: 'evidence' });
 });
 
@@ -56,6 +55,27 @@ test('a question with no answer is not a bad answer: it is missing data', () => 
     const answers = Object.fromEntries(Object.entries(good.answers).filter(([name]) => name !== question));
     expect(say({ answers }), question).toMatchObject({ key: 'missing', why: 'answers' });
   }
+});
+
+test('a page nobody looked at, or looked at too long ago, is missing data and not a bad score', () => {
+  const all = lowScore.observations;
+  expect(say({ ...lowScore, observations: all })).toMatchObject({ key: 'wait', why: 'score' });
+  for (const { source } of all) {
+    const without = all.filter((one) => one.source !== source);
+    const old = all.map((one) => (one.source === source ? { ...one, day: '2026-12-01' } : one));
+    for (const observations of [without, old]) expect(say({ ...lowScore, observations }), source).toMatchObject({ key: 'missing' });
+  }
+  // When the score is enough without it, it isn't needed.
+  expect(say({})).toMatchObject({ key: 'test' });
+});
+
+test('when nobody sells it here, the price the person sets is the one that counts', () => {
+  const alone = [...seen({ offers: 0, low: null, high: null }), { source: 'tiktok', day, found: true } as const];
+  expect(say({ observations: alone })).toMatchObject({ key: 'test', adRoom: 31_780 });
+  expect(say({ observations: alone, ...noCost })).toMatchObject({ key: 'promising', maxCost: 29_500 });
+  expect(say({ observations: alone, costs: { ...costs, price: null } })).toMatchObject({ key: 'missing', why: 'price' });
+  // Not looking is not the same as nobody selling it.
+  expect(say({ observations: alone.filter(({ source }) => source !== 'offers_here') })).toMatchObject({ key: 'missing', why: 'price' });
 });
 
 test('a low score waits, before asking for a cost', () => {
@@ -81,7 +101,17 @@ test('with no cost yet it says up to how much to pay', () => {
 });
 
 test('at a price where not even a free product works, it says which price would', () => {
-  expect(say({ costs: { ...costs, price: 39_900, cost: null, fees: 1_600 } })).toMatchObject({ key: 'wait', why: 'money', maxCost: null, minPrice: 54_900 });
+  expect(say({ costs: { ...costs, price: 39_900, cost: null, fees: 1_600 } })).toMatchObject({ key: 'wait', why: 'money', maxCost: null, minPrice: 55_900 });
+});
+
+test('with no cost typed it never says to test it, however close the numbers are', () => {
+  for (let price = 20_000; price <= 120_000; price += 100) {
+    const priced = { ...costs, price, cost: null, fees: Math.round(price * .04) };
+    const { key, ...rest } = say({ costs: priced, observations: seen({ low: price, high: price * 2 }) });
+    expect(key, String(price)).not.toBe('test');
+    // The price it suggests is always another one.
+    if (key === 'wait' && 'minPrice' in rest) expect(rest.minPrice, String(price)).toBeGreaterThan(price);
+  }
 });
 
 test('when the money does not work it says what would fix it', () => {

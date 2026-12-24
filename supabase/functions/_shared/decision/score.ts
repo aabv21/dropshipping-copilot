@@ -39,5 +39,6 @@ export function opportunity(observations: readonly Observation[], answers: Answe
     fit: points('video') + points('home') + points('price'),
     logistics: points('big') + points('parts'),
   };
-  return { total: Object.values(parts).reduce((sum, part) => sum + part, 0), parts, capped: !isWanted && room > half };
+  // Not having looked for who wants it is not the same as nobody wanting it.
+  return { total: Object.values(parts).reduce((sum, part) => sum + part, 0), parts, capped: here?.trend === 'none' && !isWanted && room > half };
 }

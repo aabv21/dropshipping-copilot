@@ -12,7 +12,7 @@ export const countryName = (country: string, { locale }: I18n) => new Intl.Displ
 /** The same inside a sentence, where English says "in the United States". */
 export const inSentence = (country: string, i18n: I18n) => `${country === 'US' && i18n.locale === 'en' ? 'the ' : ''}${countryName(country, i18n)}`;
 export const pesos = (minor: number, { locale }: I18n) => formatMoney({ minor, currency: 'COP' }, locale);
-export const wholeNumber = (n: number, { locale }: I18n) => new Intl.NumberFormat(REGION[locale]).format(n);
+export const formatNumber = (n: number, { locale }: I18n) => new Intl.NumberFormat(REGION[locale]).format(n);
 
 /** What was seen in a step, in a sentence. */
 export function sayStep(id: StepId, { observations, origin }: Check, today: string, i18n: I18n): string {
@@ -23,10 +23,10 @@ export function sayStep(id: StepId, { observations, origin }: Check, today: stri
   if (id === 'abroad') return amazon === undefined || tiktok === undefined ? '' : `${t(`amazon.${amazon.rank}`)} ${t(tiktok.found ? 'tiktok.yes' : 'tiktok.no')}`;
   if (id === 'offers') {
     if (sold === undefined) return '';
-    const prices = { low: pesos(sold.low ?? 0, i18n), high: pesos(sold.high ?? 0, i18n), n: wholeNumber(sold.offers, i18n) };
+    const prices = { low: pesos(sold.low ?? 0, i18n), high: pesos(sold.high ?? 0, i18n), n: formatNumber(sold.offers, i18n) };
     return t(sold.offers === 0 ? 'offers.none' : sold.offers === 1 ? 'offers.one' : 'offers.other', prices);
   }
-  if (id === 'ads') return ads === undefined ? '' : t(ads.ads === 0 ? 'ads.none' : ads.ads === 1 ? 'ads.one' : 'ads.other', { n: wholeNumber(ads.ads, i18n), country });
+  if (id === 'ads') return ads === undefined ? '' : t(ads.ads === 0 ? 'ads.none' : ads.ads === 1 ? 'ads.one' : 'ads.other', { n: formatNumber(ads.ads, i18n), country });
   return t('about.done');
 }
 

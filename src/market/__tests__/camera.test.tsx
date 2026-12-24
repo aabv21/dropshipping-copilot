@@ -49,7 +49,9 @@ test('on a computer the photo comes from its camera, which goes off once it is t
   await press('Usar la cámara');
   const video = await screen.findByLabelText('Lo que ve la cámara');
   expect(screen.getByRole('button', { name: 'Tomar la foto' })).toHaveAttribute('aria-disabled', 'true');
-  expect(screen.getByText('Si el navegador te pregunta, elige Permitir.')).toBeVisible();
+  // The button that was pressed is gone, and this one says what to answer.
+  expect(screen.getByRole('button', { name: 'Tomar la foto' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Tomar la foto' })).toHaveAccessibleDescription('Si el navegador te pregunta, elige Permitir.');
   fireEvent.loadedData(video);
   expect(screen.queryByText('Si el navegador te pregunta, elige Permitir.')).not.toBeInTheDocument();
   await press('Tomar la foto');
@@ -59,6 +61,19 @@ test('on a computer the photo comes from its camera, which goes off once it is t
   await press('Tomar otra');
   expect(await screen.findByLabelText('Lo que ve la cámara')).toBeInTheDocument();
   expect(screen.queryByRole('img', { name: 'Tu foto' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Tomar la foto' })).toHaveFocus();
+});
+
+test('when the camera gives no picture it says so, and it can be tried again', async () => {
+  fakeServer({ ...profile });
+  fakeCamera();
+  open('/camera');
+  await press('Usar la cámara');
+  fireEvent.loadedData(await screen.findByLabelText('Lo que ve la cámara'));
+  vi.stubGlobal('createImageBitmap', () => Promise.reject(new DOMException('no picture', 'InvalidStateError')));
+  await press('Tomar la foto');
+  expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos tomar la foto. Prueba otra vez.');
+  expect(screen.getByLabelText('Lo que ve la cámara')).toBeInTheDocument();
 });
 
 test('leaving the page turns the camera off, even while the browser was still asking', async () => {
@@ -81,6 +96,7 @@ test('without permission it says how to allow it, and there is another way to go
   open('/camera');
   await press('Usar la cámara');
   const help = await card('El navegador no deja usar la cámara');
+  expect(help.getByRole('button', { name: 'Probar otra vez' })).toHaveFocus();
   expect(help.getAllByRole('listitem')).toHaveLength(3);
   expect(screen.getByLabelText(/^Elegir una imagen/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Escribir el nombre' })).toHaveAttribute('href', '/radar?open=new');
@@ -106,6 +122,8 @@ test('a file that is not an image is refused with words, and the next one works'
   await userEvent.upload(screen.getByLabelText(/^Elegir una imagen/), picture());
   expect(await screen.findByRole('img', { name: 'Tu foto' })).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await press('Tomar otra');
+  expect(screen.getByLabelText(/^Elegir una imagen/)).toHaveFocus();
 });
 
 test('if the photo cannot be saved nothing is lost, and trying again leaves one product', async () => {
@@ -136,6 +154,7 @@ test('the product shows its photo, and it can be taken away', async () => {
   await userEvent.click(panel.getByRole('button', { name: 'Quitar la foto' }));
   await waitFor(() => { expect(document.querySelector('.top img')).toBeNull(); });
   expect(panel.queryByRole('button', { name: 'Quitar la foto' })).not.toBeInTheDocument();
+  expect(panel.getByText('Quitamos la foto.')).toHaveFocus();
   expect(server.photos).toEqual([]);
 });
 

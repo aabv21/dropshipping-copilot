@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(21);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -78,6 +78,10 @@ select is(public.export_my_data() ->> 'email', 'user-a@example.com', 'the downlo
 select is(public.export_my_data() #>> '{data,profiles,0,display_name}', 'Ana', 'it has the profile');
 select is(public.export_my_data() #>> '{data,entitlements,0,granted}', 'true', 'it has the premium access');
 select is(public.export_my_data() #>> '{data,later_notes,0,note}', 'mine', 'it has the tables that came later');
+select is(
+  (select count(*)::int from unnest(array['product_checks', 'observations', 'product_photos']) as made (name) where jsonb_array_length(public.export_my_data() -> 'data' -> name) = 1),
+  3, 'it has what they found out about their products, photos included'
+);
 select unalike(public.export_my_data()::text, '%22222222-%', 'it has nothing of anyone else');
 select is(public.export_my_data() -> 'data' ? 'exchange_rates', false, 'it leaves out what belongs to nobody');
 

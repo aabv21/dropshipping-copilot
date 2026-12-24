@@ -35,6 +35,8 @@ test('that nobody sells it is only half an opportunity while nobody seems to wan
   expect(opportunity(empty('none', 0), {}, TODAY)).toMatchObject({ parts: { gap: 12 }, capped: true });
   expect(opportunity(empty('down', 0), {}, TODAY)).toMatchObject({ parts: { gap: 25 }, capped: false });
   expect(opportunity(empty('none', 1), {}, TODAY)).toMatchObject({ parts: { gap: 25 }, capped: false });
+  // Nobody looked, so nobody can say that nobody wants it.
+  expect(opportunity(empty('none', 0).slice(1), {}, TODAY)).toMatchObject({ parts: { gap: 12 }, capped: false });
 });
 
 test('the more people sell it and advertise it, the less room there is', () => {

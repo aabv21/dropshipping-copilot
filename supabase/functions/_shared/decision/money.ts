@@ -37,10 +37,13 @@ export const adsNeeded = (price: number, ownAds: number | null): number => ownAd
 
 export const works = (lines: Lines, ownAds: number | null): boolean => exact(lines).adRoom >= adsNeeded(lines.price, ownAds) * 10_000;
 
-/** The most to pay for the product, down to the 500 below. Null when not even a free one works. */
+/** Nothing costs less to buy. */
+export const CHEAPEST = 500;
+
+/** The most to pay for the product, down to the 500 below. Null when nothing is that cheap. */
 export function maxProductCost(lines: Omit<Lines, 'cost'>, ownAds: number | null): number | null {
   const spare = exact({ ...lines, cost: 0 }).adRoom - adsNeeded(lines.price, ownAds) * 10_000;
-  const most = Math.floor(spare / (100 * (lines.resells ? lines.arrives : 100)) / 500) * 500;
+  const most = Math.floor(spare / (100 * (lines.resells ? lines.arrives : 100)) / CHEAPEST) * CHEAPEST;
   return most > 0 ? most : null;
 }
 

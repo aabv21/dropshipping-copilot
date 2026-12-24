@@ -16,7 +16,7 @@ import { stepsOf } from './steps.ts';
 import { type Check, useWriteCheck } from './useChecks.ts';
 import type { Judge } from './useJudge.ts';
 import type { Own } from './useOwnFigures.ts';
-import { pesos } from './words.ts';
+import { formatNumber, pesos } from './words.ts';
 
 const SHARES = [['60', 'arrive.60'], ['70', 'arrive.70'], ['80', 'arrive.80'], ['other', 'arrive.other']] as const;
 type Share = (typeof SHARES)[number][0];
@@ -32,18 +32,18 @@ export function NumbersSheet({ check, last, judge, own, onClose }: { check: Chec
   const { costs } = check;
   const written = (minor: number | null | undefined) => (minor === null || minor === undefined ? '' : digits(pesos(minor, i18n)));
   const arrives = costs.arrives ?? last?.costs.arrives ?? 70;
+  const lastShare = last === undefined || last.costs.fees === null || last.costs.price === null ? null : last.costs.fees / last.costs.price;
   const known: Share = SHARES.find(([share]) => share === String(arrives))?.[0] ?? 'other';
   const [typed, setTyped] = useState({
     price: written(costs.price), cost: written(costs.cost), shipping: written(costs.shipping ?? last?.costs.shipping), back: written(costs.back ?? last?.costs.back),
     // Null while it follows the price.
-    fees: costs.fees === null && last !== undefined ? null : written(costs.fees),
+    fees: costs.fees === null && lastShare !== null ? null : written(costs.fees),
     share: known, other: known === 'other' ? String(arrives) : '', resells: costs.resells,
   });
   const change = (part: Partial<typeof typed>) => { setTyped({ ...typed, ...part }); };
 
   const price = parseAmount(typed.price, 'COP', locale);
-  const lastShare = last === undefined ? 0 : (last.costs.fees ?? 0) / (last.costs.price ?? 1);
-  const texts = { ...typed, fees: typed.fees ?? (price === null ? '' : written(Math.round(lastShare * price))) };
+  const texts = { ...typed, fees: typed.fees ?? (price === null || lastShare === null ? '' : written(Math.round(lastShare * price))) };
   const arrived = own.arrives ?? (typed.share === 'other' ? Number(/^\s*\d{1,3}\s*$/.test(typed.other) ? typed.other : 0) : Number(typed.share));
   const now: Costs = {
     price, cost: parseAmount(texts.cost, 'COP', locale), shipping: parseAmount(texts.shipping, 'COP', locale), back: parseAmount(texts.back, 'COP', locale),
@@ -64,7 +64,7 @@ export function NumbersSheet({ check, last, judge, own, onClose }: { check: Chec
   const why = useWhy({ ...check, costs: isEnough ? now : costs }, verdict, stepsOf(check, today));
 
   const { low = null, high = null } = latest(check.observations, today).offers_here ?? {};
-  const fromLast = (name: 'shipping' | 'back') => (last !== undefined && costs[name] === null && typed[name] === written(last.costs[name]) ? t('numbers.last', { name: last.name }) : null);
+  const fromLast = (name: 'shipping' | 'back') => (last !== undefined && last.costs[name] !== null && costs[name] === null && typed[name] === written(last.costs[name]) ? t('numbers.last', { name: last.name }) : null);
   const amount = (name: Amount, errorOf: (field: string) => string | null, hint: string | null = null) => (
     <Field label={t(`numbers.${name}`)} name={name} inputMode="decimal" autoComplete="off" value={texts[name]} hint={hint} error={errorOf(name)} onChange={({ target }) => { change({ [name]: target.value }); }} />
   );
@@ -78,7 +78,7 @@ export function NumbersSheet({ check, last, judge, own, onClose }: { check: Chec
               {amount('cost', errorOf, t('numbers.cost.blank'))}
               {amount('shipping', errorOf, fromLast('shipping') ?? t('numbers.shipping.what'))}
               {amount('back', errorOf, fromLast('back'))}
-              {amount('fees', errorOf, typed.fees === null && last !== undefined ? t('numbers.last.fees', { n: Math.round(lastShare * 1_000) / 10, name: last.name }) : null)}
+              {amount('fees', errorOf, typed.fees === null && last !== undefined && lastShare !== null ? t('numbers.last.fees', { n: formatNumber(Math.round(lastShare * 1_000) / 10, i18n), name: last.name }) : null)}
             </div>
             {own.arrives !== null ? <p>{t('arrive.own', { n: outOf(own.arrives, i18n) })}</p> : (
               <Ask question={t('arrive.ask')} options={SHARES} chosen={typed.share} onPick={(share) => { change({ share }); }}>
@@ -88,12 +88,8 @@ export function NumbersSheet({ check, last, judge, own, onClose }: { check: Chec
             )}
             <label className="choice"><input type="checkbox" checked={typed.resells} onChange={({ target }) => { change({ resells: target.checked }); }} /><span>{t('numbers.resells')}</span></label>
             <div className="aside live">
-              {!isEnough ? <p>{t('numbers.more')}</p> : (
-                <>
-                  <p aria-live="polite"><VerdictChip verdict={verdict} /></p>
-                  {isMoney(verdict) ? <MoneySaid check={{ ...check, costs: now }} verdict={verdict} own={own} /> : <p>{why}</p>}
-                </>
-              )}
+              <p aria-live="polite">{isEnough ? <VerdictChip verdict={verdict} /> : t('numbers.more')}</p>
+              {isEnough && (isMoney(verdict) ? <MoneySaid check={{ ...check, costs: now }} verdict={verdict} own={own} /> : <p>{why}</p>)}
             </div>
           </>
         )}

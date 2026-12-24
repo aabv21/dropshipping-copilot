@@ -76,7 +76,7 @@ export function MoneySaid({ check, verdict, own }: { check: Check; verdict: Mone
         <table className="parts">
           <tbody>
             <tr><th scope="row">{t('money.best')}</th><td className="num">{money(lines.price)}</td></tr>
-            <tr><th scope="row">{t('part.product')}</th><td className="num">{money(-product)}</td></tr>
+            {check.costs.cost !== null && <tr><th scope="row">{t('part.product')}</th><td className="num">{money(-product)}</td></tr>}
             <tr><th scope="row">{t('part.shipping')}</th><td className="num">{money(-shipping)}</td></tr>
             <tr><th scope="row">{t('part.fees')}</th><td className="num">{money(-fees)}</td></tr>
             <tr><th scope="row"><strong>{t('money.lose')}</strong></th><td className="num"><strong>{money(-kept)}</strong></td></tr>
@@ -97,9 +97,13 @@ export function MoneySaid({ check, verdict, own }: { check: Check; verdict: Mone
       <p>{t(what, { now: money(lines.price), cost: money(maxCost ?? 0), price: money(from ?? 0) })}</p>
       {maxCost !== null && <LimitBar value={lines.cost} limit={maxCost} label={t('money.pay', { amount: money(maxCost) })} />}
       {from !== null && high !== null && <p className="muted">{t(from <= high ? 'money.high.under' : 'money.high.over', { high: money(high), price: money(from) })}</p>}
-      <h3>{t('money.where', { price: money(lines.price) })}</h3>
-      <Ruler parts={partsOf(lines, adsNeeded(lines.price, own.ads), i18n)} />
-      {kept >= 0 && <p className="muted small">{t('money.left', { n: Math.floor((100 * kept) / lines.price), of: TARGET_MARGIN })}</p>}
+      {check.costs.cost !== null && (
+        <>
+          <h3>{t('money.where', { price: money(lines.price) })}</h3>
+          <Ruler parts={partsOf(lines, adsNeeded(lines.price, own.ads), i18n)} />
+          {kept >= 0 && <p className="muted small">{t('money.left', { n: Math.floor((100 * kept) / lines.price), of: TARGET_MARGIN })}</p>}
+        </>
+      )}
       <Supposed arrives={lines.arrives} own={own} ads />
     </>
   );

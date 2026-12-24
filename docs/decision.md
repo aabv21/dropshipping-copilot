@@ -16,13 +16,13 @@ The first row that applies wins. It goes from what can't be fixed to what can.
 | Answer | When |
 |---|---|
 | Discard | it is of a kind the person never wants to sell, or each order loses money even at the highest price seen here |
-| Missing data | what we know is weak, there is no local price, or a question has no answer |
-| Wait | the score is under 65, or it may need a permit and that isn't resolved |
+| Missing data | what we know is weak, there is no local price, a question has no answer, or the score is under 65 with a page still to look at |
+| Wait | the score is under 65 with every page looked at, or it may need a permit and that isn't resolved |
 | Promising | only its cost is missing. It says the most to pay for it |
-| Test | the money works |
+| Test | its cost is known, and the money works |
 | Wait | the money doesn't work. It says the cost or the price that would fix it |
 
-With no cost yet, the first row counts the product as free: if it loses money even so, no supplier can fix it. Not being sure about a permit counts as needing one.
+With no cost yet, the first row counts the product as free: if it loses money even so, no supplier can fix it. Not being sure about a permit counts as needing one. When nobody sells it here, the local price is the one the person sets.
 
 ## How solid it is
 
@@ -46,7 +46,7 @@ It compares products with each other. It is not a probability of selling.
 | Local fit, 20 | a short video explains it 6; it suits the climate and the homes 7; people would pay the lowest price seen 7 |
 | Logistics, 10 | not big, heavy or fragile 7; no battery and no sizes 3 |
 
-Not being sure is worth half. If almost nobody searches for it here and there are no ads, the gap gives at most half: an empty shelf may mean that nobody wants it.
+Not being sure is worth half. If the person saw that almost nobody searches for it here, and there are no ads, the gap gives at most half: an empty shelf may mean that nobody wants it.
 
 These points are a starting guess, all in one place at the top of `score.ts`, to be corrected with what real tests teach.
 
@@ -60,9 +60,9 @@ before ads = d × (price − product − fees) − shipping − (1 − d) × ret
 
 If what comes back can't be sold again, the product is lost too: `− (1 − d) × product`.
 
-The money works when what is left, after keeping 15% of each sale, covers what an order takes in ads: the person's own average, or 25% of the price until they have one. Fees are a share of the price, so they grow with it.
+The money works when what is left, after keeping 15% of each sale, covers what an order takes in ads: the person's own average, or 25% of the price until they have one. An average under 5% of a sale isn't believed: some ads are probably missing from the ledger, so the 25% stays. Fees are a share of the price, so they grow with it.
 
-An example: at $ 119.900, with a product of $ 27.000, fees of $ 4.800, shipping of $ 14.600, returns of $ 9.000 and 7 of every 10 arriving, each order leaves $ 44.370 before ads. Keeping 15%, there are $ 31.780 for ads, and it takes about $ 29.975. It works. The most to pay for the product is $ 29.500.
+An example: at $ 119.900, with a product of $ 27.000, fees of $ 4.800, shipping of $ 14.600, returns of $ 9.000 and 7 of every 10 arriving, each order leaves $ 44.370 before ads. Keeping 15%, there are $ 31.780 for ads, and it takes about $ 29.975. It works. The most to pay for the product is $ 29.500. With no cost known, the price that would work is worked out for a product of $ 500, the cheapest there is.
 
 ## For this month
 

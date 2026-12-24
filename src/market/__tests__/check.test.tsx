@@ -9,6 +9,7 @@ import { checkRow, fakeServer, seenRow } from '../../test/server.ts';
 beforeEach(arrive);
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -42,7 +43,7 @@ test('a name is enough to start: the product is added and its check opens', asyn
   await userEvent.type(await screen.findByLabelText('Nombre del producto'), '  Rodillo quitapelos ');
   await press('Empezar la revisión');
   expect(await screen.findByText('Escribe cómo se llama en inglés.')).toBeVisible();
-  expect(screen.getByRole('link', { name: /Traducirlo/ })).toHaveAttribute('href', expect.stringContaining('text=Rodillo+quitapelos'));
+  expect(screen.getByRole('link', { name: /Traducirlo/ })).toHaveAttribute('href', expect.stringContaining('text=Rodillo%20quitapelos'));
   await userEvent.type(screen.getByLabelText('Cómo se llama en inglés'), 'Pet hair roller');
   await press('Empezar la revisión');
   expect(await screen.findByText('Elige qué tipo de producto es.')).toBeVisible();
@@ -86,7 +87,7 @@ test('a product already sold is checked as the same one', async () => {
 test('the whole check, from the first page to the answer', async () => {
   const server = checking();
   open('/radar/p-roller');
-  expect(await screen.findByRole('link', { name: 'Google Trends, Estados Unidos' })).toHaveAttribute('href', expect.stringContaining('geo=US&q=Pet+hair+roller'));
+  expect(await screen.findByRole('link', { name: 'Google Trends, Estados Unidos' })).toHaveAttribute('href', expect.stringContaining('geo=US&q=Pet%20hair%20roller'));
   const here = screen.getByRole('link', { name: 'Google Trends, Colombia' });
   expect(here).toHaveAttribute('target', '_blank');
   expect(here).toHaveAttribute('rel', 'noreferrer');
@@ -178,6 +179,57 @@ test('what was seen too long ago does not count, and says so', async () => {
   expect(await screen.findByLabelText('Cuántas ofertas salen')).toHaveValue('');
 });
 
+test('the numbers typed are still there when what was seen is old', async () => {
+  checking(ALL.map((row) => ({ ...row, day: '2026-12-05' })), { ...ANSWERS, price: 119_900, cost: 27_000, fees: 4_800, shipping: 14_600, back: 9_000, arrives: 70 });
+  open('/radar/p-roller?open=numbers');
+  const panel = within(await screen.findByRole('dialog', { name: 'Las cuentas de este producto' }));
+  expect(panel.getByLabelText('Cuánto te cuesta')).toHaveValue('27.000');
+  expect(panel.getByLabelText('Enviarlo')).toHaveValue('14.600');
+  expect(await answer()).toContain('Lo que viste ya es viejo');
+});
+
+test('a skipped page is not held against the product', async () => {
+  checking([BEST, { ...NO_VIDEOS, found: true }, { ...OFFERS, offers: 5 }, { ...ADS, ads: 0 }], ANSWERS);
+  open('/radar/p-roller');
+  expect(await answer()).toContain('Faltan datos');
+  expect(await answer()).toContain('Llevas 4 de 5 pasos.');
+});
+
+test('the points say what was looked at, not that the answer was good', async () => {
+  checking([RISING, { ...QUIET_HERE, trend: 'up' }, BEST, { ...NO_VIDEOS, found: true }, { ...OFFERS, offers: 5 }, ADS], { ...ANSWERS, q_video: 'no', q_home: 'no', q_price: 'no' });
+  open('/radar/p-roller');
+  expect((await card('Por qué 73 de 100')).text()).toContain('Encaja aquí0 de 20Si se entiende en video, si sirve en las casas y si lo pagarían.');
+});
+
+test.each([
+  ['no', '799.000', '79.900', 'the price was too high by mistake', true],
+  ['yes', '79.900', '89.900', 'it costs more now', true],
+  ['yes', '79.900', '69.900', 'whoever pays more pays less', false],
+  ['no', '79.900', '89.900', 'whoever would not pay less will not pay more', false],
+] as const)('someone who said "%s" about %s is asked again at %s: %s (%s)', async (said, before, now, _why, isAsked) => {
+  const server = checking([RISING, QUIET_HERE, BEST, NO_VIDEOS, { ...OFFERS, low: Number(before.replace('.', '')), high: 899_900 }, ADS], { ...ANSWERS, q_price: said });
+  open('/radar/p-roller');
+  await press('Cambiar: Mercado Libre');
+  const low = await screen.findByLabelText('El precio más bajo');
+  await userEvent.clear(low);
+  await userEvent.type(low, now);
+  await press('Guardar');
+  await waitFor(() => { expect(server.seen.find(({ source }) => source === 'offers_here')).toMatchObject({ low: Number(now.replace('.', '')) }); });
+  expect(server.checks[0]?.q_price).toBe(isAsked ? null : said);
+  if (isAsked) expect(await screen.findByRole('group', { name: (name) => plain(name) === `¿Crees que aquí pagarían más de $ ${now}?` })).toBeVisible();
+});
+
+test('when nobody sells it, the next step is saying what it would be sold for', async () => {
+  checking([RISING, { ...QUIET_HERE, trend: 'up' }, BEST, { ...NO_VIDEOS, found: true }, { ...OFFERS, offers: 0, low: null, high: null }, ADS], ANSWERS);
+  open('/radar/p-roller');
+  expect(await answer()).toContain('Nadie lo vende en Colombia, así que no hay un precio para comparar. Di a cuánto lo venderías tú.');
+  await userEvent.click(screen.getByRole('link', { name: 'Hacer las cuentas' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Las cuentas de este producto' }));
+  for (const [label, text] of [['A cuánto lo vendes', '119.900'], ['Enviarlo', '14.600'], ['Si lo devuelven', '9.000'], ['Comisiones', '4.800']] as const) await userEvent.type(panel.getByLabelText(label), text);
+  await press('Guardar las cuentas');
+  await waitFor(async () => { expect(await answer()).toContain('Promete'); });
+});
+
 test('nobody selling it is an answer too, with no prices to type', async () => {
   const server = checking([RISING, QUIET_HERE, BEST, NO_VIDEOS]);
   open('/radar/p-roller');
@@ -208,6 +260,25 @@ test('with no connection nothing typed is lost, and saving again leaves one', as
   await press('Guardar y seguir');
   expect(await screen.findByText('5 anuncios activos en Colombia.')).toBeVisible();
   expect(server.seen.filter(({ source }) => source === 'ads_here')).toHaveLength(1);
+});
+
+test('offline it does not even try: it says so, and what was typed stays', async () => {
+  const server = checking([RISING, QUIET_HERE, BEST, NO_VIDEOS, OFFERS]);
+  open('/radar/p-roller');
+  await userEvent.type(await screen.findByLabelText('Cuántos anuncios activos salen'), '5');
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  const before = server.calls.length;
+  await press('Guardar y seguir');
+  expect(await screen.findByText(/^No se guardó porque no hay conexión/)).toBeVisible();
+  await userEvent.click(screen.getByRole('link', { name: 'No me interesa' }));
+  const dismiss = within(await screen.findByRole('dialog'));
+  await userEvent.click(dismiss.getAllByRole('radio')[0] as HTMLElement);
+  await userEvent.click(dismiss.getByRole('button', { name: 'Pasarlo a Descartados' }));
+  expect(await dismiss.findByText(/^No se guardó porque no hay conexión/)).toBeVisible();
+  expect(server.calls.slice(before).filter(({ method }) => method !== 'GET')).toEqual([]);
+  online.mockRestore();
+  await userEvent.click(dismiss.getByRole('button', { name: 'Cerrar' }));
+  expect(screen.getByLabelText('Cuántos anuncios activos salen')).toHaveValue('5');
 });
 
 test('counts and prices that make no sense are not saved', async () => {
@@ -249,7 +320,7 @@ test('the name can be fixed, and the searches follow', async () => {
   await userEvent.click(panel.getByRole('button', { name: 'Guardar cambios' }));
   expect(await screen.findByRole('heading', { level: 1, name: 'Rodillo para pelos' })).toBeVisible();
   expect(server.products).toEqual([{ id: 'p-roller', name: 'Rodillo para pelos' }]);
-  expect(await screen.findByRole('link', { name: 'Google Trends, México' })).toHaveAttribute('href', expect.stringContaining('geo=MX&q=Rodillo+para+pelos'));
+  expect(await screen.findByRole('link', { name: 'Google Trends, México' })).toHaveAttribute('href', expect.stringContaining('geo=MX&q=Rodillo%20para%20pelos'));
 });
 
 test('what was seen in one country does not count for another', async () => {

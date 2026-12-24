@@ -9,6 +9,9 @@ import { useOrders } from '../orders/useOrders.ts';
 /** Of every 100 orders, how many arrive, and what ads cost for each one placed. Null while there isn't enough to know. */
 export interface Own { arrives: number | null; ads: number | null }
 
+/** Of each sale, less than this in ads isn't believable for someone who sells with them. */
+const LEAST_ADS = 0.05;
+
 /** Nothing else will come: it was read, it failed, or there is no connection. */
 const isSettled = ({ isPending, fetchStatus }: UseQueryResult) => !isPending || fetchStatus === 'paused';
 
@@ -19,8 +22,9 @@ export function useOwnFigures(): Own | undefined {
   const entries = useEntries(months);
   const orders = useOrders(months);
   if (!isSettled(entries) || !isSettled(orders)) return undefined;
-  const { finished, deliveryRate, adsPerOrder } = kpis({ entries: entries.data ?? [], orders: orders.data ?? [], time: [], period: { from: months.from, to: today } });
+  const { finished, deliveryRate, adsPerOrder, averageOrder } = kpis({ entries: entries.data ?? [], orders: orders.data ?? [], time: [], period: { from: months.from, to: today } });
   if (finished < ENOUGH_ORDERS || deliveryRate === 'too_few') return { arrives: null, ads: null };
-  // With no ads recorded, setting some aside is safer than taking them for free.
-  return { arrives: Math.max(1, Math.round(deliveryRate * 100)), ads: adsPerOrder === null || adsPerOrder === 0 ? null : Math.round(adsPerOrder) };
+  // With hardly any ads recorded, some are probably missing: setting money aside is safer than taking them for cheap.
+  const isKnown = adsPerOrder !== null && averageOrder !== null && adsPerOrder >= averageOrder * LEAST_ADS;
+  return { arrives: Math.max(1, Math.round(deliveryRate * 100)), ads: isKnown ? Math.round(adsPerOrder) : null };
 }

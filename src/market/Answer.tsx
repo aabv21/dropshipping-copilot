@@ -1,11 +1,9 @@
 import type { RefObject } from 'react';
 import { Link } from 'react-router';
 
-import { latest } from '../../supabase/functions/_shared/decision/facts.ts';
 import { perSale } from '../../supabase/functions/_shared/decision/money.ts';
 import { PART_MAX, type Score, type ScorePart } from '../../supabase/functions/_shared/decision/score.ts';
 import { ENOUGH_SCORE, type Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
-import { dayOf } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import type { Step } from './steps.ts';
@@ -45,7 +43,7 @@ export function useWhy(check: Check, verdict: Verdict, steps: readonly Step[]): 
       const done = steps.filter(({ state }) => state === 'done').length;
       if (steps.some(({ state }) => state === 'old')) return t('why.old');
       if (done < steps.length) return done === 0 ? t('why.new') : t('why.steps', { n: done });
-      return verdict.why === 'price' ? t('why.price', { country: countryName(HERE, i18n) }) : t('why.weak', { country: inSentence(check.origin, i18n) });
+      return verdict.why === 'price' ? t('why.alone', { country: countryName(HERE, i18n) }) : t('why.weak', { country: inSentence(check.origin, i18n) });
     }
   }
 }
@@ -54,12 +52,15 @@ export function useWhy(check: Check, verdict: Verdict, steps: readonly Step[]): 
 export function Answer({ check, verdict, steps, title }: { check: Check; verdict: Verdict; steps: readonly Step[]; title: RefObject<HTMLHeadingElement | null> }) {
   const { t } = useI18n();
   const { icon, tone } = LOOK[verdict.key];
+  // Everything was looked at and nobody sells it: only the person can say a price.
+  const isAlone = verdict.key === 'missing' && verdict.why === 'price' && steps.every(({ state }) => state === 'done');
   return (
     <section className={`card bleed ${verdict.key === 'wait' && verdict.why === 'score' ? '' : 'c5'}`}>
       <h2 ref={title} tabIndex={-1}>{t('ask.worth')}</h2>
       <p className={`hero answer ${tone}`}><Icon name={icon} />{t(`verdict.${verdict.key}`)}</p>
       <p>{useWhy(check, verdict, steps)}</p>
       <p className="marksof"><Level evidence={verdict.evidence} />{hasScore(verdict) && <span className="tag">{t('score.of', { n: verdict.score.total })}</span>}</p>
+      {isAlone && <div className="actions"><Link className="btn primary" to="?open=numbers" preventScrollReset>{t('money.fill')}</Link></div>}
       {verdict.key === 'discard' && verdict.why === 'unwanted' && <div className="actions"><Link className="btn" to="/more?open=profile">{t('why.unwanted.go')}</Link></div>}
     </section>
   );
@@ -72,7 +73,6 @@ export function ScoreCard({ check, score }: { check: Check; score: Score }) {
   const i18n = useI18n();
   const { t } = i18n;
   const country = { demand: inSentence(check.origin, i18n), gap: countryName(HERE, i18n) };
-  const isCapped = score.capped && latest(check.observations, dayOf(new Date())).offers_here !== undefined;
   return (
     <section className="card c5">
       <h2>{t('score.why', { n: score.total })}</h2>
@@ -81,7 +81,7 @@ export function ScoreCard({ check, score }: { check: Check; score: Score }) {
           <li key={part}>
             <div className="row"><h3>{t(`score.${part}`, part === 'demand' || part === 'gap' ? { country: country[part] } : {})}</h3><span className="num">{t('score.part', { n: score.parts[part], max: PART_MAX[part] })}</span></div>
             <div className="bar" aria-hidden="true">{score.parts[part] > 0 && <span data-part="product" style={{ width: `${String((score.parts[part] / PART_MAX[part]) * 100)}%` }} />}</div>
-            <p className="muted small">{t(part === 'gap' && isCapped ? 'score.gap.capped' : `score.${part}.what`)}</p>
+            <p className="muted small">{t(part === 'gap' && score.capped ? 'score.gap.capped' : `score.${part}.what`)}</p>
           </li>
         ))}
       </ul>

@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
+import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { useTask } from '../ui/useTask.ts';
@@ -22,15 +23,21 @@ import type { Own } from './useOwnFigures.ts';
 import { usePhoto, useWritePhoto } from './usePhoto.ts';
 
 /** The photo of a product, where it can be taken away. */
-function Photo({ id, image }: { id: string; image: string }) {
+function Photo({ id, image }: { id: string; image: string | null }) {
   const { t } = useI18n();
   const { removePhoto } = useWritePhoto();
   const { busy, error, run } = useTask<MessageKey>();
+  const [isGone, setIsGone] = useState(false);
+  if (image === null) return isGone && <p ref={focusHere} tabIndex={-1}>{t('camera.removed')}</p>;
   return (
     <div className="said">
       <img className="shot" src={image} alt={t('camera.yours')} />
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
-      <div className="actions"><button type="button" className="btn" aria-disabled={busy} onClick={() => { void run(() => removePhoto(id)); }}>{t('camera.remove')}</button></div>
+      <div className="actions"><button type="button" className="btn" aria-disabled={busy} onClick={() => { void run(async () => {
+        const failure = await removePhoto(id);
+        setIsGone(failure === null);
+        return failure;
+      }); }}>{t('camera.remove')}</button></div>
     </div>
   );
 }
@@ -74,7 +81,7 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
             if (failure === null) close();
             return failure;
           }} />
-          {photo !== null && <Photo id={check.id} image={photo} />}
+          <Photo id={check.id} image={photo} />
         </Sheet>
       )}
     </>

@@ -64,10 +64,14 @@ function countOf(text: string, locale: Locale): number | null {
   return count === null || count > 1_000_000 ? null : count;
 }
 
+/** Whether what someone said about paying more than one price is also an answer about another. */
+const holds = (answer: Answer | undefined, was: number | null, now: number | null) =>
+  answer === undefined || was === null || now === null || was === now || (answer === 'yes' && now < was) || (answer === 'no' && now > was);
+
 function OffersForm({ check, ...step }: StepProps) {
   const i18n = useI18n();
   const { locale, t } = i18n;
-  const { observe } = useWriteCheck();
+  const { observe, save } = useWriteCheck();
   const { offers_here: seen } = latest(check.observations, dayOf(new Date()));
   const typedPrice = (minor: number | null | undefined) => (minor === null || minor === undefined ? '' : digits(pesos(minor, i18n)));
   const [typed, setTyped] = useState({ offers: seen === undefined ? '' : String(seen.offers), low: typedPrice(seen?.low), high: typedPrice(seen?.high) });
@@ -83,7 +87,7 @@ function OffersForm({ check, ...step }: StepProps) {
     return low > high ? { field: 'low', text: t('offers.order') } : null;
   };
   return (
-    <CheckForm {...step} problem={problem} save={() => observe(check.id, [{ source: 'offers_here', country: HERE, offers, low, high }])}>
+    <CheckForm {...step} problem={problem} save={async () => (holds(check.answers.price, seen?.low ?? null, low) ? null : await save(check.id, { q_price: null })) ?? observe(check.id, [{ source: 'offers_here', country: HERE, offers, low, high }])}>
       {(errorOf) => (
         <>
           <Field label={t('offers.count')} name="offers" inputMode="numeric" autoComplete="off" value={typed.offers} hint={t('offers.like')} error={errorOf('offers')} onChange={({ target }) => { change({ offers: target.value }); }} />

@@ -25,6 +25,8 @@ export function createUserCache(userId: string): UserCache {
   if (isOffline()) onlineManager.setOnline(false);
   // Kept in memory for as long as the app is open: what is dropped from memory is dropped from the device too.
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, staleTime: 30_000 } } });
+  // Photos are heavy and may show a home, so they don't stay. Said here because one that was saved or brought back would keep the rule above.
+  client.setQueryDefaults(['photo'], { gcTime: 5 * 60_000 });
   const state = { client, closed: false };
   open.push(state);
   const persister = createAsyncStoragePersister({

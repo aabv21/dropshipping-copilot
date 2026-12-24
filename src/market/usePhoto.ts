@@ -14,8 +14,6 @@ const keyOf = (id: string) => ['photo', id];
 /** The photo of a product, or null. Read alone, only where it is shown: a list of them would be megabytes. */
 export const usePhoto = (id: string) => useQuery({
   queryKey: keyOf(id),
-  // Everything in memory is written to the device each time anything changes, so these don't stay.
-  gcTime: 5 * 60_000,
   queryFn: async ({ signal }) => (await supabase.from('product_photos').select('image').eq('product_id', id).abortSignal(signal).maybeSingle().throwOnError()).data?.image ?? null,
 });
 

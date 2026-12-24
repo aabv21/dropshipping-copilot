@@ -9,6 +9,8 @@ export type Observation = { day: string } & (
   | { source: 'ads_here'; ads: number }
 );
 export type Source = Observation['source'];
+/** The pages of a check. */
+export const SOURCES = ['trends_origin', 'trends_here', 'amazon', 'tiktok', 'offers_here', 'ads_here'] as const satisfies readonly Source[];
 export type Latest = { [S in Source]?: Observation & { source: S } };
 
 /** After this many days what was seen may no longer be true, so it stops counting. */

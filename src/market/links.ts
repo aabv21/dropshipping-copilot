@@ -10,14 +10,16 @@ const AMAZON = { US: 'com', MX: 'com.mx', BR: 'com.br', ES: 'es' } as const sati
 
 export interface Searched { name: string; nameThere: string | null; origin: Origin }
 
-const link = (page: string, search: Record<string, string>) => `${page}?${new URLSearchParams(search).toString()}`;
+/** With `%20` for each space: a plus sign is left as it is by some apps, like WhatsApp on an iPhone. */
+const link = (page: string, search: Record<string, string>) => `${page}?${new URLSearchParams(search).toString().replaceAll('+', '%20')}`;
 /** The search goes in the address itself: words with hyphens between them. */
 const inAddress = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word !== '').join('-');
 
 /** Public, free pages, with the product already searched for. */
 export function searchLinks({ name, nameThere, origin }: Searched): Record<Source, string> {
   const there = nameThere ?? name;
-  const trends = (geo: string, q: string) => link('https://trends.google.com/trends/explore', { date: 'today 12-m', geo, q });
+  // Google Trends compares what is between commas.
+  const trends = (geo: string, q: string) => link('https://trends.google.com/trends/explore', { date: 'today 12-m', geo, q: q.replace(/\s*,\s*/g, ' ') });
   return {
     trends_origin: trends(origin, there),
     trends_here: trends('CO', name),

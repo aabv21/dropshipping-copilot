@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { useI18n } from '../i18n/index.ts';
+import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
 import { shrink } from './photo.ts';
@@ -13,10 +14,10 @@ type Take = (image: Blob | HTMLVideoElement) => void;
 type Trouble = 'blocked' | 'none';
 
 /** Chooses an image from the device. Over an area, one can also be dropped on it. */
-function Picker({ className, capture, onTake, children }: { className: string; capture?: 'environment'; onTake: Take; children: ReactNode }) {
+function Picker({ className, capture, isNext = false, onTake, children }: { className: string; capture?: 'environment'; isNext?: boolean; onTake: Take; children: ReactNode }) {
   return (
     <label className={className}>
-      <input type="file" accept="image/*" capture={capture} onChange={({ target }) => {
+      <input ref={isNext ? focusHere : undefined} type="file" accept="image/*" capture={capture} onChange={({ target }) => {
         const file = target.files?.[0];
         if (file !== undefined) onTake(file);
         // Choosing the same one again counts too.
@@ -30,6 +31,7 @@ function Picker({ className, capture, onTake, children }: { className: string; c
 /** What the computer's camera sees. It is on only while this is on the page. */
 function Live({ onTake, onTrouble, children }: { onTake: Take; onTrouble: (trouble: Trouble) => void; children: ReactNode }) {
   const { t } = useI18n();
+  const asking = useId();
   const video = useRef<HTMLVideoElement>(null);
   const [isReady, setIsReady] = useState(false);
   useEffect(() => {
@@ -55,9 +57,9 @@ function Live({ onTake, onTrouble, children }: { onTake: Take; onTrouble: (troub
   return (
     <>
       <video ref={video} className="shot" autoPlay muted playsInline aria-label={t('camera.sees')} onLoadedData={() => { setIsReady(true); }} />
-      {!isReady && <p>{t('camera.asking')}</p>}
+      {!isReady && <p id={asking}>{t('camera.asking')}</p>}
       <div className="actions">
-        <button type="button" className="btn primary" aria-disabled={!isReady} onClick={() => { if (isReady && video.current !== null) onTake(video.current); }}><Icon name="camera" />{t('camera.shoot')}</button>
+        <button ref={focusHere} type="button" className="btn primary" aria-disabled={!isReady} aria-describedby={isReady ? undefined : asking} onClick={() => { if (isReady && video.current !== null) onTake(video.current); }}><Icon name="camera" />{t('camera.shoot')}</button>
         {children}
       </div>
     </>
@@ -70,9 +72,6 @@ function Taken({ photo, onAgain }: { photo: string; onAgain: () => void }) {
   const navigate = useNavigate();
   const { start } = useWriteCheck();
   const { savePhoto } = useWritePhoto();
-  // The button that was pressed is gone.
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { title.current?.focus(); }, []);
   return (
     <>
       <section className="card bleed c5">
@@ -81,7 +80,7 @@ function Taken({ photo, onAgain }: { photo: string; onAgain: () => void }) {
         <p className="muted small">{t('camera.private')}</p>
       </section>
       <section className="card c7">
-        <h2 ref={title} tabIndex={-1}>{t('camera.name')}</h2>
+        <h2 ref={focusHere} tabIndex={-1}>{t('camera.name')}</h2>
         <DescribeForm submit="add.start" onSave={async (described) => {
           const started = await start(described);
           if ('error' in started) return started.error;
@@ -104,6 +103,7 @@ export function CameraScreen() {
   const [isLive, setIsLive] = useState(false);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [isWrong, setIsWrong] = useState(false);
+  const [isAgain, setIsAgain] = useState(false);
   // A phone has its own camera app, better than any page. A computer doesn't.
   const [isPhone] = useState(() => matchMedia('(pointer: coarse)').matches);
 
@@ -120,13 +120,18 @@ export function CameraScreen() {
   return (
     <>
       <h1>{t('nav.camera')}</h1>
-      {photo !== null ? <Taken photo={photo} onAgain={() => { setPhoto(null); }} /> : (
+      {photo !== null ? <Taken photo={photo} onAgain={() => { setPhoto(null); setIsAgain(true); }} /> : (
         <>
           <section className="card bleed c7">
             <p>{t('camera.what')}</p>
-            {isLive && trouble === null ? <Live onTake={take} onTrouble={setTrouble}>{typeIt}</Live> : (
+            {isLive && trouble === null ? (
               <>
-                <Picker className="shot drop" onTake={take}><Icon name="plus" />{t(isPhone ? 'camera.pick' : 'camera.drop')}</Picker>
+                <Live onTake={take} onTrouble={setTrouble}>{typeIt}</Live>
+                {isWrong && <p className="neg" role="alert">{t('camera.wrong.shot')}</p>}
+              </>
+            ) : (
+              <>
+                <Picker className="shot drop" isNext={isAgain} onTake={take}><Icon name="plus" />{t(isPhone ? 'camera.pick' : 'camera.drop')}</Picker>
                 {isWrong && <p className="neg" role="alert">{t('camera.wrong')}</p>}
                 <div className="actions">
                   {isPhone ? <Picker className="btn primary" capture="environment" onTake={take}><Icon name="camera" />{t('camera.take')}</Picker>
@@ -146,7 +151,7 @@ export function CameraScreen() {
             <section className="card c5" role="alert">
               <h2>{t(`camera.${trouble}`)}</h2>
               {trouble === 'none' ? <p>{t('camera.none.text')}</p> : <ol className="steps">{ALLOW.map((step) => <li key={step}><p>{t(step)}</p></li>)}</ol>}
-              <div className="actions"><button type="button" className="btn" onClick={turnOn}>{t('camera.retry')}</button></div>
+              <div className="actions"><button ref={focusHere} type="button" className="btn" onClick={turnOn}>{t('camera.retry')}</button></div>
             </section>
           )}
         </>

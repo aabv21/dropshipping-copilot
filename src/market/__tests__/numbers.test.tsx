@@ -93,18 +93,28 @@ test('when no cost would do, it does not suggest one', async () => {
   looked({ ...COSTS, price: 49_900, fees: 2_000 });
   open('/radar/p-printer');
   const text = (await card('¿Qué tendría que cambiar?')).text();
-  expect(text).toMatch(/^¿Qué tendría que cambiar\?A \$ 49\.900 no alcanza ni si te lo regalan\. Te sirve si lo vendes a \$ [\d.]+\./);
+  expect(text).toMatch(/^¿Qué tendría que cambiar\?A \$ 49\.900 no alcanza, por barato que lo consigas\. Te sirve si lo vendes a \$ [\d.]+\./);
   expect(text).not.toContain('hasta en');
   // Losing isn't keeping.
   expect(text).toContain('Pierdes$ ');
   expect(text).not.toContain('Te queda');
 });
 
+test('with no cost it never says to test it, nor counts it as free', async () => {
+  looked({ ...COSTS, price: 54_900, cost: null, fees: 2_196 }, { low: 49_900, high: 89_900 });
+  open('/radar/p-printer');
+  expect(await answer()).toContain('Espera');
+  const text = (await card('¿Qué tendría que cambiar?')).text();
+  expect(text).toContain('A $ 54.900 no alcanza, por barato que lo consigas. Te sirve si lo vendes a $ 55.900.');
+  expect(text).not.toContain('Producto');
+  expect(text).not.toContain('Te queda');
+});
+
 test('someone who already sells uses their own figures, and it says so', async () => {
-  const server = looked(COSTS);
+  const server = looked({ ...COSTS, cost: 40_000 });
   sold(server, 320_000);
   open('/radar/p-printer');
-  // With 9 of every 10 arriving, and 16,000 in ads for each order, the same product works.
+  // With 9 of every 10 arriving it still needs more than the 24,975 set aside for ads. With the 16,000 they really spend, it works.
   expect(await answer()).toContain('Pruébalo');
   const money = (await card('¿Cuánto te deja?')).text();
   expect(money).toContain('De tus pedidos llegan 9 de cada 10');
@@ -112,6 +122,16 @@ test('someone who already sells uses their own figures, and it says so', async (
   const panel = await openNumbers('Cambiar mis cuentas');
   expect(panel.queryByRole('group', { name: /De cada 10 pedidos/ })).not.toBeInTheDocument();
   expect(panel.text()).toContain('De tus pedidos llegan 9 de cada 10');
+});
+
+test('ads that were hardly recorded are not taken for cheap ads', async () => {
+  const server = looked({ ...COSTS, cost: 40_000 });
+  sold(server, 10_000);
+  open('/radar/p-printer');
+  expect(await answer()).toContain('Espera');
+  const text = (await card('¿Qué tendría que cambiar?')).text();
+  expect(text).toContain('De tus pedidos llegan 9 de cada 10');
+  expect(text).toContain('es lo que reservamos para conseguir un pedido');
 });
 
 test('a few orders say more about luck than about the business, so they are not used', async () => {
@@ -138,6 +158,28 @@ test('what the last product cost to send comes already filled in, and says where
   expect(panel.getByLabelText('Comisiones')).toHaveValue('2.000');
   expect(panel.getByText('El 4 % del precio, como en Lámpara de luna')).toBeVisible();
   expect(server.checks[0]).toMatchObject({ price: null, shipping: null });
+});
+
+test('what was not known of the last product is not known of this one either', async () => {
+  const server = looked();
+  server.products.push({ id: 'p-lamp', name: 'Lámpara de luna' });
+  server.checks.push(checkRow({ product_id: 'p-lamp', ...COSTS, fees: null, back: null }));
+  open('/radar/p-printer');
+  const panel = await openNumbers('Hacer las cuentas');
+  await panel.type('A cuánto lo vendes', '119.900');
+  expect(panel.getByLabelText('Comisiones')).toHaveValue('');
+  expect(panel.getByLabelText('Si lo devuelven')).toHaveValue('');
+  expect(panel.getAllByText(/como en Lámpara de luna/i)).toHaveLength(1);
+  expect(panel.text()).toContain('Escribe el precio, el envío, la devolución y las comisiones');
+});
+
+test('a share with decimals is written the way each language does', async () => {
+  const server = looked();
+  server.products.push({ id: 'p-lamp', name: 'Lámpara de luna' });
+  server.checks.push(checkRow({ product_id: 'p-lamp', ...COSTS, price: 100_000, fees: 3_500 }));
+  open('/radar/p-printer');
+  const panel = await openNumbers('Hacer las cuentas');
+  expect(panel.getByText('El 3,5 % del precio, como en Lámpara de luna')).toBeVisible();
 });
 
 test('what cannot be read is said beside its field, and what is not known stays unknown', async () => {
@@ -176,7 +218,7 @@ test('the message for the supplier is ready, can be changed, and nobody sends it
   await expect(navigator.clipboard.readText()).resolves.toMatch(/Soy Ana\.$/);
   const link = panel.getByRole('link', { name: 'Abrir en WhatsApp' });
   expect(new URL(link.getAttribute('href') ?? '').searchParams.get('text')).toBe(text.value);
-  expect(panel.getByRole('link', { name: 'AliExpress' })).toHaveAttribute('href', expect.stringContaining('Mini+thermal+printer'));
+  expect(panel.getByRole('link', { name: 'AliExpress' })).toHaveAttribute('href', expect.stringContaining('Mini%20thermal%20printer'));
 
   vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('not allowed'));
   await user.click(panel.getByRole('button', { name: 'Copiar el mensaje' }));
@@ -215,4 +257,6 @@ test('one that loses money even for free says so', async () => {
   looked({ ...COSTS, price: 19_900, cost: null, fees: 800 }, { low: 15_900, high: 19_900 });
   open('/radar/p-printer');
   expect(await answer()).toContain('Aunque te lo regalaran, perderías');
+  // What isn't known has no amount.
+  expect((await card('¿Por qué no da?')).queryByRole('row', { name: /^Producto/ })).not.toBeInTheDocument();
 });
