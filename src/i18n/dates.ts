@@ -24,6 +24,8 @@ export const daysName = ({ from, to }: Period, locale: Locale) =>
 /** "7 dic", for where there is hardly any room. */
 export const dayShort = (day: string, locale: Locale) =>
   new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatToParts(new Date(day)).flatMap(({ type, value }) => (type === 'literal' ? [] : value)).join(' ');
+/** "lun 7", for a day of the week in a strip. */
+export const dayTiny = (day: string, locale: Locale) => `${write(day, locale, { weekday: 'short' }).replace('.', '')} ${String(Number(day.slice(-2)))}`;
 /** "1 h 30 min". */
 export function durationName(minutes: number, locale: Locale): string {
   const say = (value: number, unit: 'hour' | 'minute') => (value === 0 ? [] : [new Intl.NumberFormat(REGION[locale], { style: 'unit', unit }).format(value)]);

@@ -143,6 +143,19 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .dots i { width: .375rem; height: .375rem; border-radius: 50%; background: var(--accent); }
 .month b { min-width: 1.25rem; padding: 0 .25rem; border-radius: var(--radius-pill); background: var(--accent); color: var(--onAccent); font-weight: 620; line-height: 1rem; text-align: center; }
 
+/* The days of a test. */
+.days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25rem; }
+.days > li { display: grid; justify-items: center; align-content: start; gap: .25rem; padding: .375rem 0; border-radius: .375rem; background: var(--bg); font-size: var(--type-caption); line-height: 1.2; color: var(--textMuted); }
+.days > .today { box-shadow: inset 0 0 0 2px var(--text); color: var(--text); font-weight: 620; }
+.days > .next { background: none; box-shadow: inset 0 0 0 1px var(--border); }
+.days b { color: var(--text); font-weight: 560; }
+/* Each order of the test: filled when it arrived, striped when it came back, only an outline while it is on its way. */
+.parcels { display: flex; flex-wrap: wrap; gap: .375rem; }
+.parcels i { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border-radius: .375rem; border: 2px dashed var(--textMuted); font-style: normal; }
+.parcels .in { border: 0; background: var(--accent); color: var(--onAccent); }
+.parcels .back { border: 0; background: var(--lost), var(--chart5); }
+.parcels .icon { width: 1rem; height: 1rem; stroke-width: 2.6; }
+
 /* The weeks: profit above the line and losses below, both on the same scale. The rows at both ends are for the numbers. */
 .weeks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .weeks > li { display: grid; }
@@ -219,6 +232,8 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .columns, .lists, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
 .form, .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+/* On the page before it has anything to say, so that it is read out, and without taking any room. */
+.form > [role="status"]:empty { margin-top: -1.25rem; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1.25rem .75rem; align-items: start; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .375rem; }
 .field label { font-weight: 600; }
@@ -240,6 +255,11 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 .pick label:has(:focus-visible), .choice:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
 .pick input:focus-visible, .choice input:focus-visible { outline: none; }
 .dot { width: 1.125rem; height: 1.125rem; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--accent) 50%, var(--chart2) 50%); box-shadow: 0 0 0 1.5px var(--surface); }
+.switch { display: flex; gap: .75rem; justify-content: space-between; align-items: center; min-height: 2.75rem; }
+.switch input { appearance: none; flex: none; width: 2.75rem; height: 1.625rem; border-radius: var(--radius-pill); background: var(--textMuted); position: relative; cursor: pointer; }
+.switch input::after { content: ''; position: absolute; top: .1875rem; left: .1875rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--surface); transition: translate .15s; }
+.switch input:checked { background: var(--primary); }
+.switch input:checked::after { translate: 1.125rem 0; }
 .choices { display: grid; gap: .5rem; }
 .choice { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem .875rem; border: 1px solid var(--border); border-radius: var(--radius-control); cursor: pointer; touch-action: manipulation; }
 .choice > span { display: grid; min-width: 0; }

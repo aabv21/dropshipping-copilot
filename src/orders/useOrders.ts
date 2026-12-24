@@ -33,6 +33,13 @@ export function useOrders({ from, to }: Period) {
   });
 }
 
+/** Every order of some products placed since a day. */
+export const useOrdersOf = (products: readonly string[], from: string) => useQuery({
+  queryKey: [...ORDERS, 'of', from, ...products],
+  enabled: products.length > 0,
+  queryFn: ({ signal }) => readAll<OrderRow>((first, last) => select().in('product_id', products).gte('placed_on', from).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
+});
+
 /** One order, for a link to it from anywhere. */
 export const useOrder = (id: string, wanted: boolean) => useQuery({
   queryKey: [...ORDERS, 'one', id],

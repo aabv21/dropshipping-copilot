@@ -168,7 +168,7 @@ export function EntryForm({ corrects, start = corrects ?? {}, onSaved, onSold }:
           {others.map((other) => <option key={other} value={other}>{t(`type.${other}`)}</option>)}
         </Select>
       )}
-      {type === 'sale' ? onSold !== undefined && <OrderForm onSaved={onSold} /> : type !== null && <EntryFields type={type} corrects={corrects} start={start} onSaved={onSaved} />}
+      {type === 'sale' ? onSold !== undefined && <OrderForm product={start.product_id} onSaved={onSold} /> : type !== null && <EntryFields type={type} corrects={corrects} start={start} onSaved={onSaved} />}
     </div>
   );
 }

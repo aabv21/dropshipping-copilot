@@ -47,6 +47,9 @@ export const IDEAS = [
   { id: 'trends', name: 'Google Trends', to: 'https://trends.google.com/trending?geo=US' },
 ] as const;
 
+/** Where a person turns their ads on and off. */
+export const ADS_PAGES = { meta: 'https://adsmanager.facebook.com/', tiktok: 'https://ads.tiktok.com/' } as const;
+
 /** Where Colombia lists what health, beauty and food products are allowed. */
 export const INVIMA = 'https://www.invima.gov.co/consulta-registros-sanitarios';
 

@@ -110,6 +110,18 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - A doubt about a permit stops the answer until the person settles it, and they can take that back.
 - The score is hidden while data is missing: a low number would be taken for a bad product.
 
+## Testing a product
+
+Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is the check. `?test=<id>` opens an older one.
+
+- `useTested()` joins each test with the entries and orders of its product, and works out everything with `_shared/outcome.ts`. The rules are in [`decision.md`](decision.md). While something hasn't been read, nothing is said: half of it would be a wrong answer.
+- **Starting** (`?open=start` on the check) takes the limit of the budget, and says how many days it lasts and what an order may cost in ads. If the app doesn't advise the test, it says why and asks to be sure. What it was saying that day is kept with the test.
+- **While it runs**, what was spent is an ad entry like any other, so it is written once. The app can't turn the ads off: `?open=stop` says where to do it, and waits for the person to say that it is done.
+- **At the limit**, that is the only thing on the page. The limit can be raised, never below what is already spent.
+- **After stopping** it waits for the orders. Stopping can be undone while it waits, and all of that day.
+- **The result** says which costs nobody wrote down. A winner gets money of its own only if the person says so.
+- "This isn't right" (`?open=wrong`) keeps what the person says, with what the app was saying.
+
 ## The radar
 
 `/radar` is the list of those products. `?list=dismissed` shows the ones put aside, and `?open=new` adds one.

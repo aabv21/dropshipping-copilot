@@ -1,8 +1,13 @@
-import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { type ReactNode, useRef, useState } from 'react';
+import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
+import { useProfile } from '../profile/useProfile.ts';
+import { StartSheet } from '../trials/StartSheet.tsx';
+import { TestScreen } from '../trials/TestScreen.tsx';
+import { type TestRow, useTests } from '../trials/useTests.ts';
+import { WrongSheet } from '../trials/WrongSheet.tsx';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -19,7 +24,7 @@ import { PermitCard } from './Permit.tsx';
 import { stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
 import { type Judge, useJudge } from './useJudge.ts';
-import type { Own } from './useOwnFigures.ts';
+import { isSettled, type Own } from './useOwnFigures.ts';
 import { usePhoto, useWritePhoto } from './usePhoto.ts';
 
 /** The photo of a product, where it can be taken away. */
@@ -42,17 +47,10 @@ function Photo({ id, image }: { id: string; image: string | null }) {
   );
 }
 
-function Checked({ check, last, judge, own }: { check: Check; last: Check | undefined; judge: Judge; own: Own }) {
+/** The product and, once it was tested, its two parts: how the test goes and what was found out before. */
+function Top({ check, tests, children }: { check: Check; tests: readonly TestRow[]; children?: ReactNode }) {
   const { t } = useI18n();
-  const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
-  const { describe } = useWriteCheck();
   const { data: photo = null } = usePhoto(check.id);
-  const answer = useRef<HTMLHeadingElement>(null);
-  const verdict = judge(check);
-  const steps = stepsOf(check, dayOf(new Date()));
-  const panel = params.get('open');
-  const close = () => { setParams({}, { replace: true, preventScrollReset: true }); };
   return (
     <>
       <header className="top">
@@ -60,13 +58,50 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
           {photo !== null && <img src={photo} alt="" />}
           <h1>{check.name}</h1>
         </div>
+        {children}
+      </header>
+      {tests.length > 0 && (
+        <nav className="tabs" aria-label={check.name}>
+          <NavLink to={`/radar/${check.id}`} end>{t('test.tab')}</NavLink>
+          <NavLink to={`/radar/${check.id}/check`}>{t('check.tab')}</NavLink>
+        </nav>
+      )}
+    </>
+  );
+}
+
+function Checked({ check, last, judge, own, tests }: { check: Check; last: Check | undefined; judge: Judge; own: Own; tests: readonly TestRow[] }) {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { describe } = useWriteCheck();
+  const { data: photo = null } = usePhoto(check.id);
+  const { data: profile } = useProfile();
+  const answer = useRef<HTMLHeadingElement>(null);
+  const verdict = judge(check);
+  const today = dayOf(new Date());
+  const steps = stepsOf(check, today);
+  // One at a time, and a second one can't begin on the same day: that one goes on.
+  const canStart = check.dismissed === null && !tests.some(({ stopped_on, started_on }) => stopped_on === null || started_on === today);
+  const panel = params.get('open');
+  const close = () => { setParams({}, { replace: true, preventScrollReset: true }); };
+  return (
+    <>
+      <Top check={check} tests={tests}>
         <div className="actions">
           <Link className="btn quiet" to="?open=details" preventScrollReset><Icon name="edit" />{t('add.edit')}</Link>
           {check.dismissed === null && <Link className="btn quiet" to="?open=dismiss" preventScrollReset><Icon name="cross" />{t('dismiss.go')}</Link>}
         </div>
-      </header>
+      </Top>
       {check.dismissed !== null && <section className="card"><Dismissed check={check} onBack={() => { answer.current?.focus(); }} /></section>}
-      <Answer check={check} verdict={verdict} steps={steps} title={answer} />
+      <Answer check={check} verdict={verdict} steps={steps} title={answer}>
+        {check.dismissed === null && (canStart || verdict.key !== 'missing') && (
+          <div className="actions">
+            {canStart && <Link className={`btn ${verdict.key === 'test' ? 'primary' : verdict.key === 'wait' ? '' : 'quiet'}`} to="?open=start" preventScrollReset>{t(verdict.key !== 'test' ? 'start.anyway' : tests.length > 0 ? 'start.again' : 'start.go')}</Link>}
+            {verdict.key !== 'missing' && <Link className="btn quiet" to="?open=wrong" preventScrollReset>{t('wrong.go')}</Link>}
+          </div>
+        )}
+      </Answer>
       {isMoney(verdict) && <MoneyCard check={check} verdict={verdict} own={own} />}
       {verdict.key === 'wait' && verdict.why === 'permit' && <PermitCard check={check} answer={answer} />}
       <Guide check={check} steps={steps} answer={answer} wide={verdict.key === 'discard' && verdict.why === 'loses'} />
@@ -74,6 +109,8 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
       {panel === 'numbers' && <NumbersSheet check={check} last={last} judge={judge} own={own} onClose={close} />}
       {panel === 'message' && <MessageSheet check={check} onClose={close} />}
       {panel === 'dismiss' && check.dismissed === null && <DismissSheet check={check} onDone={() => { void navigate('/radar'); }} onClose={close} />}
+      {panel === 'start' && canStart && profile !== undefined && <StartSheet check={check} verdict={verdict} own={own} profile={profile} onClose={close} onDone={() => { void navigate(`/radar/${check.id}`, { replace: true }); }} />}
+      {panel === 'wrong' && <WrongSheet check={check} verdict={verdict} onClose={close} />}
       {panel === 'details' && (
         <Sheet title={t('add.edit.title')} onClose={close}>
           <DescribeForm now={check} submit="order.save" onSave={async (described) => {
@@ -88,19 +125,26 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
   );
 }
 
-/** One product, from the first search to the answer. */
-export function ProductScreen() {
+/** One product, from the first search to the answer, and then its tests. Once there is one it goes first, and `part` asks for the check. */
+export function ProductScreen({ part }: { part?: 'check' }) {
   const { t } = useI18n();
   const { id } = useParams();
+  const [params] = useSearchParams();
   const checks = useChecks();
+  const tests = useTests();
   const judging = useJudge();
   const check = checks.data?.find((one) => one.id === id);
   const last = checks.data?.find((one) => one.id !== id && one.costs.price !== null && one.costs.shipping !== null);
+  const mine = (tests.data ?? []).filter(({ product_id }) => product_id === id);
+  const test = mine.find((one) => one.id === params.get('test')) ?? mine[0];
+  const showsTest = part !== 'check' && check !== undefined && test !== undefined;
   return (
     <>
       <nav aria-label={t('nav.radar')}><Link className="btn quiet" to="/radar"><Icon name="back" />{t('radar.back')}</Link></nav>
-      <DataNotice query={checks} />
-      {check !== undefined && judging !== undefined && <Checked key={check.id} check={check} last={last} judge={judging.judge} own={judging.own} />}
+      {!showsTest && <DataNotice query={checks.data !== undefined && tests.isError ? tests : checks} />}
+      {showsTest && <Top check={check} tests={mine} />}
+      {showsTest && <TestScreen key={test.id} id={test.id} />}
+      {!showsTest && check !== undefined && judging !== undefined && isSettled(tests) && <Checked key={check.id} check={check} last={last} judge={judging.judge} own={judging.own} tests={mine} />}
       {check === undefined && checks.data !== undefined && <section className="card"><h1>{t('radar.missing')}</h1></section>}
     </>
   );

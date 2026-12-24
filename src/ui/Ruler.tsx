@@ -44,7 +44,7 @@ export function LimitBar({ value, limit, label }: { value: number; limit: number
   const at = (amount: number) => `${String((amount / full) * 100)}%`;
   return (
     <div className="ruler">
-      <div className="limited" aria-hidden="true"><span style={{ width: at(value) }} /></div>
+      <div className="limited" aria-hidden="true">{value > 0 && <span style={{ width: at(value) }} />}</div>
       <span className={`limit ${limit / full > .5 ? 'end' : ''}`} style={{ left: at(limit) }}><b className="num">{label}</b></span>
     </div>
   );

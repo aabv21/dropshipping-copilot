@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+
+import type { Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
+import { useI18n } from '../i18n/index.ts';
+import { Ask, CheckForm } from '../market/CheckForm.tsx';
+import type { Check } from '../market/useChecks.ts';
+import { Area } from '../ui/Area.tsx';
+import { focusHere } from '../ui/focusHere.ts';
+import { Sheet } from '../ui/Sheet.tsx';
+import { useWriteTest } from './useTests.ts';
+
+/** The same ones the table accepts. */
+const ABOUT = [['answer', 'wrong.answer'], ['price', 'wrong.price'], ['costs', 'wrong.costs'], ['not_here', 'wrong.not_here'], ['other', 'wrong.other']] as const;
+
+/** Where the app was wrong about a product, in the words of whoever knows the place. */
+export function WrongSheet({ check, verdict, onClose }: { check: Check; verdict: Verdict; onClose: () => void }) {
+  const { t } = useI18n();
+  const { correct } = useWriteTest();
+  const [id] = useState(() => crypto.randomUUID());
+  const [about, setAbout] = useState<(typeof ABOUT)[number][0]>();
+  const [note, setNote] = useState('');
+  const [isKept, setIsKept] = useState(false);
+  return (
+    <Sheet title={t('wrong.go')} onClose={onClose}>
+      {isKept ? (
+        <>
+          <p ref={focusHere} tabIndex={-1}>{t('wrong.kept')}</p>
+          {about === 'costs' && <div className="actions"><Link className="btn primary" to="?open=numbers" replace preventScrollReset>{t('money.change')}</Link></div>}
+        </>
+      ) : (
+        <>
+          <p>{t('wrong.tell', { name: check.name })}</p>
+          <CheckForm problem={() => (about === undefined ? { text: t('wrong.missing') } : null)} onDone={() => { setIsKept(true); }}
+            save={() => correct({ id, product_id: check.id, about: about ?? 'other', note: note.trim() === '' ? null : note.trim() }, check, verdict)}
+            buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('guide.save.one')}</button>}>
+            {() => (
+              <>
+                <Ask question={t('wrong.what')} options={ABOUT} chosen={about} onPick={setAbout} />
+                <Area label={t('wrong.note')} rows={3} maxLength={500} value={note} onChange={({ target }) => { setNote(target.value); }} />
+              </>
+            )}
+          </CheckForm>
+        </>
+      )}
+    </Sheet>
+  );
+}
