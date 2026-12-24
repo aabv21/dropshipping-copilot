@@ -41,6 +41,23 @@ select cron.schedule('exchange-rates', '17 */6 * * *', 'select private.sync_exch
 
 To see how the last runs went: `select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;`
 
+## Turn on the notices of the phone
+
+They cost nothing and need no account anywhere. Until this is done the app doesn't offer them, and everything else works the same.
+
+1. Make the keys, once: `pnpm push:keys mailto:<your email>`. It leaves them in `.env.push`, which never enters the repository. Keep a copy in your password manager: with new keys, every device stops getting notices until its person turns them on again. The browser makers can see that address, so use one meant for this.
+2. Publish the function with its four settings: `pnpm supabase secrets set --env-file .env.push` and `pnpm supabase functions deploy send-push`.
+3. In the SQL editor, tell the database where it is. The secret is the `PUSH_SECRET` of `.env.push`:
+
+   ```sql
+   select vault.create_secret('https://<project>.supabase.co/functions/v1/send-push', 'push_url');
+   select vault.create_secret('<PUSH_SECRET>', 'push_secret');
+   ```
+
+4. Build the app with the public key, which the command printed: `VITE_PUSH_PUBLIC_KEY`.
+
+To turn them off: `delete from vault.secrets where name in ('push_url', 'push_secret');`. To see how the last runs went, look at `cron.job_run_details` as above. The function writes down only how many it sent.
+
 ## Before the first real person
 
 Nothing is published yet. The hosted project needs these, and none can be checked locally:

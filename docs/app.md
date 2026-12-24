@@ -130,6 +130,13 @@ Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is t
 - What was new on arriving stays in bold until the next visit.
 - `?open=choose` is where each person turns a kind on or off.
 
+With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to tell on that device. Without it nothing about phones appears.
+
+- The browser asks for permission only after the person presses **Activar**. Saying no is kept on the device, and the choices still have the way back.
+- An iPhone allows it only in the installed app, so there it says how to install it.
+- A device belongs to one person. Signing out, or someone else coming in, turns it off there; signing out of every device turns off all of them.
+- The words are in `supabase/functions/_shared/push/words.ts`, not in the catalogs: the server writes them. `src/sw.ts` shows them and opens the screen where it is solved.
+
 ## The radar
 
 `/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, and `?open=new` adds one.

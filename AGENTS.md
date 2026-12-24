@@ -20,6 +20,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `pnpm db:types` | regenerates `src/lib/database.types.ts`; run it after every migration |
 | `pnpm env:local` | writes `.env.local` from the running local database |
 | `pnpm invite add\|remove\|list` | who may create an account |
+| `pnpm push:keys <contact>` | makes the keys of the notices on the phone, once, in `.env.push` |
 | `pnpm premium grant\|revoke <email>` | premium access given by the owner |
 
 ## Where things live
@@ -48,6 +49,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
 | `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing |
+| `supabase/functions/send-push/` | the server that sends the notices to the phones |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |
 

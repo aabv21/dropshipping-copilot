@@ -100,6 +100,17 @@ What the functions refuse, as the message of the error:
 - Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
 - A kind the person turned off isn't written at all.
 
+### On the phone
+
+`push_devices` has the address and the keys each browser gave. `save_push()` is the only way in: it accepts only the addresses of the four browser makers, because the server writes to them, and it takes the device from whoever had it before.
+
+Every fifteen minutes `private.send_pushes()` calls the `send-push` function, which asks `take_pushes()` for what to send. It does nothing without `push_url` and `push_secret` in the vault.
+
+- Two a day at most for each person, in their own time zone, and none in the hours they chose. The limit of a test doesn't count for the two, but it does wait for the morning.
+- What was already seen in the app, what is more than a day old, and what was already solved are not sent.
+- They are marked before they are sent, so one is never sent twice. One that gets lost stays in the list of the app.
+- Names and amounts leave the database only with `profiles.notify_details`.
+
 ## The dollar rate
 
 Every six hours the database reads the official rate (TRM) from Colombia's open data, with no key: `private.sync_exchange_rates()`, scheduled with `pg_cron`. It stores the last ten published rows, one per day, so a few failed runs leave no gap. A failed run stores nothing and shows in `cron.job_run_details`.

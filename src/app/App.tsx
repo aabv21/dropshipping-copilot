@@ -8,6 +8,7 @@ import { SignInScreen } from '../auth/SignInScreen.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { I18nProvider } from '../i18n/I18nProvider.tsx';
 import { createUserCache } from '../lib/offlineCache.ts';
+import { usePush } from '../notices/push.ts';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen.tsx';
 import { useProfile } from '../profile/useProfile.ts';
 import { useSettingsSync } from '../profile/useSettingsSync.ts';
@@ -34,6 +35,8 @@ function Inside({ router }: { router: DataRouter }) {
   const [started, setStarted] = useState(false);
   const { data, isError, fetchStatus, isFetchedAfterMount } = useProfile();
   useSettingsSync(data);
+  // On opening the app and not only on its own screen: it takes away the notices of whoever used this device before.
+  usePush();
   const canStillAnswer = !isError && fetchStatus !== 'paused' && !isFetchedAfterMount;
   // The first steps write over what they start from, so they wait for the latest. The app opens on the last data read.
   // Once they are on screen they stay: a connection that comes back must not take away what was chosen.

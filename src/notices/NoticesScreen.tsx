@@ -15,6 +15,7 @@ import { type Tested, useTested } from '../trials/useTested.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { ChooseSheet } from './ChooseSheet.tsx';
+import { PushCard, useOffer } from './PushCard.tsx';
 import { type NoticeRow, useNotices, useSeen } from './useNotices.ts';
 
 /** One notice: what it is about, as the way there, and what is true of it now. */
@@ -95,6 +96,7 @@ export function NoticesScreen() {
   const orders = useOpenOrders();
   const { tested, query } = useTested();
   const seen = useSeen();
+  const offer = useOffer();
   // What was new on arriving stays so until the next visit.
   const [arrived] = useState(() => Date.now());
   const isNew = ({ seen_at }: NoticeRow) => seen_at === null || Date.parse(seen_at) >= arrived;
@@ -126,10 +128,11 @@ export function NoticesScreen() {
       </header>
       <DataNotice query={queries.find(({ data }) => data === undefined) ?? queries.find(({ isError }) => isError) ?? notices} />
       {isReady && (
-        <section className="card bleed">
+        <section className={`card bleed ${offer === null ? '' : 'c7'}`}>
           {notices.data.length === 0 ? <p>{t('notices.none')}</p> : <ul className="list" aria-label={t('notices.title')}>{notices.data.map(line)}</ul>}
         </section>
       )}
+      {isReady && offer !== null && <PushCard {...offer} />}
       {params.get('open') === 'choose' && profile !== undefined && <ChooseSheet profile={profile} onClose={() => { void navigate('/notices', { replace: true, preventScrollReset: true }); }} />}
     </>
   );

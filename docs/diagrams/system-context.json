@@ -62,7 +62,7 @@
       "label": "Owner's commands",
       "sublabel": "pnpm invite, premium",
       "row": 3,
-      "col": 1,
+      "col": 0,
       "size": [
         190,
         64
@@ -139,6 +139,30 @@
         190,
         64
       ]
+    },
+    {
+      "id": "push",
+      "type": "backend",
+      "label": "send-push",
+      "sublabel": "Edge Function, optional",
+      "row": 3,
+      "col": 1,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "phones",
+      "type": "external",
+      "label": "Push services",
+      "sublabel": "of each browser maker",
+      "row": 3,
+      "col": 2,
+      "size": [
+        190,
+        64
+      ]
     }
   ],
   "boundaries": [
@@ -157,7 +181,8 @@
       "wraps": [
         "auth",
         "rest",
-        "pg"
+        "pg",
+        "push"
       ]
     }
   ],
@@ -238,11 +263,23 @@
       "from": "owner",
       "to": "pg",
       "label": "service key, by API",
-      "variant": "security",
+      "variant": "security"
+    },
+    {
+      "id": "pg-push",
+      "from": "pg",
+      "to": "push",
+      "label": "every 15 minutes",
       "labelAt": [
         565,
         518
       ]
+    },
+    {
+      "id": "push-phones",
+      "from": "push",
+      "to": "phones",
+      "label": "encrypted"
     }
   ]
 }

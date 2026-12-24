@@ -26,6 +26,7 @@
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "env:local": "node scripts/env-local.ts",
     "invite": "node scripts/invite.ts",
+    "push:keys": "node scripts/push-keys.ts",
     "premium": "node scripts/premium.ts"
   },
   "dependencies": {

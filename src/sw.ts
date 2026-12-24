@@ -23,6 +23,23 @@ self.addEventListener('message', (event) => {
   if (event.data === 'update') void self.skipWaiting();
 });
 
+// A notice of the phone, as supabase/functions/_shared/push/words.ts writes it.
+self.addEventListener('push', (event) => {
+  if (event.data === null) return;
+  const { title, body, url, tag } = event.data.json() as { title: string; body: string; url: string; tag: string };
+  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/icon-192.png', data: url }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data as string;
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then(async ([open]) => {
+    // The app that is already open goes there, instead of opening a second one.
+    if (open === undefined) await self.clients.openWindow(url);
+    else await (await open.navigate(url))?.focus();
+  }));
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;

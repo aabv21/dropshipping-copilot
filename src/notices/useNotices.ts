@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import type { Database } from '../lib/database.types.ts';
 import { supabase } from '../lib/supabase.ts';
 
-export type NoticeRow = Omit<Database['public']['Tables']['notices']['Row'], 'user_id'>;
+export type NoticeRow = Omit<Database['public']['Tables']['notices']['Row'], 'user_id' | 'pushed_at'>;
 
 const KEY = ['notices'];
 

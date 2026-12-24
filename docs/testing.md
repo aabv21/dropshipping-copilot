@@ -18,4 +18,5 @@
 - `signedIn()` in `integration/` and `arriveSignedIn()` in `e2e/` give a new person, already signed in. Call `removeInvited` at the end.
 - Write the test first and watch it fail for the right reason.
 - Tests run with every optional key missing, because that is how the app works by default.
+- The browser of the tests never lets a page show notices, so `e2e/push.spec.ts` checks what the service worker asks to show. `src/test/device.ts` is a browser that can get them.
 - Test data is fictional: `example.com` emails, invented products and amounts.

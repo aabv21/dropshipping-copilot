@@ -125,14 +125,14 @@ isOneToOne: true
                   ]
                 },"notices": {
                   Row: {
-                    "created_at": string,"day": string,"guessed": boolean,"key": string,"kind": string,"n": number | null,"seen_at": string | null,"test_id": string | null,"user_id": string
+                    "created_at": string,"day": string,"guessed": boolean,"key": string,"kind": string,"n": number | null,"pushed_at": string | null,"seen_at": string | null,"test_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"day": string,"guessed"?: boolean,"key": string,"kind": string,"n"?: number | null,"seen_at"?: string | null,"test_id"?: string | null,"user_id": string
+                    "created_at"?: string,"day": string,"guessed"?: boolean,"key": string,"kind": string,"n"?: number | null,"pushed_at"?: string | null,"seen_at"?: string | null,"test_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"day"?: string,"guessed"?: boolean,"key"?: string,"kind"?: string,"n"?: number | null,"seen_at"?: string | null,"test_id"?: string | null,"user_id"?: string
+                    "created_at"?: string,"day"?: string,"guessed"?: boolean,"key"?: string,"kind"?: string,"n"?: number | null,"pushed_at"?: string | null,"seen_at"?: string | null,"test_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -259,14 +259,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"notify_done": boolean,"notify_late": boolean,"notify_limit": boolean,"notify_week": boolean,"onboarding_completed_at": string | null,"palette": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
+                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"notify_details": boolean,"notify_done": boolean,"notify_late": boolean,"notify_limit": boolean,"notify_week": boolean,"onboarding_completed_at": string | null,"palette": string,"quiet_from": string,"quiet_to": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_devices": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"p256dh"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -326,6 +340,7 @@ isOneToOne: false
 "key": string,
 "kind": string,
 "n": number | null,
+"pushed_at": string | null,
 "seen_at": string | null,
 "test_id": string | null,
 "user_id": string
@@ -339,8 +354,16 @@ isOneToOne: false
 "save_order":
 { Args: { "p_amount": number,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
                            },
+"save_push":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
+                           },
 "set_order_state":
 { Args: { "p_day": string,"p_order_id": string,"p_state": string }; Returns: undefined
+                           },
+"take_pushes":
+{ Args: { "p_now"?: string }; Returns: {
+              "auth": string,"day": string,"details": boolean,"endpoint": string,"guessed": boolean,"kind": string,"language": string,"loss_limit": number,"n": number,"name": string,"p256dh": string,"product_id": string,"spent": number,"test_id": string
+            }[]
                            }
           }
           Enums: {
