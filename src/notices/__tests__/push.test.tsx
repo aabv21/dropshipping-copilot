@@ -101,7 +101,7 @@ test('the quiet hours and what a locked phone shows are of each person', async (
   await userEvent.type(panel.getByLabelText('Hasta'), '08:30');
   await userEvent.click(panel.getByLabelText('Mostrar nombres y cifras con el teléfono bloqueado'));
   await userEvent.click(panel.getByRole('button', { name: 'Guardar' }));
-  await waitFor(() => { expect(server.profile).toMatchObject({ quiet_from: '21:00', quiet_to: '08:30', notify_details: true }); });
+  await waitFor(() => { expect(server.profile).toMatchObject({ quiet_from: '21:00:00', quiet_to: '08:30', notify_details: true }); });
 });
 
 test('the notices of whoever used this device before stop as soon as someone else comes in', async () => {

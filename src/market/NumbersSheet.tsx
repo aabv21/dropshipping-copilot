@@ -34,13 +34,15 @@ export function NumbersSheet({ check, last, judge, own, onClose }: { check: Chec
   const arrives = costs.arrives ?? last?.costs.arrives ?? 70;
   const lastShare = last === undefined || last.costs.fees === null || last.costs.price === null ? null : last.costs.fees / last.costs.price;
   const known: Share = SHARES.find(([share]) => share === String(arrives))?.[0] ?? 'other';
-  const [typed, setTyped] = useState({
+  const saved = {
     price: written(costs.price), cost: written(costs.cost), shipping: written(costs.shipping ?? last?.costs.shipping), back: written(costs.back ?? last?.costs.back),
     // Null while it follows the price.
     fees: costs.fees === null && lastShare !== null ? null : written(costs.fees),
     share: known, other: known === 'other' ? String(arrives) : '', resells: costs.resells,
-  });
-  const change = (part: Partial<typeof typed>) => { setTyped({ ...typed, ...part }); };
+  };
+  const [changed, setChanged] = useState<Partial<typeof saved>>({});
+  const typed = { ...saved, ...changed };
+  const change = (part: typeof changed) => { setChanged({ ...changed, ...part }); };
 
   const price = parseAmount(typed.price, 'COP', locale);
   const texts = { ...typed, fees: typed.fees ?? (price === null || lastShare === null ? '' : written(Math.round(lastShare * price))) };
