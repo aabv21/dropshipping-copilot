@@ -54,6 +54,8 @@ test('from a name to an answer, and it is still there the next day', async ({ pa
   await expect(numbers.getByText('17.985').first()).toBeVisible();
   await checkScreen(page, 'the numbers of the product');
   await numbers.getByRole('button', { name: 'Guardar las cuentas' }).click();
+  // Until the panel closes, the answer is in it and behind it.
+  await expect(numbers).toBeHidden();
   await expect(page.getByText('Pruébalo', { exact: true })).toBeVisible();
   await checkScreen(page, 'worth testing');
   await page.getByRole('link', { name: 'Mensaje al proveedor' }).click();
