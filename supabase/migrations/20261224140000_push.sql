@@ -86,45 +86,50 @@ begin
       then v_time::time >= v_profile.quiet_from and v_time::time < v_profile.quiet_to
       else v_time::time >= v_profile.quiet_from or v_time::time < v_profile.quiet_to end;
 
-    perform private.make_notices(v_profile.user_id, p_now);
+    -- Each person apart: what fails for one, whatever it is, doesn't leave the others without theirs.
+    begin
+      perform private.make_notices(v_profile.user_id, p_now);
 
-    select 2 - pg_catalog.count(*) into v_left from public.notices s
-    where s.user_id = v_profile.user_id and s.kind <> 'limit' and private.local_time(v_profile.timezone, s.pushed_at)::date = v_time::date;
+      select 2 - pg_catalog.count(*) into v_left from public.notices s
+      where s.user_id = v_profile.user_id and s.kind <> 'limit' and private.local_time(v_profile.timezone, s.pushed_at)::date = v_time::date;
 
-    with waiting as (
-      select w.* from public.notices w
-      where w.user_id = v_profile.user_id and w.pushed_at is null and w.seen_at is null and w.created_at > p_now - interval '1 day' and w.created_at <= p_now
-    ), chosen as (
-      -- Of each test, only the most serious, and only while its ads are on. These don't count for the two of the day.
-      (select distinct on (w.test_id) w.key
-       from waiting w join public.product_tests t on t.user_id = w.user_id and t.id = w.test_id and t.stopped_on is null
-       where w.kind = 'limit' order by w.test_id, w.n desc, w.guessed)
-      union all
-      (select w.key from waiting w
-       where w.kind in ('done', 'week')
-         or (w.kind = 'late' and exists (select 1 from public.orders o where o.user_id = w.user_id and o.state = 'shipped' and o.shipped_on <= w.day))
-       order by pg_catalog.array_position(array['done', 'late', 'week'], w.kind), w.created_at limit greatest(0, v_left))
-    )
-    select pg_catalog.array_agg(c.key) into v_keys from chosen c;
+      with waiting as (
+        select w.* from public.notices w
+        where w.user_id = v_profile.user_id and w.pushed_at is null and w.seen_at is null and w.created_at > p_now - interval '1 day' and w.created_at <= p_now
+      ), chosen as (
+        -- Of each test, only the most serious, and only while its ads are on. These don't count for the two of the day.
+        (select distinct on (w.test_id) w.key
+         from waiting w join public.product_tests t on t.user_id = w.user_id and t.id = w.test_id and t.stopped_on is null
+         where w.kind = 'limit' order by w.test_id, w.n desc, w.guessed)
+        union all
+        (select w.key from waiting w
+         where w.kind in ('done', 'week')
+           or (w.kind = 'late' and exists (select 1 from public.orders o where o.user_id = w.user_id and o.state = 'shipped' and o.shipped_on <= w.day))
+         order by pg_catalog.array_position(array['done', 'late', 'week'], w.kind), w.created_at limit greatest(0, v_left))
+      )
+      select pg_catalog.array_agg(c.key) into v_keys from chosen c;
 
-    -- The other limits of the same tests are said by the one that goes.
-    update public.notices s set pushed_at = p_now
-    where s.user_id = v_profile.user_id and s.pushed_at is null
-      and (s.key = any (v_keys) or (s.kind = 'limit' and s.seen_at is null and s.created_at <= p_now));
+      -- The other limits of the same tests are said by the one that goes.
+      update public.notices s set pushed_at = p_now
+      where s.user_id = v_profile.user_id and s.pushed_at is null
+        and (s.key = any (v_keys) or (s.kind = 'limit' and s.seen_at is null and s.created_at <= p_now));
 
-    return query
-      select d.endpoint, d.p256dh, d.auth, v_profile.language, v_profile.notify_details, s.kind, t.product_id, s.test_id, s.day, s.n, s.guessed,
-        case when v_profile.notify_details then p.name end,
-        case when v_profile.notify_details and s.kind = 'limit' then (
-          select coalesce(sum(e.main_minor), 0)::bigint from public.ledger_entries e
-          where e.user_id = s.user_id and e.product_id = t.product_id and e.type = 'ad_spend' and e.day >= t.started_on
-        ) end,
-        case when v_profile.notify_details and s.kind = 'limit' then t.loss_limit end
-      from public.notices s
-      cross join public.push_devices d
-      left join public.product_tests t on t.user_id = s.user_id and t.id = s.test_id
-      left join public.products p on p.user_id = t.user_id and p.id = t.product_id
-      where s.user_id = v_profile.user_id and s.key = any (v_keys) and d.user_id = v_profile.user_id;
+      return query
+        select d.endpoint, d.p256dh, d.auth, v_profile.language, v_profile.notify_details, s.kind, t.product_id, s.test_id, s.day, s.n, s.guessed,
+          case when v_profile.notify_details then p.name end,
+          case when v_profile.notify_details and s.kind = 'limit' then (
+            select coalesce(sum(e.main_minor), 0)::bigint from public.ledger_entries e
+            where e.user_id = s.user_id and e.product_id = t.product_id and e.type = 'ad_spend' and e.day >= t.started_on
+          ) end,
+          case when v_profile.notify_details and s.kind = 'limit' then t.loss_limit end
+        from public.notices s
+        cross join public.push_devices d
+        left join public.product_tests t on t.user_id = s.user_id and t.id = s.test_id
+        left join public.products p on p.user_id = t.user_id and p.id = t.product_id
+        where s.user_id = v_profile.user_id and s.key = any (v_keys) and d.user_id = v_profile.user_id;
+    exception when others then
+      raise warning 'take_pushes: % for %', sqlstate, v_profile.user_id;
+    end;
   end loop;
 end;
 $$;

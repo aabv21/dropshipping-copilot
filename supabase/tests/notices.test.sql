@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(33);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -140,6 +140,13 @@ select cmp_ok((select count(*)::int from public.read_notices()), '>', 10, 'A rea
 select is((select kind from public.read_notices() limit 1), 'limit', 'the limit of a test goes before what was written at the same moment');
 select lives_ok($$ update public.notices set seen_at = now() where seen_at is null $$, 'and says they saw them');
 select throws_ok($$ update public.notices set n = 1 $$, '42501', null, 'and changes nothing else');
+
+-- As many entries as anyone could write, each as big as they can be. The last one, because deleting them here is slow.
+reset role;
+select pg_temp.test_of('huge', '2026-12-17', null, 210000);
+insert into public.ledger_entries (id, user_id, type, day, amount_minor, currency, main_minor, product_id)
+select gen_random_uuid(), '11111111-1111-1111-1111-111111111111', 'ad_spend', '2026-12-20', 1000000000000, 'COP', 1000000000000, pg_temp.id('huge') from generate_series(1, 93000);
+select lives_ok($$ select pg_temp.look('2026-12-28 17:00+00') $$, 'no total is too big to compare');
 
 select * from finish();
 rollback;

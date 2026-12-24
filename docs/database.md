@@ -110,6 +110,7 @@ Every fifteen minutes `private.send_pushes()` calls the `send-push` function, wh
 
 - Two a day at most for each person, in their own time zone, and none in the hours they chose. The limit of a test doesn't count for the two, but it does wait for the morning.
 - What was already seen in the app, what is more than a day old, and what was already solved are not sent.
+- What fails for one person is skipped with a warning in the log, and the rest get theirs.
 - They are marked before they are sent, so one is never sent twice. One that gets lost stays in the list of the app.
 - Names and amounts leave the database only with `profiles.notify_details`.
 

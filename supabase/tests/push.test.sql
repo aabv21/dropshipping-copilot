@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(39);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -104,6 +104,16 @@ select private.make_notices('11111111-1111-1111-1111-111111111111', '2026-12-29 
 update public.notices set created_at = '2026-12-29 22:00-05' where pushed_at is null;
 update public.product_tests set loss_limit = 900000 where id = pg_temp.id('tLamp');
 select is(pg_temp.sent('09:00', '2026-12-30'), '', 'a limit that is no longer reached is not sent');
+
+-- What fails for one person doesn't leave the others without theirs.
+alter table public.product_tests drop constraint product_tests_days;
+insert into public.products (id, user_id, name) values (pg_temp.id('Broken'), '22222222-2222-2222-2222-222222222222', 'Broken');
+insert into public.product_tests (id, user_id, product_id, loss_limit, daily, started_on, ads_complete_to, verdict, snapshot)
+values (pg_temp.id('tBroken'), '22222222-2222-2222-2222-222222222222', pg_temp.id('Broken'), 200000, 1, '2026-12-22', 'infinity', 'test', '{}');
+insert into public.push_devices (endpoint, user_id, p256dh, auth) values ('https://web.push.apple.com/broken', '22222222-2222-2222-2222-222222222222', rpad('B', 87, 'x'), rpad('', 22, 'y'));
+select pg_temp.tell('done', '2026-12-31 08:00-05', 'Still');
+select lives_ok($$ create temp table went as select pg_temp.sent('09:00', '2026-12-31') as said $$, 'someone with data that can not be read does not stop the rest');
+select alike((select said from went), '%done%', 'who get what was waiting for them');
 
 -- Without the owner's keys nothing is asked to anyone.
 delete from vault.secrets where name in ('push_url', 'push_secret');

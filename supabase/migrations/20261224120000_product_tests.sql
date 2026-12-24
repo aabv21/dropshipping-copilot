@@ -28,7 +28,8 @@ create table public.product_tests (
   foreign key (user_id, product_id) references public.products (user_id, id),
   -- With two on the same day, nobody could tell which one an order is of.
   constraint product_tests_one_a_day unique (user_id, product_id, started_on),
-  constraint product_tests_days check (stopped_on >= started_on and ads_complete_to >= started_on),
+  -- Every day has an end: the notices subtract them, and `infinity` can't be subtracted.
+  constraint product_tests_days check (stopped_on >= started_on and ads_complete_to >= started_on and greatest(started_on, stopped_on, ads_complete_to) < date '2100-01-01'),
   constraint product_tests_after_stopping check (stopped_on is not null or num_nonnulls(reason, reason_note, own_budget) = 0)
 );
 

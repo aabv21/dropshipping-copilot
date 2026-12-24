@@ -66,7 +66,8 @@ as $$
   select pg_catalog.format('limit:%s:%s:%s%s', l.n, t.loss_limit, t.id, case when g.guessed then ':guessed' end), t.id, l.n, g.guessed
   from public.product_tests t
   cross join lateral (
-    select coalesce(sum(d.spent), 0)::bigint as written,
+    -- Left as `numeric`, which has room for any total.
+    select coalesce(sum(d.spent), 0) as written,
       pg_catalog.count(*) filter (where d.spent > 0 and d.day < p_today and (t.ads_complete_to is null or d.day > t.ads_complete_to)) as days
     from (
       select e.day, sum(e.main_minor) as spent from public.ledger_entries e

@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(34);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -48,6 +48,9 @@ select throws_ok($$ select pg_temp.start(gen_random_uuid()::text, 'aaaaaaaa-0000
 select lives_ok($$ update public.product_tests set loss_limit = 260000 where id = 'aaaaaaaa-1111-0000-0000-000000000001' $$, 'the limit can be changed');
 select lives_ok($$ update public.product_tests set ads_complete_to = '2026-12-05' where id = 'aaaaaaaa-1111-0000-0000-000000000001' $$, 'they can say up to which day everything they spent is written');
 select throws_ok($$ update public.product_tests set ads_complete_to = '2026-11-30' where id = 'aaaaaaaa-1111-0000-0000-000000000001' $$, '23514', null, 'and not before it began');
+-- Days are subtracted for everyone in one go, and a date without an end can't be.
+select throws_ok(format('update public.product_tests set %s = %L where id = %L', c, 'infinity', 'aaaaaaaa-1111-0000-0000-000000000001'), '23514', null, c || ' has an end') from unnest(array['ads_complete_to', 'stopped_on']) c;
+select throws_ok($$ select pg_temp.start(gen_random_uuid()::text, 'aaaaaaaa-0000-0000-0000-000000000002', 'infinity') $$, '23514', null, 'and so does the first day');
 select throws_ok($$ update public.product_tests set reason = 'price' where id = 'aaaaaaaa-1111-0000-0000-000000000001' $$, '23514', null, 'why it went that way is asked once it stopped');
 select throws_ok($$ update public.product_tests set own_budget = 1 where id = 'aaaaaaaa-1111-0000-0000-000000000001' $$, '23514', null, 'and so is money of its own');
 select throws_ok($$ update public.product_tests set stopped_on = '2026-11-30' where id = 'aaaaaaaa-1111-0000-0000-000000000001' $$, '23514', null, 'it can not stop before it began');
