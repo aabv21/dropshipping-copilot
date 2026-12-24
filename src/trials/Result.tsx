@@ -216,9 +216,13 @@ const SAID: ReadonlyMap<string | null, MessageKey> = new Map(REASONS);
 function Why({ tested: { test }, title }: { tested: Tested; title: MessageKey }) {
   const { t } = useI18n();
   const { change } = useWriteTest();
-  const [reason, setReason] = useState<Reason | null>(test.reason as Reason | null);
-  const [note, setNote] = useState(test.reason_note ?? '');
-  const [asks, setAsks] = useState(test.reason === null);
+  // Only what the person changed: the page may open on an old copy, and what was already answered arrive a moment later.
+  const [picked, setPicked] = useState<Reason>();
+  const [typedNote, setNote] = useState<string>();
+  const [changing, setChanging] = useState(false);
+  const reason = picked ?? (test.reason as Reason | null);
+  const note = typedNote ?? test.reason_note ?? '';
+  const asks = test.reason === null || changing;
   const [moved, setMoved] = useState(false);
   const typed = note.trim();
   return (
@@ -228,10 +232,10 @@ function Why({ tested: { test }, title }: { tested: Tested; title: MessageKey })
         <>
           <p className="muted">{t('reason.kept')}</p>
           <CheckForm problem={() => (reason === null ? { text: t('dismiss.missing') } : null)} save={() => change(test.id, { reason, reason_note: typed === '' ? null : typed })}
-            onDone={() => { setAsks(false); setMoved(true); }} buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('guide.save.one')}</button>}>
+            onDone={() => { setChanging(false); setMoved(true); }} buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('guide.save.one')}</button>}>
             {() => (
               <>
-                <Ask question={t('reason.pick')} options={REASONS} chosen={reason ?? undefined} onPick={setReason} />
+                <Ask question={t('reason.pick')} options={REASONS} chosen={reason ?? undefined} onPick={setPicked} />
                 <Area label={t('reason.note')} rows={2} maxLength={500} value={note} onChange={({ target }) => { setNote(target.value); }} />
               </>
             )}
@@ -240,7 +244,7 @@ function Why({ tested: { test }, title }: { tested: Tested; title: MessageKey })
       ) : (
         <>
           <p className="long" ref={moved ? focusHere : undefined} tabIndex={-1}>{t('reason.said', { reason: t(SAID.get(test.reason) ?? 'reason.unsure') })} {test.reason_note}</p>
-          <div className="actions"><button type="button" className="btn quiet" onClick={() => { setAsks(true); }}>{t('reason.change')}</button></div>
+          <div className="actions"><button type="button" className="btn quiet" onClick={() => { setChanging(true); }}>{t('reason.change')}</button></div>
         </>
       )}
     </section>

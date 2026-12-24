@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -85,6 +85,20 @@ test('it lost: how much, whether it stayed within the limit, and why the person 
   expect(server.tests).toMatchObject([{ reason: 'audience', reason_note: 'Muy amplio' }]);
   await press('Cambiar la razón');
   expect(why.getByRole('radio', { name: 'A quién se lo mostré' })).toBeChecked();
+});
+
+test('a reason that arrives after the page is open, from another device or a slow copy, is not asked again', async () => {
+  const server = finished([2, 1, 0], [cost('product_cost', 54_000), cost('shipping', 43_800), cost('return_shipping', 9_000), cost('payment_fee', 9_600), cost('ad_spend', 200_000)]);
+  open('/radar/p-vacuum');
+  const why = await card('¿Qué crees que falló?');
+  expect(why.getByRole('button', { name: 'Guardar' })).toBeVisible();
+  server.tests = server.tests.map((one) => ({ ...one, reason: 'audience', reason_note: 'Muy amplio' }));
+  vi.setSystemTime(new Date(2026, 11, 23, 10, 5));
+  act(() => { window.dispatchEvent(new Event('visibilitychange')); });
+  await waitFor(() => { expect(why.text()).toContain('Dijiste: A quién se lo mostré. Muy amplio'); });
+  await press('Cambiar la razón');
+  expect(why.getByRole('radio', { name: 'A quién se lo mostré' })).toBeChecked();
+  expect(why.getByLabelText('¿Algo más? (opcional)')).toHaveValue('Muy amplio');
 });
 
 test('with few deliveries it can be luck, and it can be tested again', async () => {
