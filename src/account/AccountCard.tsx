@@ -23,6 +23,7 @@ export function AccountCard() {
       <h2>{t('account.title')}</h2>
       <p className="long">{t('account.as')} <strong>{email}</strong></p>
       <ul className="list">
+        <li><div className="actions"><Link className="btn" to="/more/plan">{t('plan.title')}</Link><Link className="btn" to="/privacy">{t('privacy.title')}</Link></div></li>
         <li><p>{t('account.export.what')}</p><ExportButton label={t('account.export')} /></li>
         <li>
           <div className="actions">

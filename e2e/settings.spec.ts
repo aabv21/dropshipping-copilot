@@ -81,3 +81,25 @@ test('a person takes their data with them and deletes the account', async ({ pag
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toContainText('Este correo no tiene invitación');
 });
+
+test('the plan and the data have their own pages, and the second one opens without signing in', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Qué pasa con tus datos' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tus datos' })).toBeVisible();
+  await checkScreen(page, 'privacy, without signing in');
+  await page.getByRole('link', { name: 'Volver' }).click();
+  await expect(page.getByRole('heading', { name: 'Entra con tu correo' })).toBeVisible();
+
+  await arriveSignedIn(page, 'Ana');
+  await page.goto('/more');
+  await page.getByRole('link', { name: 'Tu plan' }).click();
+  await page.getByRole('button', { name: 'Me interesa Premium' }).click();
+  await expect(page.getByText('Anotado: te escribiremos cuando esté.')).toBeFocused();
+  await checkScreen(page, 'plan');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Ya no me interesa' })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a Más' }).click();
+  await page.getByRole('link', { name: 'Tus datos' }).click();
+  await expect(page.getByRole('button', { name: 'Descargar mis datos' })).toBeVisible();
+  await checkScreen(page, 'privacy');
+});

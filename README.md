@@ -26,9 +26,10 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - say where the app was wrong about a product, and what they think explains each result;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;
-- download everything they have saved, or delete their account.
+- see what each plan has, and say they want Premium when it exists: nobody is charged yet;
+- read what happens with their data before giving an email, download everything they have saved, or delete their account.
 
-Next are the plans and what happens with each person's data, on their own screens.
+Next is the assistant: always at hand, by text or voice, with the person's own numbers. It will be optional too, like everything that needs an outside service.
 
 ## Quick start
 

@@ -10,6 +10,7 @@ import { I18nProvider } from '../i18n/I18nProvider.tsx';
 import { createUserCache } from '../lib/offlineCache.ts';
 import { usePush } from '../notices/push.ts';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen.tsx';
+import { PrivacyDoor } from '../privacy/PrivacyScreen.tsx';
 import { useProfile } from '../profile/useProfile.ts';
 import { useSettingsSync } from '../profile/useSettingsSync.ts';
 
@@ -52,6 +53,7 @@ function Door({ router }: { router: DataRouter }) {
   const { t } = useI18n();
   const { status, userId, returnError, deleted } = useSession();
   if (status === 'loading') return <Entering />;
+  if (userId === null && router.state.location.pathname === '/privacy') return <PrivacyDoor />;
   if (userId === null) return <SignInScreen returnError={returnError} notice={deleted ? t('delete.done') : null} />;
   return <UserData key={userId} userId={userId}><OnceRestored><Inside router={router} /></OnceRestored></UserData>;
 }

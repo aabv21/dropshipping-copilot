@@ -25,6 +25,13 @@ pnpm premium revoke ana@example.com
 
 The person needs an account first. Without `--until` it doesn't end. It opens the full report in `.xlsx`; the rest of the app is the same for everyone. The person can read the note in the file they download, so keep it polite.
 
+Who asked to be told when Premium is ready, in the SQL editor:
+
+```sql
+select u.email, p.premium_interest_at from public.profiles p join auth.users u on u.id = p.user_id
+where p.premium_interest_at is not null order by p.premium_interest_at;
+```
+
 ## Turn off an outside source
 
 The dollar rate is the only one today. In the SQL editor:
@@ -66,4 +73,6 @@ Nothing is published yet. The hosted project needs these, and none can be checke
 - In the email settings: **confirm the email, on** (without it, whoever knows an invited email gets in without proving it is theirs); a code of 6 digits, the only length the app accepts, that lasts one hour; and 60 seconds between emails, the wait the app shows.
 - An email service of its own, and the two email templates in `supabase/templates/`.
 - The address of the app in the sign-in service's list of allowed addresses.
+- The privacy page (`src/privacy/`) read and approved by the owner, better with a lawyer. To check in it: who answers for the data, with their name; the country where the project keeps it; how long the backups of the hosting plan last, because the page says that deleting an account erases everything at once; and how each person agrees to it.
+- `VITE_CONTACT_EMAIL` in the app: an address meant for this, because everyone sees it. The page shows whom to write to only when it is set.
 - Optional: Google sign-in, and Cloudflare Turnstile (`VITE_TURNSTILE_SITE_KEY` in the app, its secret in the sign-in service). The Google button appears by itself once it is on.
