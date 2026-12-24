@@ -23,7 +23,7 @@ export function TestScreen({ id }: { id: string }) {
       <DataNotice query={query} />
       {phase === 'running' && <Running tested={tested} panel={params.get('open')} moved={moved} onMoved={onMoved} />}
       {phase === 'waiting' && <Waiting tested={tested} canUndo={isLast} moved={moved} onMoved={onMoved} />}
-      {phase === 'finished' && outcome !== 'pending' && <Finished key={outcome} tested={tested} outcome={outcome} canUndo={isLast} canRepeat={isLast && test.started_on < dayOf(new Date())} moved={moved} onMoved={onMoved} />}
+      {phase === 'finished' && outcome !== 'pending' && <Finished key={outcome} tested={tested} all={all ?? []} outcome={outcome} canUndo={isLast} canRepeat={isLast && test.started_on < dayOf(new Date())} moved={moved} onMoved={onMoved} />}
     </>
   );
 }

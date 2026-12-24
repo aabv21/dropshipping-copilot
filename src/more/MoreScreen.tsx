@@ -62,7 +62,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
         [t('niches.never'), niches(profile.niches_never)],
         [t('profile.xp'), t(experience === undefined ? 'profile.unset' : `xp.${experience}`)],
       ]} />
-      <div className="actions"><Link className="btn" to={OPEN.profile} preventScrollReset>{t('profile.edit')}</Link></div>
+      <div className="actions"><Link className="btn" to={OPEN.profile} preventScrollReset>{t('profile.edit')}</Link><Link className="btn" to="/more/learned">{t('learned.title')}</Link></div>
     </section>
   );
 }

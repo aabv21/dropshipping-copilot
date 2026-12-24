@@ -76,6 +76,7 @@ insert into public.product_tests (id, product_id, loss_limit, daily, started_on,
 insert into public.corrections (id, product_id, about, snapshot) values (gen_random_uuid(), 'aaaaaaaa-0000-0000-0000-000000000001', 'price', '{}');
 -- That test has been running for days with nothing written, so there is something to tell.
 select public.read_notices();
+insert into public.lessons (id, kind, points, text, source) values (gen_random_uuid(), 'reminder', 0, 'x', 'correction');
 select public.save_push('https://web.push.apple.com/a', rpad('B', 87, 'x'), rpad('', 22, 'y'));
 
 select is(jsonb_array_length(public.export_my_data() #> '{data,ledger_entries}'), 3, 'it has the whole ledger, corrections included');
@@ -84,8 +85,8 @@ select is(public.export_my_data() #>> '{data,profiles,0,display_name}', 'Ana', '
 select is(public.export_my_data() #>> '{data,entitlements,0,granted}', 'true', 'it has the premium access');
 select is(public.export_my_data() #>> '{data,later_notes,0,note}', 'mine', 'it has the tables that came later');
 select is(
-  (select count(*)::int from unnest(array['product_checks', 'observations', 'product_photos', 'product_tests', 'corrections', 'notices', 'push_devices']) as made (name) where jsonb_array_length(public.export_my_data() -> 'data' -> name) = 1),
-  7, 'it has what they found out about their products, with its photos and tests, and their notices and devices'
+  (select count(*)::int from unnest(array['product_checks', 'observations', 'product_photos', 'product_tests', 'corrections', 'lessons', 'notices', 'push_devices']) as made (name) where jsonb_array_length(public.export_my_data() -> 'data' -> name) = 1),
+  8, 'it has what they found out about their products, with its photos and tests, what the app learned, and their notices and devices'
 );
 select unalike(public.export_my_data()::text, '%22222222-%', 'it has nothing of anyone else');
 select is(public.export_my_data() -> 'data' ? 'exchange_rates', false, 'it leaves out what belongs to nobody');
@@ -107,7 +108,7 @@ select is(
     select user_id from public.profiles union all select user_id from public.entitlements union all select user_id from public.later_notes
     union all select user_id from public.products union all select user_id from public.orders union all select user_id from public.ledger_entries union all select user_id from public.time_entries
     union all select user_id from public.product_checks union all select user_id from public.observations union all select user_id from public.product_photos
-    union all select user_id from public.product_tests union all select user_id from public.corrections union all select user_id from public.notices union all select user_id from public.push_devices
+    union all select user_id from public.product_tests union all select user_id from public.corrections union all select user_id from public.lessons union all select user_id from public.notices union all select user_id from public.push_devices
     union all select user_id from auth.sessions union all select id from auth.users
   ) rows (user_id) where user_id = '11111111-1111-1111-1111-111111111111'),
   0, 'nothing of theirs is left, sessions included'

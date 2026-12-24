@@ -13,7 +13,7 @@ const seen = (offers: Partial<Extract<Observation, { source: 'offers_here' }>> =
 const costs = { price: 119_900, cost: 27_000, fees: 4_800, shipping: 14_600, back: 9_000, arrives: 70, resells: true };
 const good: Case = {
   observations: seen(), answers: { video: 'yes', home: 'yes', price: 'yes', big: 'no', parts: 'yes', permit: 'no', brand: 'no' },
-  costs, permit: null, unwanted: false, ownAds: null, today: TODAY,
+  costs, permit: null, unwanted: false, ownAds: null, learned: 0, today: TODAY,
 };
 const say = (change: Partial<Case>) => verdict({ ...good, ...change });
 /** Each of these is enough for its own verdict. Together, the first one wins. */
@@ -130,4 +130,11 @@ test('it marks what to go for this month, up to the tests that fit', () => {
   // With a small budget only strong data counts.
   expect([...forYou(products, 2)]).toEqual(['top', 'next']);
   expect([...forYou(products, 3)]).toEqual(['medium', 'top', 'next']);
+});
+
+test('what the app learned from the person counts in the score, and only there', () => {
+  const enough = { ...noCost, observations: [...seen(), { source: 'tiktok', day, found: false }], answers: { ...good.answers, home: 'unknown', price: 'no' } } satisfies Partial<Case>;
+  expect(say(enough)).toMatchObject({ key: 'promising', score: { total: 68, learned: 0 } });
+  expect(say({ ...enough, learned: -10 })).toMatchObject({ key: 'wait', why: 'score', score: { total: 58, learned: -10 } });
+  expect(say({ unwanted: true, learned: 15 })).toMatchObject({ key: 'discard', why: 'unwanted' });
 });

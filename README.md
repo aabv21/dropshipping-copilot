@@ -23,7 +23,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - work out what a product would leave, the most to pay for it and to spend on ads per order, and send the supplier a message that is already written;
 - test a product with a limit on what they can lose: write what was spent each day, see whether it goes well, be told when to turn the ads off, and learn how it went once the orders arrive or come back; and see all of them in one list, with how often the app was right;
 - be told, inside the app, when a test gets close to its limit, when an order takes long and when a result is known, and choose which of those they want; and get them on the phone too, at most two a day, never at night, and with no names or amounts on a locked screen unless they ask;
-- say where the app was wrong about a product, and what they think explains each result;
+- say where the app was wrong about a product, and what they think explains each result; and let the app learn from it, or from what keeps happening in their tests: as a reminder, or as a rule that moves the score of the next ones, always in sight and theirs to change or delete;
 - ask the app from any screen, by text or voice, about their month, their tests, their budget or the product they are looking at: it answers with their own figures and says where each one comes from, with no AI and no connection needed; and have the answers read aloud;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;

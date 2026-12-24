@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/index.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import type { Step } from './steps.ts';
 import type { Check } from './useChecks.ts';
-import { countryName, HERE, inSentence, pesos } from './words.ts';
+import { countryName, HERE, inSentence, pesos, signed } from './words.ts';
 
 export const LOOK: Record<Verdict['key'], { icon: IconName; tone: string }> = {
   test: { icon: 'check', tone: 'pos' }, promising: { icon: 'star', tone: '' }, wait: { icon: 'clock', tone: '' }, discard: { icon: 'cross', tone: 'neg' }, missing: { icon: 'ask', tone: '' },
@@ -85,6 +85,7 @@ export function ScoreCard({ check, score }: { check: Check; score: Score }) {
             <p className="muted small">{t(part === 'gap' && score.capped ? 'score.gap.capped' : `score.${part}.what`)}</p>
           </li>
         ))}
+        {score.learned !== 0 && <li><div className="row"><h3>{t('score.learned')}</h3><span className="num">{signed(score.learned, i18n)}</span></div></li>}
       </ul>
       <p className="muted small">{t('score.what')}</p>
     </section>

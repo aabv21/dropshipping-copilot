@@ -123,6 +123,20 @@ isOneToOne: true
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"lessons": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"niche": string | null,"other_way": string,"points": number,"price_from": number | null,"reason": string | null,"source": string,"state": string,"text": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"kind": string,"niche"?: string | null,"other_way"?: string,"points": number,"price_from"?: number | null,"reason"?: string | null,"source": string,"state"?: string,"text": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"niche"?: string | null,"other_way"?: string,"points"?: number,"price_from"?: number | null,"reason"?: string | null,"source"?: string,"state"?: string,"text"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"notices": {
                   Row: {
                     "created_at": string,"day": string,"guessed": boolean,"key": string,"kind": string,"n": number | null,"pushed_at": string | null,"seen_at": string | null,"test_id": string | null,"user_id": string

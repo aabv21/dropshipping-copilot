@@ -54,6 +54,9 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .figures > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; align-content: start; }
 .figures h3 { font-weight: 400; }
 .aside { padding: .75rem; border-radius: var(--radius-control); background: var(--bg); }
+/* Something the app proposes and nobody has agreed to yet. */
+.draft { display: grid; gap: .75rem; padding: 1rem; border: 2px dashed var(--textMuted); border-radius: var(--radius-control); }
+.learned > li { grid-template-columns: minmax(0, 1fr); }
 
 /* The frame: the same menu below on phones and on top from 56.25rem. In rem, so a doubled text size gives the phone layout. */
 #root { container: app / inline-size; }
@@ -181,8 +184,9 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .parts { width: 100%; border-collapse: collapse; }
 .parts td, .parts th { padding: .5rem 0; border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; vertical-align: top; }
 .parts th { overflow-wrap: anywhere; hyphens: auto; }
+.parts thead th { overflow-wrap: normal; hyphens: manual; }
 .parts tr:last-child > * { border-bottom: 0; }
-.parts td:last-child { text-align: right; padding-left: .75rem; }
+.parts :is(td, thead th):last-child { text-align: right; padding-left: .75rem; }
 .plans :is(th, td) { padding-right: .75rem; hyphens: manual; overflow-wrap: break-word; }
 .plans thead th { font-weight: 620; }
 .plans td:last-child { text-align: left; padding: .5rem 0; }

@@ -24,7 +24,7 @@ function product(id: string, name: string, { costs = PRINTER, isAside = false } 
   return {
     id, name, costs, ownAds: null, isAside,
     verdict: verdict({
-      costs, today: TODAY, permit: null, unwanted: false, ownAds: null,
+      costs, today: TODAY, permit: null, unwanted: false, ownAds: null, learned: 0,
       answers: { video: 'yes', home: 'yes', price: 'yes', big: 'no', parts: 'no', permit: 'no', brand: 'no' },
       observations: [
         { ...seen, source: 'trends_origin', trend: 'up' }, { ...seen, source: 'trends_here', trend: 'up' }, { ...seen, source: 'amazon', rank: 'best' },

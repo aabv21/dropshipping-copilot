@@ -15,6 +15,8 @@ export interface Case {
   unwanted: boolean;
   /** What they really pay in ads for each order, once they know it. */
   ownAds: number | null;
+  /** The points of what the app learned from them, for this product. */
+  learned: number;
   today: string;
 }
 
@@ -38,8 +40,8 @@ export function account({ price, fees, shipping, back, arrives, resells }: Costs
 }
 
 /** Whether to test a product. The first rule that applies wins, from what can't be fixed to what can. */
-export function verdict({ observations, answers, costs, permit, unwanted, ownAds, today }: Case): Verdict {
-  const known = { evidence: evidence(observations, today), score: opportunity(observations, answers, today) };
+export function verdict({ observations, answers, costs, permit, unwanted, ownAds, learned, today }: Case): Verdict {
+  const known = { evidence: evidence(observations, today), score: opportunity(observations, answers, today, learned) };
   if (unwanted) return { ...known, key: 'discard', why: 'unwanted' };
 
   const seen = latest(observations, today);

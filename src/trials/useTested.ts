@@ -1,7 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import type { Costs } from '../../supabase/functions/_shared/decision/verdict.ts';
-import { adsForTests, health, mostPerOrder, outcome, phase, type TestFigures, testFigures } from '../../supabase/functions/_shared/outcome.ts';
+import type { Reason, Result } from '../../supabase/functions/_shared/lessons.ts';
+import { adsForTests, finishedOn, health, mostPerOrder, outcome, phase, type TestFigures, testFigures } from '../../supabase/functions/_shared/outcome.ts';
 import { dayOf } from '../i18n/dates.ts';
 import { useEntriesOf } from '../ledger/useEntries.ts';
 import { useChecks } from '../market/useChecks.ts';
@@ -17,6 +18,8 @@ export interface Tested {
   health: ReturnType<typeof health>; phase: ReturnType<typeof phase>; outcome: ReturnType<typeof outcome>;
   /** What the product has spent this month with money of its own. */
   ownSpent: number;
+  /** What it teaches, once it won or lost. */
+  result: Result | null;
 }
 
 /** Where a test is seen. One that stopped says which it is: the product may have a newer one. */
@@ -53,7 +56,10 @@ export function useTested(): { tested: Tested[] | undefined; query: UseQueryResu
       const figures = testFigures(test, { entries: entries.data ?? [], orders: orders.data ?? [], costs, today, tests: rows });
       const most = mostPerOrder(costs);
       const month = (entries.data ?? []).filter(({ day }) => day.slice(0, 7) === today.slice(0, 7));
-      return { test, name: check?.name ?? '', figures, most, health: health(test, figures, most), phase: phase(test, figures, today), outcome: outcome(test, figures, today), ownSpent: adsForTests(month, rows).grown.get(test.product_id) ?? 0 };
+      const went = outcome(test, figures, today);
+      const result = check === undefined || (went !== 'won' && went !== 'lost') ? null
+        : { test: test.id, product: check.id, niche: check.niche, price: test.price, outcome: went, reason: test.reason as Reason | null, finished_on: finishedOn(test, figures) };
+      return { test, name: check?.name ?? '', figures, most, health: health(test, figures, most), phase: phase(test, figures, today), outcome: went, result, ownSpent: adsForTests(month, rows).grown.get(test.product_id) ?? 0 };
     }) : undefined,
   };
 }

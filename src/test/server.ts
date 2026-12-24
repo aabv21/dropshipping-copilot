@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { toMain } from '../../supabase/functions/_shared/ledger.ts';
 import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
+import type { LessonRow } from '../lessons/useLessons.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
 import type { PhotoRow } from '../market/usePhoto.ts';
 import type { NoticeRow } from '../notices/useNotices.ts';
@@ -50,7 +51,12 @@ export const seenRow = (row: Partial<SeenRow> = {}): SeenRow => ({
 /** A product being tested since Sunday, unless it says otherwise. */
 export const testRow = (row: Partial<TestRow> = {}): TestRow => ({
   id: crypto.randomUUID(), product_id: 'p-vacuum', loss_limit: 210_000, daily: 35_000, started_on: '2026-12-20', stopped_on: null, verdict: 'test',
-  reason: null, reason_note: null, own_budget: null, ads_complete_to: null, ...row,
+  reason: null, reason_note: null, own_budget: null, ads_complete_to: null, price: null, ...row,
+});
+
+/** Something learned today: a reminder about every product, unless it says otherwise. */
+export const lessonRow = (row: Partial<LessonRow> = {}): LessonRow => ({
+  id: crypto.randomUUID(), kind: 'reminder', niche: null, price_from: null, points: 0, text: 'Con calma.', other_way: '', source: 'correction', reason: null, state: 'active', created_at: '2026-12-23T08:00:00Z', ...row,
 });
 
 /** A notice of today that nobody has seen. */
@@ -70,7 +76,7 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], notices: [] as NoticeRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
     if (args.p_type === 'sale' || (args.p_type === 'refund' && args.p_order !== undefined)) return refused('belongs_to_order');
@@ -201,11 +207,11 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
         if (changed.stopped_on === null && (changed.reason !== null || changed.reason_note !== null || changed.own_budget !== null)) return Promise.resolve(json({ code: '23514', message: 'check' }, 400));
         return Promise.resolve(json(Object.assign(row, changed)));
       }
-      const { snapshot, ...started } = body as TestRow & { snapshot: unknown };
-      if (typeof snapshot !== 'object') return Promise.resolve(json({ code: '23514', message: 'check' }, 400));
+      const { snapshot, ...started } = body as TestRow & { snapshot: { costs: { price: number | null } } | undefined };
+      if (snapshot === undefined) return Promise.resolve(json({ code: '23514', message: 'check' }, 400));
       if (server.tests.some(({ id }) => id === started.id)) return Promise.resolve(new Response(null, { status: 201 }));
       if (server.tests.some((other) => other.product_id === started.product_id && (other.stopped_on === null || other.started_on === started.started_on))) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
-      server.tests.unshift(testRow(started));
+      server.tests.unshift(testRow({ ...started, price: snapshot.costs.price }));
       return Promise.resolve(new Response(null, { status: 201 }));
     }
     if (path === '/rest/v1/rpc/save_push') {
@@ -229,6 +235,14 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const row = body as CorrectionRow;
       if (!server.corrections.some(({ id }) => id === row.id)) server.corrections.push(row);
       return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/lessons') {
+      const one = searchParams.get('id')?.slice(3);
+      if (method === 'GET') return Promise.resolve(page(server.lessons, searchParams));
+      if (method === 'POST' && !server.lessons.some(({ id }) => id === (body as LessonRow).id)) server.lessons.unshift(lessonRow(body as LessonRow));
+      if (method === 'PATCH') server.lessons = server.lessons.map((row) => (row.id === one ? { ...row, ...(body as Partial<LessonRow>) } : row));
+      if (method === 'DELETE') server.lessons = server.lessons.filter(({ id }) => id !== one);
+      return Promise.resolve(done());
     }
     if (path === '/rest/v1/product_photos') {
       if (server.photosFail) return Promise.resolve(json({ message: 'broken' }, 500));

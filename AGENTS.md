@@ -33,6 +33,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/ask/` | asking the app from any screen, by text or voice, and its answers |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
 | `src/market/` | the products a person is thinking of selling: the radar that lists them, the guided check and its answer |
+| `src/lessons/` | what the app learned from the person: what it offers to learn, where it counted, and the list to change it |
 | `src/trials/` | the tests of those products with ads: starting one, how it goes, stopping it and how it went |
 | `src/notices/` | what needs attention: the list, how many are new, and choosing what to be told |
 | `src/time/` | the time worked: the timer, the panel that records it and its data |

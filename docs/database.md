@@ -19,6 +19,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
 | `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, up to which day the ads are written, the reason and the winner's own money |
 | `corrections` | where the person said the app was wrong about a product | read and add theirs |
+| `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
 | `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
 
 Rules that aren't obvious from the columns:
@@ -28,6 +29,7 @@ Rules that aren't obvious from the columns:
 - `profiles.palette` is one of the five colors of the app, blue at first.
 - `profiles.country` and `main_currency` accept one value each for now. Adding a country means a migration, and rates for its currency.
 - A niche can't be liked and refused at once, and the loss allowed per test can't pass the monthly budget.
+- A rule of `lessons` is worth 10 points, more or less, and a reminder none. Whether a rule still holds isn't a column: [`decision.md`](decision.md#what-it-learns) says how it is worked out.
 - `onboarding_completed_at` is set only by `complete_onboarding()`, which refuses with `budget_required` when there is no budget.
 
 ## Accounts

@@ -6,11 +6,11 @@ import { TARGET_MARGIN } from '../../supabase/functions/_shared/decision/money.t
 import type { Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
 import { dayName, dayOf, monthSaid } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
-import { LOOK, useWhy } from '../market/Answer.tsx';
+import { hasScore, LOOK, useWhy } from '../market/Answer.tsx';
 import { stepsOf } from '../market/steps.ts';
 import { type Check, useChecks } from '../market/useChecks.ts';
 import { useJudge } from '../market/useJudge.ts';
-import { pesos } from '../market/words.ts';
+import { pesos, signed } from '../market/words.ts';
 import { HealthChip } from '../trials/TestLine.tsx';
 import { sayOrders } from '../trials/words.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -139,6 +139,7 @@ function Why({ check, verdict, fact: { why: reason, beforeAds, adsNeeded } }: { 
   return (
     <>
       <p>{why}</p>
+      {hasScore(verdict) && verdict.score.learned !== 0 && <p>{t('talk.learned', { n: signed(verdict.score.learned, i18n) })}</p>}
       {beforeAds !== null && adsNeeded !== null && <p>{t(beforeAds < 0 ? 'talk.sale.loses' : 'talk.sale', { before: pesos(Math.abs(beforeAds), i18n), ads: pesos(adsNeeded, i18n) })}{reason === 'money' && ` ${t('talk.sale.aim', { n: TARGET_MARGIN })}`}</p>}
     </>
   );
