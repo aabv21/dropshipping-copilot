@@ -32,7 +32,7 @@ export type Verdict = { evidence: Evidence; score: Score } & (
 );
 
 /** The account of a product, once everything but its cost is known. */
-function account({ price, fees, shipping, back, arrives, resells }: Costs): Omit<Lines, 'cost'> | null {
+export function account({ price, fees, shipping, back, arrives, resells }: Costs): Omit<Lines, 'cost'> | null {
   if (price === null || fees === null || shipping === null || back === null || arrives === null) return null;
   return { price, fees, shipping, back, arrives, resells };
 }
