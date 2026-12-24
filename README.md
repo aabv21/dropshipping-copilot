@@ -41,6 +41,7 @@ Sign in with `invited@example.com`, and read the code at `http://127.0.0.1:54624
 - [`AGENTS.md`](AGENTS.md): how to work in this repository, for people and AI agents.
 - [`docs/architecture.md`](docs/architecture.md): the parts and how they fit.
 - [`docs/app.md`](docs/app.md): languages, themes, offline use and updates.
+- [`docs/decision.md`](docs/decision.md): when a product is worth testing, and why.
 - [`docs/database.md`](docs/database.md): tables, rules and who can do what.
 - [`docs/owner-runbook.md`](docs/owner-runbook.md): inviting people, giving premium, turning off a source.
 - [`docs/local-stack.md`](docs/local-stack.md): the local database, its ports and its emails.

@@ -44,7 +44,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `e2e/` | tests of the built app in a browser |
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
-| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server |
+| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |
 
@@ -80,6 +80,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | Something a person can see or do | `README.md` |
 | A new part, or how parts talk | `docs/architecture.md` |
 | Languages, themes, offline use or updates | `docs/app.md` |
+| When a product is worth testing | `docs/decision.md` |
 | A table, column, policy or database function | `docs/database.md` |
 | How tests run | `docs/testing.md` |
 | Something only the owner does | `docs/owner-runbook.md` |
