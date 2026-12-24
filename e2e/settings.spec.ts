@@ -32,16 +32,31 @@ test('a panel keeps the keyboard inside, and gives the focus back when it closes
   await expect(page).toHaveURL('/more');
 });
 
-test('the language and the dark theme stay after a reload', async ({ page }) => {
+test('the language, the dark theme and the color stay after a reload', async ({ page }) => {
   await arriveSignedIn(page, 'Ana');
   await page.getByRole('link', { name: 'Más' }).click();
+  const drawnIn = (name: string) => page.evaluate((variable) => {
+    const sample = document.body.appendChild(document.createElement('i'));
+    sample.style.color = `var(${variable})`;
+    const { color } = getComputedStyle(sample);
+    sample.remove();
+    return color;
+  }, name);
+  // The palettes are tested with their numbers; here, that the choice reaches what is drawn, whatever the device prefers.
+  await page.emulateMedia({ colorScheme: 'light' });
+  expect(await drawnIn('--accent')).toBe('rgb(12, 108, 236)');
+  await page.getByLabel('Violeta').check();
+  expect(await drawnIn('--accent')).toBe('rgb(125, 69, 232)');
   await page.getByLabel('Oscura').check();
+  expect(await drawnIn('--accent')).toBe('rgb(175, 151, 255)');
   await page.getByLabel('English').check();
   await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible();
   await checkScreen(page, 'more, in English');
   await page.reload();
   await expect(page.getByLabel('English')).toBeChecked();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByLabel('Violet')).toBeChecked();
+  expect(await drawnIn('--accent')).toBe('rgb(175, 151, 255)');
+  expect(await drawnIn('--bg')).toBe('rgb(18, 19, 22)');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 

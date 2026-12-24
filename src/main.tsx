@@ -6,9 +6,10 @@ import { createBrowserRouter } from 'react-router';
 
 import { App } from './app/App.tsx';
 import { routes } from './app/routes.tsx';
-import { applyTheme, storedTheme } from './theme/theme.ts';
+import { PALETTE, THEME } from './theme/theme.ts';
 
-applyTheme(storedTheme());
+THEME.apply(THEME.stored());
+PALETTE.apply(PALETTE.stored());
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('index.html has no #root element');

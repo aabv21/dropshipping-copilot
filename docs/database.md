@@ -18,6 +18,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 Rules that aren't obvious from the columns:
 
 - **Money is whole numbers in minor units** (pesos have no cents, dollars have two), next to its currency. Never a decimal.
+- `profiles.palette` is one of the five colors of the app, blue at first.
 - `profiles.country` and `main_currency` accept one value each for now. Adding a country means a migration, and rates for its currency.
 - A niche can't be liked and refused at once, and the loss allowed per test can't pass the monthly budget.
 - `onboarding_completed_at` is set only by `complete_onboarding()`, which refuses with `budget_required` when there is no budget.

@@ -8,10 +8,8 @@ import { type Profile, type SaveError, useSaveProfile } from '../profile/useProf
 import { Field } from '../ui/Field.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useTask } from '../ui/useTask.ts';
+import { TestBoxes } from './TestBoxes.tsx';
 import type { Suggestion } from './useSuggestedBudget.ts';
-
-/** More boxes than this would be too thin to count. */
-const MAX_BOXES = 10;
 
 /** How far the month goes, as a sentence and as a bar with one box per test. */
 function TestsThatFit({ monthly, loss }: { monthly: number; loss: number }) {
@@ -21,12 +19,7 @@ function TestsThatFit({ monthly, loss }: { monthly: number; loss: number }) {
   return (
     <div className="aside">
       <p>{t('budget.fits')} <strong>{t(tests === 1 ? 'budget.test.one' : 'budget.test.other', { n: tests })}</strong>.</p>
-      {tests <= MAX_BOXES && (
-        <div className="track tests" aria-hidden="true">
-          {Array.from({ length: tests }, (_box, index) => <span key={index} style={{ flex: `${String(loss)} 0 0` }}>{index + 1}</span>)}
-          {spare > 0 && <span className="spare" style={{ flex: `${String(spare)} 0 0` }} />}
-        </div>
-      )}
+      <TestBoxes tests={tests} loss={loss} spare={spare} />
       {spare > 0 && <p className="muted small">{t('budget.spare', { amount: formatMoney({ minor: spare, currency: 'COP' }, locale) })}</p>}
     </div>
   );

@@ -12,7 +12,7 @@ export type ProfileUpdate = Partial<Omit<Profile, 'country' | 'main_currency' | 
 export type SaveError = 'save.offline' | 'save.failed';
 
 const KEY = ['profile'];
-const COLUMNS = 'display_name, language, theme, timezone, country, main_currency, sells_on, niches_liked, niches_never, experience, monthly_test_budget, max_loss_per_test, onboarding_completed_at';
+const COLUMNS = 'display_name, language, theme, palette, timezone, country, main_currency, sells_on, niches_liked, niches_never, experience, monthly_test_budget, max_loss_per_test, onboarding_completed_at';
 
 export function useProfile() {
   return useQuery({

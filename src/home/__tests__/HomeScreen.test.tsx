@@ -21,6 +21,8 @@ function home(saved: Profile = profile) {
   server.products = [BRUSH, CABLES];
   return server;
 }
+/** The amount beside a name of the legend. */
+const part = (scope: { getByText: typeof screen.getByText }, name: string) => plain(scope.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent);
 const row = (scope: { getByRole: typeof screen.getByRole }, name: string | RegExp) => plain(scope.getByRole('rowheader', { name }).nextElementSibling?.textContent);
 
 test('with sales, it says first what was left, and where the rest went', async () => {
@@ -29,29 +31,54 @@ test('with sales, it says first what was left, and where the rest went', async (
   const kept = await card('En diciembre te quedaron');
   expect(kept.text()).toContain('$ 313.000');
   expect(kept.text()).toContain('de $ 1.798.000 que entraron por 20 pedidos entregados');
-  expect(row(kept, 'Producto')).toBe('$ 560.000');
-  expect(row(kept, 'Envíos y devoluciones')).toBe('$ 387.000');
-  expect(row(kept, 'Comisiones')).toBe('$ 72.000');
-  expect(row(kept, 'Publicidad')).toBe('$ 466.000');
-  expect(row(kept, 'Te quedó')).toBe('$ 313.000');
-  expect(kept.queryByRole('rowheader', { name: 'Otros gastos' })).not.toBeInTheDocument();
+  expect(part(kept, 'Producto')).toBe('$ 560.000');
+  expect(part(kept, 'Envíos y devoluciones')).toBe('$ 387.000');
+  expect(part(kept, 'Comisiones')).toBe('$ 72.000');
+  expect(part(kept, 'Publicidad')).toBe('$ 466.000');
+  expect(part(kept, 'Te quedó')).toBe('$ 313.000');
+  expect(kept.queryByText('Otros gastos')).not.toBeInTheDocument();
+  expect(kept.text()).toContain('Cada marca son $ 200.000.');
   expect(kept.text()).toMatch(/Dinero pendiente de 6 pedidos.*\$ 539\.400/);
 });
 
-test('the four figures say what they mean', async () => {
+test('each question has its answer, and what it means', async () => {
+  const server = home();
+  Object.assign(server, december(), { time: [{ id: 't-1', day: '2026-12-05', minutes: 600, product_id: null }] });
+  open('/');
+  expect((await card('En diciembre te quedaron')).text()).toContain('De cada $ 100 que entran, te quedan 17.');
+  expect((await card('¿La publicidad se paga sola?')).text()).toMatch(/Publicidad por pedido\$ 14\.121Máximo \$ 28\.852Si pasa del máximo, cada pedido te hace perder dinero\./);
+  expect((await card('¿Los pedidos llegan?')).text()).toMatch(/Pedidos entregados74 ?%Llegaron 20 de 27\. Volvieron 7\./);
+  expect((await card('¿Vale la pena tu tiempo?')).text()).toMatch(/Ganancia por hora\$ 31\.300Registraste 10 h\./);
+});
+
+test('it says what each product leaves, and it adds up to what was left', async () => {
   Object.assign(home(), december());
   open('/');
-  const figures = await card('En pocas palabras');
-  expect(figures.text()).toMatch(/Margen neto17,4 ?%De cada \$ 100 que entran, te quedan 17\./);
-  expect(figures.text()).toMatch(/Publicidad por pedido\$ 14\.121Pierdes dinero si pasa de \$ 28\.852\./);
-  expect(figures.text()).toMatch(/Pedidos entregados74 ?%Llegaron 20 de 27\. Volvieron 7\./);
+  const products = await card('Qué te deja cada producto');
+  expect(products.getAllByRole('listitem').map(({ textContent }) => plain(textContent))).toEqual([
+    'Cepillo de vapor$ 409.00033 pedidos, 20 entregados', 'Organizador de cables-$ 96.000Sin pedidos todavía',
+  ]);
+});
+
+test('the days with orders are said one by one, and the cancelled ones are not there', async () => {
+  const server = home();
+  Object.assign(server, december());
+  server.orders.push(orderRow({ state: 'cancelled', placed_on: '2026-12-09', cancelled_on: '2026-12-09' }));
+  open('/');
+  const days = await card('¿Qué días te piden?');
+  expect(days.text()).toContain('33 pedidos en diciembre.');
+  expect(days.getAllByRole('listitem').map((day) => plain(day.querySelector('.hidden')?.textContent))).toEqual([
+    '2 de diciembre: 4 pedidos', '3 de diciembre: 23 pedidos', '14 de diciembre: 4 pedidos', '20 de diciembre: 2 pedidos',
+  ]);
+  // 1 December 2026 is a Tuesday, the second column of a week that begins on Monday.
+  expect(document.querySelector('.month > li')).toHaveStyle({ gridColumnStart: '2' });
 });
 
 test('what needs an answer comes with its button', async () => {
   Object.assign(home(), december());
   open('/');
   const now = await card('Qué hacer ahora');
-  expect(now.getByText('Confirma 4 pedidos')).toBeVisible();
+  expect(now.getByText('Confirma 4 pedidos.')).toBeVisible();
   await userEvent.click(now.getByRole('link', { name: 'Revisar pedidos' }));
   expect(await screen.findByRole('heading', { name: '¿Qué pasó con estos 4?' })).toBeVisible();
 });
@@ -79,10 +106,13 @@ test('a loss is said and drawn as a loss', async () => {
   open('/');
   const lost = await card('En diciembre perdiste');
   expect(lost.text()).toContain('Entraron $ 100.000 y salieron $ 200.000.');
-  expect(row(lost, 'Otros gastos')).toBe('$ 50.000');
-  expect(row(lost, 'Perdiste')).toBe('$ 100.000');
+  expect(part(lost, 'Otros gastos')).toBe('$ 50.000');
+  expect(part(lost, 'Perdiste')).toBe('$ 100.000');
+  // Gray, as every loss: the strong color is only for what the person keeps.
+  expect(lost.getByText('Perdiste', { selector: 'dt' }).querySelector('[data-part]')).toHaveAttribute('data-part', 'lost');
+  expect(document.querySelector('.tape [data-part=kept]')).toBeNull();
   expect(document.querySelector('.loss')).toHaveStyle({ marginInlineStart: '50%' });
-  expect((await card('En pocas palabras')).text()).toContain('Por cada $ 100 que entran, pierdes 100.');
+  expect(lost.text()).toContain('Por cada $ 100 que entran, pierdes 100.');
 });
 
 test('with money put in and nothing delivered, it says that nobody can know yet', async () => {
@@ -99,6 +129,12 @@ test('with money put in and nothing delivered, it says that nobody can know yet'
   expect(missing.text()).not.toContain('%');
 });
 
+test('an order that came back, with no money written, draws nothing', async () => {
+  home().orders = [orderRow({ state: 'returned', placed_on: '2026-12-10', shipped_on: '2026-12-11', returned_on: '2026-12-15' })];
+  open('/');
+  expect((await card('En diciembre te quedaron')).text()).not.toContain('Cada marca');
+});
+
 test('the budget subtracts what ads have spent this month', async () => {
   Object.assign(home(), december());
   open('/');
@@ -107,6 +143,8 @@ test('the budget subtracts what ads have spent this month', async () => {
   expect(row(budget, 'Ya gastado en publicidad')).toBe('-$ 466.000');
   expect(row(budget, 'Libre')).toBe('$ 224.000');
   expect(budget.getByText('1 prueba')).toBeVisible();
+  // The month as boxes: what is gone, one test, and what is not enough for another.
+  expect([...document.querySelectorAll<HTMLElement>('.tests > span')].map(({ className, style }) => [className, style.flexGrow])).toEqual([['spent', '466000'], ['', '210000'], ['spare', '14000']]);
 });
 
 test('a budget already passed says by how much', async () => {
@@ -115,6 +153,7 @@ test('a budget already passed says by how much', async () => {
   const budget = await card('Presupuesto de pruebas');
   expect(budget.getByText('Este mes no alcanza para otra prueba completa.')).toBeVisible();
   expect(row(budget, 'Te pasaste por')).toBe('$ 10.000');
+  expect([...document.querySelectorAll('.tests > span')].map(({ className }) => className)).toEqual(['spent']);
 });
 
 test('the first time, it says where to start and how many tests the budget allows', async () => {
@@ -139,4 +178,42 @@ test('a month with nothing in it, after others that had, says so', async () => {
   expect(await screen.findByText('No hay nada registrado en diciembre.')).toBeVisible();
   expect(screen.queryByRole('heading', { name: 'Empieza por un producto' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Ganancia por semana' })).toBeVisible();
+});
+
+test('with orders and no money yet, it shows the days and makes up no figure', async () => {
+  home().orders = [orderRow({ placed_on: '2026-12-21' })];
+  open('/');
+  expect((await card('¿Qué días te piden?')).text()).toContain('1 pedido en diciembre.');
+  expect(screen.getByText(/Hay 1 pedido por llegar/)).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'Qué te deja cada producto' })).not.toBeInTheDocument();
+  expect(plain(screen.getByRole('main').textContent)).not.toMatch(/\$ 0(?!\d)/);
+});
+
+test('a month that is over, with orders and no money, does not say that it is empty', async () => {
+  home().orders = [
+    orderRow({ state: 'delivered', placed_on: '2026-11-28', shipped_on: '2026-11-29', delivered_on: '2026-12-03' }),
+    orderRow({ state: 'shipped', placed_on: '2026-11-28', shipped_on: '2026-11-29' }),
+  ];
+  open('/?month=2026-11');
+  expect((await card('¿Qué días te piden?')).text()).toContain('2 pedidos en noviembre.');
+  expect(screen.queryByText('No hay nada registrado en noviembre.')).not.toBeInTheDocument();
+  expect(screen.getByText(/^No terminó ningún pedido/)).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Qué falta para medir' })).toBeVisible();
+});
+
+test('with money and no orders, each question says what is missing to answer it', async () => {
+  home().entries = [entryRow({ type: 'other_income', amount_minor: 50_000 })];
+  open('/');
+  expect((await card('¿La publicidad se paga sola?')).text()).toContain('No has registrado publicidad.');
+  expect((await card('¿Los pedidos llegan?')).text()).toContain('20 pedidos terminados.');
+  expect((await card('¿Vale la pena tu tiempo?')).text()).toContain('No has registrado tiempo.');
+  expect(screen.queryByRole('heading', { name: '¿Qué días te piden?' })).not.toBeInTheDocument();
+  expect(plain(screen.getByRole('main').textContent)).not.toMatch(/\$ 0(?!\d)/);
+});
+
+test('from Home, a movement is one step away', async () => {
+  Object.assign(home(), december());
+  open('/');
+  await userEvent.click(await screen.findByRole('link', { name: 'Registrar' }));
+  expect(await screen.findByRole('dialog', { name: 'Registrar un movimiento' })).toBeVisible();
 });

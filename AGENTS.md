@@ -34,7 +34,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/reports/` | the `.csv` and `.xlsx` files: what they have, and how each is written |
 | `src/i18n/` | every text on screen, in `en.ts` and `es.ts`; `dates.ts` names and moves days and months |
 | `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
-| `src/ui/` | pieces used by more than one part |
+| `src/ui/` | pieces used by more than one part, like the ruler that measures money |
 | `src/lib/` | the database client, reading every page of a list, the saved session and the offline data |
 | `src/sw.ts` | the service worker: the app's own files, offline |
 | `src/test/` | test setup and shared examples |
@@ -69,7 +69,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 - Comments say why, not what. A deliberate simplification gets one `NOTE:` line with its limit and the way out.
 - Look up anything keyed by outside text in a `Map`, never in a plain object.
 - No text in a component: add a key to `en.ts` and `es.ts`, and use `t()`.
-- Styles use the tokens. Orange (`--accent`) only ever means "up to here": a limit the person set or shouldn't pass.
+- Styles use the tokens. `--accent` is the color each person picks: only for the figure a card is about, and for what they keep. A limit is in the color of the text, and only what was lost has stripes.
 - Lint exceptions live in `eslint.config.ts`, never inline.
 
 ## Docs to update with each kind of change

@@ -12,6 +12,8 @@ test('from the invitation to a budget of their own, and it is there after a relo
 
   await expect(page.getByRole('heading', { name: '¿Dónde vendes?' })).toBeVisible();
   await checkScreen(page, 'country');
+  // One narrow column, however wide the screen.
+  expect((await page.getByRole('main').boundingBox())?.width).toBeLessThanOrEqual(544);
   await next.click();
 
   await expect(page.getByText(/^Sugerencia, 200 dólares a la tasa oficial/)).toBeVisible();

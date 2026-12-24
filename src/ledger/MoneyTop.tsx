@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 
 import { capital, dayOf, monthName, moveMonth } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
+import { LateCount } from '../orders/LateCount.tsx';
 import { Icon } from '../ui/Icon.tsx';
 
 export function RecordLink({ to }: { to: string }) {
@@ -21,7 +22,7 @@ export function MoneyTop({ children }: { children: ReactNode }) {
       </header>
       <nav className="tabs" aria-label={t('nav.money')}>
         <NavLink to="/ledger" end>{t('tabs.entries')}</NavLink>
-        <NavLink to="/ledger/orders">{t('tabs.orders')}</NavLink>
+        <NavLink to="/ledger/orders">{t('tabs.orders')}<LateCount /></NavLink>
         <NavLink to="/ledger/numbers">{t('tabs.numbers')}</NavLink>
       </nav>
     </>

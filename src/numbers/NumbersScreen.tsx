@@ -80,7 +80,7 @@ function Figures({ period, month, when, product }: Chosen) {
           </section>
           <section className="card c6">
             <h2>{t('ask.ads')}</h2>
-            <div className="figures"><AdsPerOrder figures={figures} drawn ofProduct={ofProduct} /><PerPeso figures={figures} /></div>
+            <div className="figures"><AdsPerOrder figures={figures} ofProduct={ofProduct} /><PerPeso figures={figures} /></div>
           </section>
           <section className="card c6">
             <h2>{t('ask.arrive')}</h2>

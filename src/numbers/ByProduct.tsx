@@ -18,6 +18,7 @@ export function productsOf(period: Period, entries: readonly EntryRow[], orders:
 export function ByProduct({ period, entries, orders, names }: { period: Period; entries: readonly EntryRow[]; orders: readonly OrderRow[]; names: ReadonlyMap<string, string> }) {
   const { locale, t } = useI18n();
   const products = productsOf(period, entries, orders);
+  if (products.length === 0) return null;
   const largest = Math.max(1, ...products.map(({ kept }) => Math.abs(kept)));
   return (
     <section className="card">
@@ -29,7 +30,7 @@ export function ByProduct({ period, entries, orders, names }: { period: Period; 
               <strong className="long">{id === null ? t('by.none') : names.get(id) ?? t('by.unknown')}</strong>
               <strong className={`num ${kept < 0 ? 'neg' : ''}`}>{formatMoney({ minor: kept, currency: 'COP' }, locale)}</strong>
             </div>
-            <div className="bar" aria-hidden="true"><span style={{ width: `${String((Math.abs(kept) / largest) * 100)}%`, background: kept < 0 ? 'var(--danger)' : 'var(--chart1)' }} /></div>
+            <div className="bar" aria-hidden="true"><span data-part={kept < 0 ? 'lost' : 'kept'} style={{ width: `${String((Math.abs(kept) / largest) * 100)}%` }} /></div>
             <p className="muted small">
               {id === null ? t('by.none.what') : placed === 0 ? t('by.noorders') : t(placed === 1 ? 'by.orders.one' : 'by.orders.other', { n: placed, delivered })}
             </p>

@@ -62,6 +62,19 @@ test('with little data, both say what is missing', async ({ page }) => {
   await checkScreen(page, 'numbers, too soon');
 });
 
+test('hundreds of millions fit on the smallest phone', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Sol');
+  const entry = (type: string, amount_minor: number) => ({ id: crypto.randomUUID(), user_id: id, type, day: daysAgo(0), amount_minor, currency: 'COP', main_minor: amount_minor });
+  await admin.from('ledger_entries').insert([entry('other_income', 988_888_888), entry('product_cost', 99_999_999)]).throwOnError();
+  await page.reload();
+  await expect(page.getByText('888.888.889').first()).toBeVisible();
+  await expect(page.getByText(/Cada marca son .*100\.000\.000/)).toBeVisible();
+  await checkScreen(page, 'home with hundreds of millions');
+  await page.goto('/ledger/numbers');
+  await expect(page.getByText('888.888.889').first()).toBeVisible();
+  await checkScreen(page, 'numbers with hundreds of millions');
+});
+
 test('Home still says what was left with no connection', async ({ page }) => {
   const { id } = await arriveSignedIn(page, 'Eva');
   await sell(id);
@@ -72,4 +85,42 @@ test('Home still says what was left with no connection', async ({ page }) => {
   await page.reload();
   await expect(title).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Sin conexión');
+});
+
+test('the menu stays over whatever scrolls behind it', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Ana');
+  await sell(id);
+  const places = { '/': 'Ganancia por semana', '/ledger': 'Te quedó', [`/ledger/numbers?from=${daysAgo(20)}&to=${daysAgo(0)}`]: '¿Gané?' };
+  for (const [path, last] of Object.entries(places)) {
+    await page.goto(path);
+    await page.getByText(last).first().waitFor();
+    const covered = await page.evaluate(() => {
+      const found = new Set<string>();
+      for (let top = 0; top < document.documentElement.scrollHeight; top += 20) {
+        window.scrollTo(0, top);
+        for (const link of document.querySelectorAll('.nav a')) {
+          const { x, y, width, height } = link.getBoundingClientRect();
+          if (!link.contains(document.elementFromPoint(x + width / 2, y + height / 2))) found.add(link.textContent);
+        }
+      }
+      return [...found];
+    });
+    expect(covered, path).toEqual([]);
+  }
+});
+
+test('the orders of a day can be counted, even with the text doubled', async ({ page }) => {
+  const { id: user_id } = await arriveSignedIn(page, 'Ana');
+  const brush = crypto.randomUUID();
+  await admin.from('products').insert({ id: brush, user_id, name: 'Cepillo de vapor para ropa' }).throwOnError();
+  await admin.from('orders').insert(Array.from({ length: 4 }, () => ({ id: crypto.randomUUID(), user_id, product_id: brush, units: 1, amount_minor: 89_900, state: 'placed', placed_on: daysAgo(0) }))).throwOnError();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.reload();
+  await page.locator('.month .dots i').last().waitFor();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const inside = await page.evaluate(() => [...document.querySelectorAll('.month .dots i')].map((dot) => {
+    const [one, day] = [dot.getBoundingClientRect(), (dot.closest('li') as HTMLElement).getBoundingClientRect()];
+    return one.left >= day.left && one.right <= day.right && one.bottom <= day.bottom;
+  }));
+  expect(inside).toEqual([true, true, true, true]);
 });

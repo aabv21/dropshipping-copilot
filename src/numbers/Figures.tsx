@@ -57,8 +57,7 @@ export function PerHour({ figures: { perHour, minutes }, early = false, ofProduc
   );
 }
 
-/** With `drawn`, the limit is a bar too. */
-export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, drawn = false, ofProduct = false }: Shown & { drawn?: boolean }) {
+export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, ofProduct = false }: Shown) {
   const { t } = useI18n();
   const { pesos } = useFormats();
   if (parts.ads === 0) return <Figure name={t('num.ads')} value={null}><What>{t(ofProduct ? 'num.ads.zero.product' : 'num.ads.zero')}</What></Figure>;
@@ -66,10 +65,8 @@ export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, dra
   const hasLimit = breakEvenAds !== null && breakEvenAds > 0;
   return (
     <Figure name={t('num.ads')} value={pesos(adsPerOrder)}>
-      {drawn && hasLimit && <LimitBar value={adsPerOrder} limit={breakEvenAds} label={t('num.ads.limit', { amount: pesos(breakEvenAds) })} />}
-      <What>
-        {breakEvenAds === null ? t('num.ads.unknown') : !hasLimit ? t('num.ads.never') : drawn ? t('num.ads.what') : t('num.ads.above', { amount: pesos(breakEvenAds) })}
-      </What>
+      {hasLimit && <LimitBar value={adsPerOrder} limit={breakEvenAds} label={t('num.ads.limit', { amount: pesos(breakEvenAds) })} />}
+      <What>{t(breakEvenAds === null ? 'num.ads.unknown' : hasLimit ? 'num.ads.what' : 'num.ads.never')}</What>
     </Figure>
   );
 }
@@ -79,6 +76,12 @@ export function Delivered({ figures: { deliveryRate, delivered, returned, finish
   const { percent } = useFormats();
   return (
     <Figure name={t('num.delivered')} value={deliveryRate === 'too_few' ? null : percent(deliveryRate)}>
+      {finished > 0 && (
+        <div className="track thin" aria-hidden="true">
+          {delivered > 0 && <span data-part="kept" style={{ flex: `${String(delivered)} 0 0` }} />}
+          {returned > 0 && <span data-part="lost" style={{ flex: `${String(returned)} 0 0` }} />}
+        </div>
+      )}
       <What>
         {deliveryRate !== 'too_few' ? t('num.delivered.what', { delivered, finished, returned })
           : finished === 0 ? t('num.delivered.missing', { n: ENOUGH_ORDERS }) : t('num.delivered.few', { n: ENOUGH_ORDERS, delivered, finished })}
