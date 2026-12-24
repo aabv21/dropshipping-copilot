@@ -1,0 +1,210 @@
+import { useRef } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+
+import { forYou, type Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
+import { kpis } from '../../supabase/functions/_shared/kpis.ts';
+import { budgetLeft } from '../budget/left.ts';
+import { dayName, dayOf, daysOf, moveMonth } from '../i18n/dates.ts';
+import { type MessageKey, useI18n } from '../i18n/index.ts';
+import { useEntries } from '../ledger/useEntries.ts';
+import { aroundMonth } from '../numbers/period.ts';
+import { useProfile } from '../profile/useProfile.ts';
+import { DataNotice } from '../ui/DataNotice.tsx';
+import { Icon } from '../ui/Icon.tsx';
+import { OutLink } from '../ui/OutLink.tsx';
+import { Sheet } from '../ui/Sheet.tsx';
+import { hasScore, Level, VerdictChip } from './Answer.tsx';
+import { DescribeForm } from './DescribeForm.tsx';
+import { Dismissed } from './Dismiss.tsx';
+import { IDEAS } from './links.ts';
+import { type Step, stepsOf } from './steps.ts';
+import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
+import { type Judge, useJudge } from './useJudge.ts';
+import { countryName, HERE, pesos, sayPlaces } from './words.ts';
+
+/** What to do next with a product, and where. */
+function nextOf(verdict: Verdict, steps: readonly Step[]): { label: MessageKey; open?: string } {
+  switch (verdict.key) {
+    case 'test': return { label: 'next.money' };
+    case 'promising': return verdict.maxCost === null ? { label: 'money.fill', open: 'numbers' } : { label: 'next.cost', open: 'message' };
+    case 'wait': return { label: verdict.why === 'permit' ? 'next.permit' : verdict.why === 'money' ? 'next.change' : 'next.why' };
+    case 'discard': return { label: 'next.why' };
+    case 'missing': return { label: steps.every(({ state }) => state === 'todo') ? 'add.start' : steps.some(({ state }) => state !== 'done') ? 'next.go' : 'next.missing' };
+  }
+}
+
+function Product({ check, verdict, isNow }: { check: Check; verdict: Verdict; isNow: boolean }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const today = dayOf(new Date());
+  const steps = stepsOf(check, today);
+  const done = steps.filter(({ state }) => state === 'done').length;
+  const { there, here } = sayPlaces(check, today, i18n);
+  const { label, open } = nextOf(verdict, steps);
+  const page = `/radar/${check.id}`;
+  return (
+    <li className="product">
+      {hasScore(verdict) ? <p className="score"><strong className="figure num">{verdict.score.total}</strong> <span className="muted small">{t('score.out')}</span></p> : <span className="score" aria-hidden="true" />}
+      <div className="said">
+        <h3><Link to={page}>{check.name}</Link></h3>
+        <p className="marksof"><VerdictChip verdict={verdict} />{isNow && <span className="chip now">{t('radar.now')}</span>}</p>
+        <dl className="pair">
+          <div><dt>{countryName(check.origin, i18n)}</dt><dd>{there}</dd></div>
+          <div><dt>{countryName(HERE, i18n)}</dt><dd>{here}</dd></div>
+        </dl>
+        <div className="row">
+          <p className="marksof"><Level evidence={verdict.evidence} />{verdict.key === 'missing' && done > 0 && done < steps.length && <span className="muted small">{t('why.steps', { n: done })}</span>}</p>
+          <Link className="btn" to={open === undefined ? page : `${page}?open=${open}`} aria-label={t('guide.which', { do: t(label), step: check.name })}>{t(label)}</Link>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** From last to first, for products with the same score. */
+const CLOSER = ['discard', 'missing', 'wait', 'promising', 'test'];
+/** The best scores first, then those with no answer yet, and at the end what isn't worth it. */
+const placeOf = (verdict: Verdict) => (hasScore(verdict) ? verdict.score.total * CLOSER.length : 0) + CLOSER.indexOf(verdict.key);
+
+function Yours({ checks, judge }: { checks: readonly Check[]; judge: Judge }) {
+  const i18n = useI18n();
+  const { locale, t } = i18n;
+  const month = dayOf(new Date()).slice(0, 7);
+  const { data: profile } = useProfile();
+  const { data: entries } = useEntries(aroundMonth(month));
+  // Undefined while what was spent isn't known: then nothing is said about it.
+  const left = profile && entries && budgetLeft(profile, kpis({ entries, orders: [], time: [], period: daysOf(month) }).parts.ads);
+  const products = checks.map((check) => ({ id: check.id, check, verdict: judge(check) })).sort((a, b) => placeOf(b.verdict) - placeOf(a.verdict));
+  const now = forYou(products, left?.tests ?? 0);
+  return (
+    <section className="card bleed c7">
+      <h2>{t('radar.yours')}</h2>
+      {products.length === 0 ? <p>{t('radar.none')}</p> : (
+        <>
+          {left === null && <div className="row"><p>{t('budget.missing')}</p><Link className="btn" to="/more?open=budget">{t('budget.set')}</Link></div>}
+          {left && (
+            <p>
+              {left.tests === 0
+                ? `${t('radar.broke', { free: pesos(Math.max(0, left.free), i18n), loss: pesos(left.loss, i18n) })} ${t('radar.broke.when', { day: dayName(`${moveMonth(month, 1)}-01`, locale) })}`
+                : `${t('budget.fits')} ${t(left.tests === 1 ? 'budget.test.one' : 'budget.test.other', { n: left.tests })}.`}
+            </p>
+          )}
+          <ul className="list">{products.map(({ id, check, verdict }) => <Product key={id} check={check} verdict={verdict} isNow={now.has(id)} />)}</ul>
+          <p className="muted small">{t('score.what')}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function PutAside({ checks }: { checks: readonly Check[] }) {
+  const { t } = useI18n();
+  const title = useRef<HTMLHeadingElement>(null);
+  return (
+    <section className="card bleed c7">
+      <h2 ref={title} tabIndex={-1}>{t('radar.dismissed')}</h2>
+      {checks.length === 0 ? <p>{t('radar.dismissed.none')}</p> : (
+        <ul className="list">
+          {checks.map((check) => (
+            <li key={check.id}>
+              <h3><Link to={`/radar/${check.id}`}>{check.name}</Link></h3>
+              <Dismissed check={check} label={t('guide.which', { do: t('dismiss.undo'), step: check.name })} onBack={() => { title.current?.focus(); }} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Free pages that show what is selling abroad, for someone with nothing in mind. */
+function Ideas({ isFirst }: { isFirst: boolean }) {
+  const { t } = useI18n();
+  return (
+    <section className={`card ${isFirst ? '' : 'c5'}`}>
+      <h2>{t(isFirst ? 'ideas.none' : 'ideas.title')}</h2>
+      <ul className="pairs three">
+        {IDEAS.map(({ id, name, to }) => (
+          <li key={id} className="said">
+            <p>{t(`ideas.${id}`)}</p>
+            <div className="actions"><OutLink to={to}>{name}</OutLink></div>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">{t('ideas.free')}</p>
+    </section>
+  );
+}
+
+const ANSWERS = ['test', 'promising', 'wait', 'discard', 'missing'] as const;
+function Answers() {
+  const { t } = useI18n();
+  return (
+    <section className="card c5">
+      <h2>{t('answers.title')}</h2>
+      <ul className="list">{ANSWERS.map((key) => <li key={key}><p><VerdictChip verdict={{ key }} /></p><p className="muted">{t(`answers.${key}`)}</p></li>)}</ul>
+    </section>
+  );
+}
+
+/** Every product the person is thinking of selling, which to go for first, and the way to add another. */
+export function RadarScreen() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const checks = useChecks();
+  const judging = useJudge();
+  const { start } = useWriteCheck();
+  const all = checks.data ?? [];
+  const yours = all.filter(({ dismissed }) => dismissed === null);
+  const aside = all.filter(({ dismissed }) => dismissed !== null);
+  const isAside = params.get('list') === 'dismissed';
+  const isFirst = checks.data?.length === 0;
+
+  const form = (
+    <DescribeForm submit="add.start" onSave={async (described) => {
+      const started = await start(described);
+      if ('error' in started) return started.error;
+      await navigate(`/radar/${started.id}`);
+      return null;
+    }} />
+  );
+  const camera = (
+    <>
+      <p className="or muted">{t('signin.or')}</p>
+      <Link className="btn" to="/camera"><Icon name="camera" />{t('camera.take')}</Link>
+    </>
+  );
+  const tab = (to: string, label: MessageKey, n: number, isHere: boolean) => <Link to={to} aria-current={isHere ? 'page' : undefined}>{t('radar.count', { list: t(label), n })}</Link>;
+  return (
+    <>
+      <header className="top">
+        <h1>{t('nav.radar')}</h1>
+        {all.length > 0 && <Link className="btn primary" to="?open=new" preventScrollReset><Icon name="plus" />{t('empty.check')}</Link>}
+      </header>
+      <DataNotice query={checks} />
+      {isFirst && (
+        <>
+          <section className="card bleed c7">
+            <h2 className="lead">{t('add.title')}</h2>
+            <p>{t('add.why')}</p>
+            {form}
+            {camera}
+          </section>
+          <Answers />
+        </>
+      )}
+      {!isFirst && (isAside || aside.length > 0) && (
+        <nav className="tabs" aria-label={t('nav.radar')}>
+          {tab('/radar', 'radar.yours', yours.length, !isAside)}
+          {tab('/radar?list=dismissed', 'radar.dismissed', aside.length, isAside)}
+        </nav>
+      )}
+      {all.length > 0 && (isAside ? <PutAside checks={aside} /> : judging !== undefined && <Yours checks={yours} judge={judging.judge} />)}
+      <Ideas isFirst={all.length === 0} />
+      {params.get('open') === 'new' && all.length > 0 && (
+        <Sheet title={t('empty.check')} onClose={() => { setParams({}, { replace: true, preventScrollReset: true }); }}>{form}{camera}</Sheet>
+      )}
+    </>
+  );
+}

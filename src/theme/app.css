@@ -20,12 +20,13 @@ h2.lead { font-size: var(--type-title); }
 h3 { font-size: 1rem; }
 a { color: inherit; }
 ul, ol { list-style: none; padding: 0; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-main:focus { outline: none; }
+/* They take the focus so it isn't lost, but nothing can be done on them. */
+[tabindex='-1']:focus { outline: none; }
 .icon { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .num { font-variant-numeric: tabular-nums; font-stretch: 88%; white-space: nowrap; }
-:is(.hero, .figure).num { font-stretch: 68%; font-weight: 680; line-height: 1; letter-spacing: -.01em; }
+:is(.hero, .figure).num, .answer { font-stretch: 68%; font-weight: 680; line-height: 1; letter-spacing: -.01em; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--textMuted); }
 .neg { color: var(--danger); }
@@ -37,6 +38,15 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .tag { display: inline-flex; gap: .25rem; align-items: flex-start; font-size: var(--type-caption); color: var(--textMuted); }
 .tag .icon { width: .875rem; height: .875rem; margin-top: .2em; }
 .chip { display: inline-flex; gap: .25rem; align-items: center; padding: .1875rem .5rem; border-radius: .4375rem; background: color-mix(in srgb, currentColor 11%, transparent); font-size: var(--type-caption); font-weight: 560; }
+/* The answer about a product, as tall as the figure of Home. */
+.answer { display: flex; gap: .12em; align-items: center; }
+.answer .icon { width: .7em; height: .7em; stroke-width: 2.6; }
+.marksof { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.level > span { display: inline-flex; align-items: flex-end; gap: 2px; height: 1em; margin: .15em .125rem 0 0; }
+.level i { width: 4px; height: 40%; border-radius: 1px; background: var(--border); }
+.level i:nth-child(2) { height: 70%; }
+.level i:nth-child(3) { height: 100%; }
+.level .on { background: var(--text); }
 .chip .icon { width: .875rem; height: .875rem; stroke-width: 2.4; }
 .figure { font-size: min(var(--type-figure), 15cqw); }
 .figures { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
@@ -84,7 +94,9 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .steps { counter-reset: s; }
 .steps > li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border); }
 .steps > li:last-child { border: 0; }
-.steps > li > p { grid-column: 2; }
+.steps > li > * { grid-column: 2; min-width: 0; }
+.steps > li > h3 { align-self: center; }
+.steps > li > .actions, .steps > li > .form { margin-top: .5rem; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
 .steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
 
@@ -168,6 +180,27 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .row > :first-child { min-width: 0; }
 .row > a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 
+/* Each product of the radar: its score, as tall as a price tag, and beside it what is known. */
+.list > .product { grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0 .75rem; }
+.product .score { display: grid; gap: .25rem; align-content: start; }
+.product .said { gap: .625rem; }
+.product h3 { font-size: var(--type-lead); }
+.product dt { font-size: var(--type-caption); color: var(--textMuted); }
+.product .pair { row-gap: .625rem; }
+.product .row { align-items: center; }
+.now { background: var(--primary); color: var(--onPrimary); }
+
+/* A photo, what the camera sees, or the place to put one. */
+.shot { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--radius-control); background: var(--bg); }
+.drop { position: relative; display: grid; place-content: center; justify-items: center; gap: .5rem; padding: 1rem; border: 2px dashed var(--textMuted); text-align: center; cursor: pointer; }
+.drop:hover { border-color: var(--text); }
+/* The input itself is there, unseen: it is what takes the file that is dropped. */
+.drop input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.btn > input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+:is(.drop, .btn):has(> input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+.named { display: flex; gap: .75rem; align-items: center; min-width: 0; }
+.named img { width: 3.25rem; height: 3.25rem; flex: none; object-fit: cover; border-radius: var(--radius-control); }
+
 /* The whole row opens the entry, and the link inside it says which one. */
 .entry { position: relative; }
 .list > .entry { grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: start; }
@@ -189,7 +222,9 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1.25rem .75rem; align-items: start; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .375rem; }
 .field label { font-weight: 600; }
-.field :is(input, select) { width: 100%; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--textMuted); border-radius: var(--radius-control); background: var(--surface); }
+.field :is(input, select, textarea) { width: 100%; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--textMuted); border-radius: var(--radius-control); background: var(--surface); }
+.field textarea { resize: vertical; }
+.live { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .field.big input { font-size: var(--type-title); min-height: 3.75rem; }
 .field.bad input { border: 2px solid var(--danger); }
 .field.code input { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
@@ -220,7 +255,6 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 html:has(.sheet[open]) { overflow: hidden; }
 
 /* Before the menu exists: signing in and the first steps. */
-.door h1:focus { outline: none; }
 .door .aside, .door .fields { background: var(--surface); border: 1px solid var(--border); }
 .door .fields { padding: 1.125rem 1rem; border-radius: var(--radius-card); }
 .progress { display: grid; gap: .375rem; }
@@ -242,6 +276,8 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .field.big input { font-size: var(--type-lead); }
   .list > .entry { grid-template-columns: minmax(0, 1fr); }
   .entry > .icon { display: none; }
+  .list > .product { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .product > .score:empty { display: none; }
   .amounts { justify-items: start; }
   .parts :is(th, td), .parts td:last-child { display: block; padding: 0; border: 0; text-align: left; }
   .parts td:last-child { padding-bottom: .5rem; border-bottom: 1px solid var(--border); font-weight: 600; }

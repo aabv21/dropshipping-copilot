@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from 'react-router';
 
-import { testsAvailable } from '../../supabase/functions/_shared/budget.ts';
 import { type Kpis, kpis, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
+import { budgetLeft } from '../budget/left.ts';
 import { TestBoxes } from '../budget/TestBoxes.tsx';
 import { capital, dayOf, daysOf, monthSaid } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
@@ -33,38 +33,40 @@ function usePesos() {
 function BudgetCard({ profile, spent }: { profile: Profile; spent: number }) {
   const { t } = useI18n();
   const pesos = usePesos();
-  const { monthly_test_budget: monthly, max_loss_per_test: loss } = profile;
-  // NOTE: no test is running until tests exist; what they hold is subtracted here then.
-  const tests = monthly === null || loss === null ? 0 : testsAvailable({ monthly, spentThisMonth: spent, unspentRunning: 0, maxLossPerTest: loss });
-  const free = (monthly ?? 0) - spent;
-
+  const left = budgetLeft(profile, spent);
+  if (left === null) {
+    return (
+      <section className="card">
+        <h2>{t('budget.title')}</h2>
+        <p>{t('budget.missing')}</p>
+        <div className="actions"><Link className="btn" to="/more?open=budget">{t('budget.set')}</Link></div>
+      </section>
+    );
+  }
+  const { monthly, loss, free, tests } = left;
   return (
     <section className="card">
       <h2>{t('budget.title')}</h2>
-      {monthly === null || loss === null ? (
-        <p>{t('budget.missing')}</p>
-      ) : (
-        <div className="pairs">
-          <div className="said">
-            <p>
-              {tests === 0 ? t('budget.none') : <>{t('budget.fits')} <strong>{t(tests === 1 ? 'budget.test.one' : 'budget.test.other', { n: tests })}</strong>.</>}
-            </p>
-            <TestBoxes spent={spent} tests={tests} loss={loss} spare={free - tests * loss} />
-            <p className="muted small">{spent === 0 ? t('budget.detail', { monthly: pesos(monthly), loss: pesos(loss) }) : t('budget.each', { loss: pesos(loss) })}</p>
-          </div>
-          {spent > 0 && (
-            <table className="parts">
-              <tbody>
-                <tr><th scope="row">{t('budget.month')}</th><td className="num">{pesos(monthly)}</td></tr>
-                <tr><th scope="row">{t('budget.spent')}</th><td className="num">{pesos(-spent)}</td></tr>
-                <tr><th scope="row"><strong>{t(free < 0 ? 'budget.over' : 'budget.free')}</strong></th><td className="num"><strong className={free < 0 ? 'neg' : ''}>{pesos(Math.abs(free))}</strong></td></tr>
-              </tbody>
-            </table>
-          )}
+      <div className="pairs">
+        <div className="said">
+          <p>
+            {tests === 0 ? t('budget.none') : <>{t('budget.fits')} <strong>{t(tests === 1 ? 'budget.test.one' : 'budget.test.other', { n: tests })}</strong>.</>}
+          </p>
+          <TestBoxes spent={spent} tests={tests} loss={loss} spare={free - tests * loss} />
+          <p className="muted small">{spent === 0 ? t('budget.detail', { monthly: pesos(monthly), loss: pesos(loss) }) : t('budget.each', { loss: pesos(loss) })}</p>
         </div>
-      )}
+        {spent > 0 && (
+          <table className="parts">
+            <tbody>
+              <tr><th scope="row">{t('budget.month')}</th><td className="num">{pesos(monthly)}</td></tr>
+              <tr><th scope="row">{t('budget.spent')}</th><td className="num">{pesos(-spent)}</td></tr>
+              <tr><th scope="row"><strong>{t(free < 0 ? 'budget.over' : 'budget.free')}</strong></th><td className="num"><strong className={free < 0 ? 'neg' : ''}>{pesos(Math.abs(free))}</strong></td></tr>
+            </tbody>
+          </table>
+        )}
+      </div>
       <div className="actions">
-        <Link className="btn" to="/more?open=budget">{t(monthly === null ? 'budget.set' : 'budget.edit')}</Link>
+        <Link className="btn" to="/more?open=budget">{t('budget.edit')}</Link>
       </div>
     </section>
   );
@@ -82,7 +84,7 @@ function Start() {
         <li><strong>{t('empty.3')}</strong><p className="muted">{t('empty.3.text')}</p></li>
       </ol>
       <div className="actions">
-        <Link className="btn primary" to="/camera"><Icon name="camera" />{t('empty.check')}</Link>
+        <Link className="btn primary" to="/radar"><Icon name="radar" />{t('empty.check')}</Link>
         <Link className="btn" to="/ledger?open=new">{t('empty.log')}</Link>
       </div>
     </section>

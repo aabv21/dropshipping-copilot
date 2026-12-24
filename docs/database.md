@@ -14,6 +14,9 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `orders` | each sale, from the day it is placed until it arrives or comes back | read theirs; change them with the functions below |
 | `ledger_entries` | every amount in or out, written once | read theirs; add with the functions below |
 | `time_entries` | minutes worked | read, add and delete theirs |
+| `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
+| `observations` | what they saw on each public page, by day and country | read, add and change theirs |
+| `product_photos` | one small photo of each product | read, add, change and delete theirs |
 
 Rules that aren't obvious from the columns:
 
@@ -67,6 +70,14 @@ What the functions refuse, as the message of the error:
 | `no_rate` | an amount in dollars with no official rate for that day; send the person's own |
 | `day_out_of_range` | before 2000, or later than tomorrow |
 | `not_found` | it doesn't exist, or it isn't theirs |
+
+## Product checks
+
+- **The verdict isn't stored.** The app computes it from these two tables with [`decision/`](decision.md). A stored one would still say "test it" after the facts got old.
+- **One look per page, country and day.** Looking again the same day fixes it. Another day adds a row, so the history stays.
+- Each page answers one thing, and `observations_match_source` refuses anything else: Amazon gives a rank, Mercado Libre a number of offers and two prices.
+- A null cost is one nobody has typed yet. It isn't a zero.
+- A photo is the image itself, a JPEG of at most 120,000 characters as text, and never an address: opening one would tell its owner who is looking. It has its own table so that reading the products doesn't bring the photos along.
 
 ## The dollar rate
 

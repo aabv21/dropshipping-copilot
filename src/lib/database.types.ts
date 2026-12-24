@@ -103,6 +103,26 @@ isOneToOne: true
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"observations": {
+                  Row: {
+                    "ads": number | null,"country": string,"created_at": string,"day": string,"found": boolean | null,"high": number | null,"low": number | null,"offers": number | null,"product_id": string,"rank": string | null,"source": string,"trend": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ads"?: number | null,"country": string,"created_at"?: string,"day": string,"found"?: boolean | null,"high"?: number | null,"low"?: number | null,"offers"?: number | null,"product_id": string,"rank"?: string | null,"source": string,"trend"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "ads"?: number | null,"country"?: string,"created_at"?: string,"day"?: string,"found"?: boolean | null,"high"?: number | null,"low"?: number | null,"offers"?: number | null,"product_id"?: string,"rank"?: string | null,"source"?: string,"trend"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "observations_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"orders": {
                   Row: {
                     "amount_minor": number,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"state": string,"units": number,"updated_at": string,"user_id": string
@@ -119,6 +139,46 @@ isOneToOne: true
       foreignKeyName: "orders_user_id_product_id_fkey"
       columns: ["user_id","product_id"]
 isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"product_checks": {
+                  Row: {
+                    "arrives": number | null,"back": number | null,"cost": number | null,"created_at": string,"dismissed_on": string | null,"dismissed_why": string | null,"fees": number | null,"name_there": string | null,"niche": string,"origin": string,"permit": string | null,"price": number | null,"product_id": string,"q_big": string | null,"q_brand": string | null,"q_home": string | null,"q_parts": string | null,"q_permit": string | null,"q_price": string | null,"q_video": string | null,"resells": boolean,"shipping": number | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrives"?: number | null,"back"?: number | null,"cost"?: number | null,"created_at"?: string,"dismissed_on"?: string | null,"dismissed_why"?: string | null,"fees"?: number | null,"name_there"?: string | null,"niche": string,"origin"?: string,"permit"?: string | null,"price"?: number | null,"product_id": string,"q_big"?: string | null,"q_brand"?: string | null,"q_home"?: string | null,"q_parts"?: string | null,"q_permit"?: string | null,"q_price"?: string | null,"q_video"?: string | null,"resells"?: boolean,"shipping"?: number | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "arrives"?: number | null,"back"?: number | null,"cost"?: number | null,"created_at"?: string,"dismissed_on"?: string | null,"dismissed_why"?: string | null,"fees"?: number | null,"name_there"?: string | null,"niche"?: string,"origin"?: string,"permit"?: string | null,"price"?: number | null,"product_id"?: string,"q_big"?: string | null,"q_brand"?: string | null,"q_home"?: string | null,"q_parts"?: string | null,"q_permit"?: string | null,"q_price"?: string | null,"q_video"?: string | null,"resells"?: boolean,"shipping"?: number | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_checks_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: true
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"product_photos": {
+                  Row: {
+                    "created_at": string,"image": string,"product_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"image": string,"product_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"image"?: string,"product_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_photos_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: true
       referencedRelation: "products"
       referencedColumns: ["user_id","id"]
     }

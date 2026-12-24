@@ -3,6 +3,8 @@ import { vi } from 'vitest';
 import { toMain } from '../../supabase/functions/_shared/ledger.ts';
 import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
+import type { CheckRow, SeenRow } from '../market/useChecks.ts';
+import type { PhotoRow } from '../market/usePhoto.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
@@ -32,6 +34,17 @@ export const orderRow = (row: Partial<OrderRow> = {}): OrderRow => ({
   shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, ...row,
 });
 
+/** A product being checked, with nothing found out yet. Its name comes from the product. */
+export const checkRow = (row: Partial<Omit<CheckRow, 'products'>> = {}): Omit<CheckRow, 'products'> => ({
+  product_id: 'p-brush', name_there: null, niche: 'pets', origin: 'US', q_video: null, q_home: null, q_price: null, q_big: null, q_parts: null, q_permit: null, q_brand: null,
+  permit: null, price: null, cost: null, fees: null, shipping: null, back: null, arrives: null, resells: true, dismissed_on: null, dismissed_why: null, ...row,
+});
+
+/** Something seen on a page. */
+export const seenRow = (row: Partial<SeenRow> = {}): SeenRow => ({
+  product_id: 'p-brush', source: 'ads_here', country: 'CO', day: '2026-12-23', trend: null, rank: null, found: null, offers: null, low: null, high: null, ads: null, ...row,
+});
+
 /** What cancelling an entry adds. */
 export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow =>
   ({ ...entry, id: crypto.randomUUID(), amount_minor: -entry.amount_minor, main_minor: -entry.main_minor, reverses: entry.id, replaces: null, created_at: new Date().toISOString(), ...row });
@@ -43,7 +56,8 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
  */
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
-    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[], premium: false, loseAnswer: false, readsHang: false };
+    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
     if (args.p_type === 'sale' || (args.p_type === 'refund' && args.p_order !== undefined)) return refused('belongs_to_order');
@@ -145,8 +159,39 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/add_entry') return Promise.resolve(record(body as EntryArgs));
     if (path === '/rest/v1/rpc/correct_entry') return Promise.resolve(correct(body as { p_entry_id: string }));
+    if (path === '/rest/v1/product_checks') {
+      const named = (row: Omit<CheckRow, 'products'>) => ({ ...row, products: { name: server.products.find(({ id }) => id === row.product_id)?.name ?? '' } });
+      if (method === 'GET') return Promise.resolve(page(server.checks.map(named), searchParams));
+      const change = body as Partial<CheckRow>;
+      const id = method === 'POST' ? change.product_id : searchParams.get('product_id')?.slice(3);
+      let row = server.checks.find(({ product_id }) => product_id === id);
+      if (row === undefined && method === 'POST') server.checks.unshift(row = checkRow());
+      return Promise.resolve(row === undefined ? json({ code: 'PGRST116', message: 'no rows' }, 406) : json(named(Object.assign(row, change))));
+    }
+    if (path === '/rest/v1/observations') {
+      if (method === 'GET') return Promise.resolve(page(server.seen.filter(({ day }) => day >= from), searchParams));
+      const rows = body as SeenRow[];
+      const key = ({ product_id, source, country, day }: SeenRow) => [product_id, source, country, day].join();
+      server.seen = [...server.seen.filter((old) => !rows.some((row) => key(row) === key(old))), ...rows];
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/product_photos') {
+      if (server.photosFail) return Promise.resolve(json({ message: 'broken' }, 500));
+      const id = method === 'POST' ? (body as PhotoRow).product_id : searchParams.get('product_id')?.slice(3);
+      if (method === 'GET') return Promise.resolve(json(server.photos.filter(({ product_id }) => product_id === id)));
+      server.photos = server.photos.filter(({ product_id }) => product_id !== id);
+      if (method === 'POST') server.photos.push(body as PhotoRow);
+      return Promise.resolve(done());
+    }
     if (path === '/rest/v1/products') {
       if (method === 'GET') return Promise.resolve(json(server.products));
+      if (method === 'PATCH') {
+        const id = searchParams.get('id')?.slice(3);
+        const { name } = body as Product;
+        if (server.products.some((other) => other.id !== id && other.name.toLowerCase() === name.toLowerCase())) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
+        server.products = server.products.map((product) => (product.id === id ? { ...product, name } : product));
+        return Promise.resolve(done());
+      }
       const product = body as Product;
       if (server.products.some(({ name }) => name.toLowerCase() === product.name.toLowerCase())) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
       server.products.push(product);

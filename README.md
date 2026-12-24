@@ -17,11 +17,15 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - see the business in figures, by period and by product: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
 - take their entries to a spreadsheet as `.csv`, or with Premium the full report as `.xlsx`: summary, entries, orders, products, and what each figure means;
+- write the name of a product and find out in about ten minutes, for free, whether it is worth testing: the app opens the right search in Google Trends, Amazon, TikTok, Mercado Libre and Meta's ad library, remembers what the person saw and when, and answers with its reasons;
+- start from a photo, taken with the phone or the computer, or from a screenshot of an ad;
+- see all their products by score, with the next step of each one and which to go for with this month's budget, and put aside those they don't want, saying why;
+- work out what a product would leave, the most to pay for it and to spend on ads per order, and send the supplier a message that is already written;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;
 - download everything they have saved, or delete their account.
 
-Next are products and tests.
+Next are tests with a loss limit.
 
 ## Quick start
 
@@ -41,6 +45,7 @@ Sign in with `invited@example.com`, and read the code at `http://127.0.0.1:54624
 - [`AGENTS.md`](AGENTS.md): how to work in this repository, for people and AI agents.
 - [`docs/architecture.md`](docs/architecture.md): the parts and how they fit.
 - [`docs/app.md`](docs/app.md): languages, themes, offline use and updates.
+- [`docs/decision.md`](docs/decision.md): when a product is worth testing, and why.
 - [`docs/database.md`](docs/database.md): tables, rules and who can do what.
 - [`docs/owner-runbook.md`](docs/owner-runbook.md): inviting people, giving premium, turning off a source.
 - [`docs/local-stack.md`](docs/local-stack.md): the local database, its ports and its emails.

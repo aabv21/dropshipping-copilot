@@ -94,6 +94,40 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - The `.xlsx` is for Premium, and the app is what decides it: the file only has the person's own data, which they can always take for free.
 - The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas, charts or reading files.
 
+## Checking a product
+
+`/radar/:id` is one product, from its name to the answer. No page is read by the app: the person looks, and says what they saw.
+
+- `links.ts` builds each search, with the name of the product in the language of that country. No link tells the other page where the person came from.
+- `steps.ts` says which of the five steps are done. A step whose pages were seen too long ago counts as undone, and says so.
+- One step is open at a time: the one asked for, or the first undone that wasn't skipped. When it is saved, the focus goes to the next one, or to the answer.
+- Each step can be saved alone, and all of them can be repeated without leaving a second row.
+- `useJudge()` gives the verdict with today's date. The rules are in [`decision.md`](decision.md).
+- **The numbers** are the panel `open=numbers`. Its answer changes while the person types, with the same rules. What the last product cost to send comes already filled in, and says so; the fee follows the price.
+- Two amounts of money are said for ads: per delivered sale, and per order placed. The second is lower, and it is the one an ads page calls cost per purchase.
+- From 20 finished orders in this month and the two before, `useOwnFigures()` replaces what was supposed: how many arrive, and what ads cost per order.
+- **The message** for a supplier is copied, or opened in WhatsApp, by the person. The app sends nothing.
+- A doubt about a permit stops the answer until the person settles it, and they can take that back.
+- The score is hidden while data is missing: a low number would be taken for a bad product.
+
+## The radar
+
+`/radar` is the list of those products. `?list=dismissed` shows the ones put aside, and `?open=new` adds one.
+
+- The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
+- **For you now** marks as many products as tests fit in this month's budget. `budgetLeft()` does that sum for Home too. While what was spent isn't known, nothing is said about it.
+- Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
+- With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
+
+## The camera
+
+`/camera` starts a check from a photo. The person says what the product is: nothing recognizes it, and nothing leaves the device until the product is saved.
+
+- A phone (`pointer: coarse`) opens its own camera app, through a file input with `capture`. A computer uses `getUserMedia`, asked for only when the button is pressed, and `Live` turns the camera off as soon as it isn't on the page.
+- Both can choose an image instead. On a computer it can be dropped: the file input covers the whole area.
+- `shrink()` draws the photo again at 480 pixels at most. That makes it small, and leaves behind what the camera wrote inside the file, like the place.
+- The photo of a product is read only on its page, and stays 5 minutes in memory: everything in memory is written to the device each time something changes.
+
 ## With no connection
 
 Two separate copies live on the device:
