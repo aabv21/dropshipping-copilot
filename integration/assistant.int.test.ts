@@ -13,9 +13,11 @@ afterAll(async () => {
 
 const count = (answers: { data: string | null }[]) => Object.fromEntries([...new Set(answers.map(({ data }) => String(data)))].map((answer) => [answer, answers.filter(({ data }) => data === answer).length]));
 
-test('a hundred messages at once: the day lets sixty through, and counts them', async () => {
+test('a hundred messages, many at once: the day lets sixty through, and counts them', async () => {
   const { id, person } = await signedIn();
-  const answers = await Promise.all(Array.from({ length: 100 }, () => admin.rpc('take_message', { p_user: id })));
+  // In four waves, and the limit falls inside the third: a small computer refuses a hundred connections at once, which says nothing of the limit.
+  const answers: { data: string | null }[] = [];
+  for (let wave = 0; wave < 4; wave += 1) answers.push(...await Promise.all(Array.from({ length: 25 }, () => admin.rpc('take_message', { p_user: id }).throwOnError())));
   expect(count(answers)).toEqual({ ok: 60, today: 40 });
   expect((await person.rpc('assistant_status').single().throwOnError()).data).toMatchObject({ is_on: true, used: 60, most: 100 });
 });
@@ -25,7 +27,7 @@ test('two at once with money for one: one goes', async () => {
   const { data } = await admin.rpc('manage_assistant').single().throwOnError();
   await admin.rpc('manage_assistant', { p_cap_micros: data.spent_micros + 10_000 }).throwOnError();
   try {
-    expect(count(await Promise.all([ana, leo].map(({ id }) => admin.rpc('take_message', { p_user: id }))))).toEqual({ ok: 1, cap: 1 });
+    expect(count(await Promise.all([ana, leo].map(({ id }) => admin.rpc('take_message', { p_user: id }).throwOnError())))).toEqual({ ok: 1, cap: 1 });
   } finally {
     await admin.rpc('manage_assistant', { p_cap_micros: 1_000_000_000 }).throwOnError();
   }
