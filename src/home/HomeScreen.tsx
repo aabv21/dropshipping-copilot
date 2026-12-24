@@ -95,13 +95,13 @@ const PARTS = ['product', 'shipping', 'fees', 'ads', 'other'] as const;
 function Kept({ month, figures, entries, waiting }: { month: string; figures: Kpis; entries: readonly EntryRow[]; waiting: readonly OrderRow[] }) {
   const { locale, t } = useI18n();
   const pesos = usePesos();
-  const { cameIn, wentOut, kept, delivered, margin } = figures;
+  const { cameIn, wentOut, kept, placed, delivered, margin } = figures;
   const when = t('when.month', { month: monthSaid(month, locale) });
   const pending = pendingMoney(waiting);
   const hero = (amount: number, bad = false) => <p className={`hero num ${bad ? 'neg' : ''}`}>{pesos(amount)}</p>;
 
   if (isTooSoon(figures)) {
-    if (wentOut === 0) return <section className="card bleed"><p>{pending.orders === 0 ? t('home.quiet', { when }) : <TooSoon pending={pending.orders} />}</p></section>;
+    if (wentOut === 0) return <section className="card bleed"><p>{pending.orders === 0 && placed === 0 ? t('home.quiet', { when }) : <TooSoon pending={pending.orders} />}</p></section>;
     return <section className="card bleed"><h2>{t('early.lead')}</h2>{hero(wentOut)}<p>{when}. <TooSoon pending={pending.orders} /></p></section>;
   }
   const isLoss = kept < 0;
@@ -165,7 +165,7 @@ export function HomeScreen() {
   const open = isNow ? waiting.data ?? [] : [];
   const figures = kpis({ entries: entries.data ?? [], orders: orders.data ?? [], time: time.data ?? [], period });
   const isNew = isNow && entries.data?.length === 0 && orders.data?.length === 0 && open.length === 0;
-  const isQuiet = figures.cameIn === 0 && figures.wentOut === 0 && figures.finished === 0 && figures.minutes === 0;
+  const isQuiet = figures.cameIn === 0 && figures.wentOut === 0 && figures.placed === 0 && figures.finished === 0 && figures.minutes === 0;
   const budget = isNow && profile.data !== undefined && <BudgetCard profile={profile.data} spent={figures.parts.ads} />;
 
   return (

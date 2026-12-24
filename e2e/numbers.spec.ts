@@ -108,3 +108,19 @@ test('the menu stays over whatever scrolls behind it', async ({ page }) => {
     expect(covered, path).toEqual([]);
   }
 });
+
+test('the orders of a day can be counted, even with the text doubled', async ({ page }) => {
+  const { id: user_id } = await arriveSignedIn(page, 'Ana');
+  const brush = crypto.randomUUID();
+  await admin.from('products').insert({ id: brush, user_id, name: 'Cepillo de vapor para ropa' }).throwOnError();
+  await admin.from('orders').insert(Array.from({ length: 4 }, () => ({ id: crypto.randomUUID(), user_id, product_id: brush, units: 1, amount_minor: 89_900, state: 'placed', placed_on: daysAgo(0) }))).throwOnError();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.reload();
+  await page.locator('.month .dots i').last().waitFor();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const inside = await page.evaluate(() => [...document.querySelectorAll('.month .dots i')].map((dot) => {
+    const [one, day] = [dot.getBoundingClientRect(), (dot.closest('li') as HTMLElement).getBoundingClientRect()];
+    return one.left >= day.left && one.right <= day.right && one.bottom <= day.bottom;
+  }));
+  expect(inside).toEqual([true, true, true, true]);
+});

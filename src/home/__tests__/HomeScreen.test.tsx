@@ -189,6 +189,18 @@ test('with orders and no money yet, it shows the days and makes up no figure', a
   expect(plain(screen.getByRole('main').textContent)).not.toMatch(/\$ 0(?!\d)/);
 });
 
+test('a month that is over, with orders and no money, does not say that it is empty', async () => {
+  home().orders = [
+    orderRow({ state: 'delivered', placed_on: '2026-11-28', shipped_on: '2026-11-29', delivered_on: '2026-12-03' }),
+    orderRow({ state: 'shipped', placed_on: '2026-11-28', shipped_on: '2026-11-29' }),
+  ];
+  open('/?month=2026-11');
+  expect((await card('¿Qué días te piden?')).text()).toContain('2 pedidos en noviembre.');
+  expect(screen.queryByText('No hay nada registrado en noviembre.')).not.toBeInTheDocument();
+  expect(screen.getByText(/^No terminó ningún pedido/)).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Qué falta para medir' })).toBeVisible();
+});
+
 test('with money and no orders, each question says what is missing to answer it', async () => {
   home().entries = [entryRow({ type: 'other_income', amount_minor: 50_000 })];
   open('/');
