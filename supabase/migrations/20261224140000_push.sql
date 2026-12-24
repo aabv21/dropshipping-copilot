@@ -57,7 +57,9 @@ end;
 $$;
 
 -- What has to be sent now, already marked as sent: two calls never send the same. Only the server that sends may call it.
--- NOTE: it goes through everyone with a device, one by one. With tens of thousands of them it would need turns.
+-- The answer never has more than the 1,000 rows of `max_rows` in config.toml: what doesn't fit isn't marked, and goes the next time.
+-- NOTE: it goes through everyone with a device in one call, which has 8 seconds. A person with 30,000 orders takes 0.01. With tens of thousands of
+-- people, or if one ever takes too long, the way out is one call per person.
 create function public.take_pushes(p_now timestamptz default now())
 returns table (
   endpoint text, p256dh text, auth text, language text, details boolean, kind text, product_id uuid, test_id uuid,
@@ -72,6 +74,8 @@ declare
   v_profile public.profiles;
   v_time timestamp;
   v_left integer;
+  v_rows integer := 0;
+  v_many integer;
   v_keys text[];
 begin
   -- Two at the same time could each send the two of the day.
@@ -80,6 +84,8 @@ begin
   end if;
 
   for v_profile in select p.* from public.profiles p where exists (select 1 from public.push_devices d where d.user_id = p.user_id) loop
+    -- One person takes 70 at most: five limits and two more, in ten devices.
+    exit when v_rows > 1000 - 70;
     v_time := private.local_time(v_profile.timezone, p_now);
     -- Quiet from 21:00 to 07:00 goes through midnight; from 13:00 to 15:00 doesn't.
     continue when case when v_profile.quiet_from <= v_profile.quiet_to
@@ -98,9 +104,11 @@ begin
         where w.user_id = v_profile.user_id and w.pushed_at is null and w.seen_at is null and w.created_at > p_now - interval '1 day' and w.created_at <= p_now
       ), chosen as (
         -- Of each test, only the most serious, and only while its ads are on. These don't count for the two of the day.
-        (select distinct on (w.test_id) w.key
+        (select l.key from (
+         select distinct on (w.test_id) w.key, w.n, w.created_at
          from waiting w join public.product_tests t on t.user_id = w.user_id and t.id = w.test_id and t.stopped_on is null
-         where w.kind = 'limit' order by w.test_id, w.n desc, w.guessed)
+         where w.kind = 'limit' order by w.test_id, w.n desc, w.guessed
+        ) l order by l.n desc, l.created_at limit 5)
         union all
         (select w.key from waiting w
          where w.kind in ('done', 'week')
@@ -112,7 +120,8 @@ begin
       -- The other limits of the same tests are said by the one that goes.
       update public.notices s set pushed_at = p_now
       where s.user_id = v_profile.user_id and s.pushed_at is null
-        and (s.key = any (v_keys) or (s.kind = 'limit' and s.seen_at is null and s.created_at <= p_now));
+        and (s.key = any (v_keys) or (s.kind = 'limit' and s.seen_at is null and s.created_at <= p_now
+          and s.test_id in (select o.test_id from public.notices o where o.user_id = s.user_id and o.key = any (v_keys))));
 
       return query
         select d.endpoint, d.p256dh, d.auth, v_profile.language, v_profile.notify_details, s.kind, t.product_id, s.test_id, s.day, s.n, s.guessed,
@@ -127,6 +136,8 @@ begin
         left join public.product_tests t on t.user_id = s.user_id and t.id = s.test_id
         left join public.products p on p.user_id = t.user_id and p.id = t.product_id
         where s.user_id = v_profile.user_id and s.key = any (v_keys) and d.user_id = v_profile.user_id;
+      get diagnostics v_many = row_count;
+      v_rows := v_rows + v_many;
     exception when others then
       raise warning 'take_pushes: % for %', sqlstate, v_profile.user_id;
     end;

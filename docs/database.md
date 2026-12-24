@@ -108,7 +108,8 @@ What the functions refuse, as the message of the error:
 
 Every fifteen minutes `private.send_pushes()` calls the `send-push` function, which asks `take_pushes()` for what to send. It does nothing without `push_url` and `push_secret` in the vault.
 
-- Two a day at most for each person, in their own time zone, and none in the hours they chose. The limit of a test doesn't count for the two, but it does wait for the morning.
+- Two a day at most for each person, in their own time zone, and none in the hours they chose. The limit of a test doesn't count for the two, but it does wait for the morning, and at most five go at a time.
+- An answer has room for 1,000. What doesn't fit goes fifteen minutes later.
 - What was already seen in the app, what is more than a day old, and what was already solved are not sent.
 - What fails for one person is skipped with a warning in the log, and the rest get theirs.
 - They are marked before they are sent, so one is never sent twice. One that gets lost stays in the list of the app.
