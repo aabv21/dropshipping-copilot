@@ -19,6 +19,8 @@ What a color means doesn't change with the palette:
 
 Titles are wide and figures narrow and tall. Both are the same font, Archivo, which has a width axis. The ruler (`src/ui/Ruler.tsx`) shows where the money went, with marks of a round amount below it (`stepOf`).
 
+Home asks one question in each card and answers it in a sentence, with the same components as Numbers. A card with nothing to say isn't there, and the ones beside it take its place (`.pairs`).
+
 There is one menu, below on a phone and on top on a computer. It says how many orders wait for an answer.
 
 Styles are plain CSS, in `src/theme/app.css`. The layout depends on the width of the app in `rem`, not on the screen: someone who doubles the text size on a computer gets the phone layout instead of a broken one.

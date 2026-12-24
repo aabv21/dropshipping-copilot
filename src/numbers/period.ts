@@ -1,11 +1,11 @@
 import type { Period } from '../../supabase/functions/_shared/kpis.ts';
-import { daysOf, moveDay, moveMonth } from '../i18n/dates.ts';
+import { daysOf, moveDay, moveMonth, weekdayOf } from '../i18n/dates.ts';
 
 const WEEKS = 8;
 
 /** The last eight weeks, from Monday to Sunday, up to the one with this day. */
 export function weeksUpTo(day: string): Period[] {
-  const monday = moveDay(day, -((new Date(day).getUTCDay() + 6) % 7));
+  const monday = moveDay(day, -weekdayOf(day));
   return Array.from({ length: WEEKS }, (_, index) => moveDay(monday, (index + 1 - WEEKS) * 7)).map((from) => ({ from, to: moveDay(from, 6) }));
 }
 

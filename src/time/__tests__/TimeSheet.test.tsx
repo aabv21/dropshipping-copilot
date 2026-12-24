@@ -42,7 +42,7 @@ test('time typed by hand says what each hour leaves', async () => {
 test('Home has the same figure, and leads to the same panel', async () => {
   numbers().time.push({ id: 't-1', product_id: null, day: '2026-12-10', minutes: 840 });
   open('/');
-  expect((await card('En pocas palabras')).text()).toContain('Ganancia por hora$ 22.357Registraste 14 h.');
+  expect((await card('¿Vale la pena tu tiempo?')).text()).toContain('Ganancia por hora$ 22.357Registraste 14 h.');
   await userEvent.click(screen.getByRole('link', { name: 'Registrar tiempo' }));
   expect(await screen.findByRole('dialog', { name: 'Registrar tiempo' })).toBeVisible();
 });

@@ -18,6 +18,7 @@ export function productsOf(period: Period, entries: readonly EntryRow[], orders:
 export function ByProduct({ period, entries, orders, names }: { period: Period; entries: readonly EntryRow[]; orders: readonly OrderRow[]; names: ReadonlyMap<string, string> }) {
   const { locale, t } = useI18n();
   const products = productsOf(period, entries, orders);
+  if (products.length === 0) return null;
   const largest = Math.max(1, ...products.map(({ kept }) => Math.abs(kept)));
   return (
     <section className="card">
