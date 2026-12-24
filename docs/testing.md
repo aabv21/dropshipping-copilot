@@ -19,4 +19,5 @@
 - Write the test first and watch it fail for the right reason.
 - Tests run with every optional key missing, because that is how the app works by default.
 - The browser of the tests never lets a page show notices, so `e2e/push.spec.ts` checks what the service worker asks to show. `src/test/device.ts` is a browser that can get them.
+- `pnpm preview` sends the security headers that the real host has to send, so a file from a new address fails a test in `e2e/` until `hostHeaders`, in `vite.config.ts`, allows it.
 - Test data is fictional: `example.com` emails, invented products and amounts.

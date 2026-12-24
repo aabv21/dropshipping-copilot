@@ -15,6 +15,8 @@ export async function signIn(page: Page, email: string) {
 /** Someone who already finished the first steps, signed in on this browser without going through the screens. */
 export async function arriveSignedIn(page: Page, name: string) {
   const { person, email, id } = await signedIn();
+  // What the headers of the host block may not show on the screen, only here.
+  page.on('console', (message) => { expect.soft(message.text()).not.toContain('Content Security Policy'); });
   const { error } = await admin.from('profiles')
     .update({ display_name: name, monthly_test_budget: 690_000, max_loss_per_test: 210_000, experience: 'starting', onboarding_completed_at: new Date().toISOString() })
     .eq('user_id', id);

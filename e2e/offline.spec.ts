@@ -10,7 +10,10 @@ test('with no connection it opens on the last data, says so, and refuses to pret
   await arriveSignedIn(page, 'Ana');
   await expect(page.getByText('3 pruebas')).toBeVisible();
   // Most hosts answer with this header, and it once left the app blank: the copy only matched its first request.
-  expect((await page.request.get('/')).headers()['vary']).toContain('Origin');
+  const headers = (await page.request.get('/')).headers();
+  expect(headers['vary']).toContain('Origin');
+  // Every test runs with the headers that the real host has to send: whatever they forbid by mistake breaks here.
+  expect(headers['content-security-policy']).toContain("default-src 'self'");
   await goOffline(page);
   await page.goto('/');
   await expect(page.getByText('3 pruebas')).toBeVisible();
