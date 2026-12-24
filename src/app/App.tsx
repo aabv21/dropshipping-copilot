@@ -8,7 +8,9 @@ import { SignInScreen } from '../auth/SignInScreen.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { I18nProvider } from '../i18n/I18nProvider.tsx';
 import { createUserCache } from '../lib/offlineCache.ts';
+import { usePush } from '../notices/push.ts';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen.tsx';
+import { PrivacyDoor } from '../privacy/PrivacyScreen.tsx';
 import { useProfile } from '../profile/useProfile.ts';
 import { useSettingsSync } from '../profile/useSettingsSync.ts';
 
@@ -34,6 +36,8 @@ function Inside({ router }: { router: DataRouter }) {
   const [started, setStarted] = useState(false);
   const { data, isError, fetchStatus, isFetchedAfterMount } = useProfile();
   useSettingsSync(data);
+  // On opening the app and not only on its own screen: it takes away the notices of whoever used this device before.
+  usePush();
   const canStillAnswer = !isError && fetchStatus !== 'paused' && !isFetchedAfterMount;
   // The first steps write over what they start from, so they wait for the latest. The app opens on the last data read.
   // Once they are on screen they stay: a connection that comes back must not take away what was chosen.
@@ -49,6 +53,7 @@ function Door({ router }: { router: DataRouter }) {
   const { t } = useI18n();
   const { status, userId, returnError, deleted } = useSession();
   if (status === 'loading') return <Entering />;
+  if (userId === null && router.state.location.pathname === '/privacy') return <PrivacyDoor />;
   if (userId === null) return <SignInScreen returnError={returnError} notice={deleted ? t('delete.done') : null} />;
   return <UserData key={userId} userId={userId}><OnceRestored><Inside router={router} /></OnceRestored></UserData>;
 }

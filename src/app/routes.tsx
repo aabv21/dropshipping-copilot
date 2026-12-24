@@ -7,8 +7,11 @@ import { CameraScreen } from '../market/CameraScreen.tsx';
 import { ProductScreen } from '../market/ProductScreen.tsx';
 import { RadarScreen } from '../market/RadarScreen.tsx';
 import { MoreScreen } from '../more/MoreScreen.tsx';
+import { NoticesScreen } from '../notices/NoticesScreen.tsx';
 import { NumbersScreen } from '../numbers/NumbersScreen.tsx';
 import { OrdersScreen } from '../orders/OrdersScreen.tsx';
+import { PlanScreen } from '../plan/PlanScreen.tsx';
+import { PrivacyScreen } from '../privacy/PrivacyScreen.tsx';
 import { AppLayout } from './AppLayout.tsx';
 
 function LostScreen() {
@@ -28,11 +31,15 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomeScreen /> },
       { path: 'radar', element: <RadarScreen /> },
       { path: 'radar/:id', element: <ProductScreen /> },
+      { path: 'radar/:id/check', element: <ProductScreen part="check" /> },
       { path: 'camera', element: <CameraScreen /> },
       { path: 'ledger', element: <LedgerScreen /> },
       { path: 'ledger/orders', element: <OrdersScreen /> },
       { path: 'ledger/numbers', element: <NumbersScreen /> },
+      { path: 'notices', element: <NoticesScreen /> },
       { path: 'more', element: <MoreScreen /> },
+      { path: 'more/plan', element: <PlanScreen /> },
+      { path: 'privacy', element: <PrivacyScreen /> },
       { path: '*', element: <LostScreen /> },
     ],
   },

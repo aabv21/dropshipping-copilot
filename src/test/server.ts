@@ -5,10 +5,12 @@ import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
 import type { PhotoRow } from '../market/usePhoto.ts';
+import type { NoticeRow } from '../notices/useNotices.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
 import type { TimeRow } from '../time/useTime.ts';
+import type { CorrectionRow, TestRow } from '../trials/useTests.ts';
 
 interface Call { method: string; path: string; body: unknown }
 
@@ -45,6 +47,17 @@ export const seenRow = (row: Partial<SeenRow> = {}): SeenRow => ({
   product_id: 'p-brush', source: 'ads_here', country: 'CO', day: '2026-12-23', trend: null, rank: null, found: null, offers: null, low: null, high: null, ads: null, ...row,
 });
 
+/** A product being tested since Sunday, unless it says otherwise. */
+export const testRow = (row: Partial<TestRow> = {}): TestRow => ({
+  id: crypto.randomUUID(), product_id: 'p-vacuum', loss_limit: 210_000, daily: 35_000, started_on: '2026-12-20', stopped_on: null, verdict: 'test',
+  reason: null, reason_note: null, own_budget: null, ads_complete_to: null, ...row,
+});
+
+/** A notice of today that nobody has seen. */
+export const noticeRow = (row: Partial<NoticeRow> = {}): NoticeRow => ({
+  key: crypto.randomUUID(), kind: 'late', test_id: null, day: '2026-12-23', n: null, guessed: false, created_at: '2026-12-23T08:00:00', seen_at: null, ...row,
+});
+
 /** What cancelling an entry adds. */
 export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow =>
   ({ ...entry, id: crypto.randomUUID(), amount_minor: -entry.amount_minor, main_minor: -entry.main_minor, reverses: entry.id, replaces: null, created_at: new Date().toISOString(), ...row });
@@ -57,7 +70,7 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], notices: [] as NoticeRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
     if (args.p_type === 'sale' || (args.p_type === 'refund' && args.p_order !== undefined)) return refused('belongs_to_order');
@@ -116,6 +129,8 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
   };
   const findOrders = (search: URLSearchParams) => {
     const [from = '', to = ''] = search.get('or')?.match(/\d{4}-\d\d-\d\d/g) ?? [];
+    const products = search.get('product_id');
+    if (products !== null) return server.orders.filter((order) => products.includes(order.product_id) && order.placed_on >= (search.get('placed_on')?.slice(4) ?? ''));
     return server.orders.filter((order) => (search.has('id') ? search.get('id') === `eq.${order.id}`
       : search.has('state') ? search.get('state')?.includes(order.state)
         : [order.placed_on, order.delivered_on, order.returned_on, order.cancelled_on].some((day) => day !== null && day >= from && day <= to)));
@@ -148,6 +163,8 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     }
     if (path === '/rest/v1/ledger_entries') {
       const order = searchParams.get('order_id');
+      const products = searchParams.get('product_id');
+      if (products !== null) return Promise.resolve(page(server.entries.filter((row) => row.product_id !== null && products.includes(row.product_id) && row.day >= from), searchParams));
       return Promise.resolve(page(server.entries.filter((row) => (order === null ? row.day >= from && row.day <= to : order === `eq.${row.order_id ?? ''}`)), searchParams));
     }
     if (path === '/rest/v1/orders') return Promise.resolve(page(findOrders(searchParams), searchParams));
@@ -173,6 +190,44 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const rows = body as SeenRow[];
       const key = ({ product_id, source, country, day }: SeenRow) => [product_id, source, country, day].join();
       server.seen = [...server.seen.filter((old) => !rows.some((row) => key(row) === key(old))), ...rows];
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/product_tests') {
+      if (method === 'GET') return Promise.resolve(page(server.tests, searchParams));
+      if (method === 'PATCH') {
+        const row = server.tests.find(({ id }) => id === searchParams.get('id')?.slice(3));
+        if (row === undefined) return Promise.resolve(json({ code: 'PGRST116', message: 'no rows' }, 406));
+        const changed = { ...row, ...(body as Partial<TestRow>) };
+        if (changed.stopped_on === null && (changed.reason !== null || changed.reason_note !== null || changed.own_budget !== null)) return Promise.resolve(json({ code: '23514', message: 'check' }, 400));
+        return Promise.resolve(json(Object.assign(row, changed)));
+      }
+      const { snapshot, ...started } = body as TestRow & { snapshot: unknown };
+      if (typeof snapshot !== 'object') return Promise.resolve(json({ code: '23514', message: 'check' }, 400));
+      if (server.tests.some(({ id }) => id === started.id)) return Promise.resolve(new Response(null, { status: 201 }));
+      if (server.tests.some((other) => other.product_id === started.product_id && (other.stopped_on === null || other.started_on === started.started_on))) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
+      server.tests.unshift(testRow(started));
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/rpc/save_push') {
+      server.devices.push((body as { p_endpoint: string }).p_endpoint);
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/push_devices') {
+      const one = searchParams.get('endpoint')?.slice(3);
+      const isMeant = (endpoint: string) => searchParams.get('endpoint') === 'neq.' || endpoint === one;
+      if (method === 'GET') return Promise.resolve(json(server.devices.filter(isMeant).map((endpoint) => ({ endpoint }))));
+      server.devices = server.devices.filter((endpoint) => !isMeant(endpoint));
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/rpc/read_notices') return Promise.resolve(json(server.notices));
+    if (path === '/rest/v1/notices') {
+      const last = searchParams.get('created_at')?.slice(4) ?? '';
+      server.notices = server.notices.map((row) => (row.seen_at === null && row.created_at <= last ? { ...row, ...(body as Partial<NoticeRow>) } : row));
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/corrections') {
+      const row = body as CorrectionRow;
+      if (!server.corrections.some(({ id }) => id === row.id)) server.corrections.push(row);
       return Promise.resolve(new Response(null, { status: 201 }));
     }
     if (path === '/rest/v1/product_photos') {

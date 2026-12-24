@@ -19,5 +19,6 @@ export default defineConfig({
     { name: 'phone', use: { ...CHROME, viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: 'desktop', use: { ...CHROME, viewport: { width: 1280, height: 800 } } },
   ],
-  webServer: { command: 'pnpm build && pnpm preview', url: URL },
+  // The key of the example in RFC 8291: enough for the app to offer the notices of the phone.
+  webServer: { command: 'pnpm build && pnpm preview', url: URL, env: { VITE_PUSH_PUBLIC_KEY: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' } },
 });

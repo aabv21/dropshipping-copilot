@@ -165,7 +165,7 @@ export function OrdersScreen() {
           )}
         </div>
       </div>
-      {openId === 'new' && <RecordSheet type="sale" onClose={() => { goTo(); }} />}
+      {openId === 'new' && <RecordSheet type="sale" product={params.get('product')} onClose={() => { goTo(); }} />}
       {opened !== undefined && <OrderSheet key={opened.id} order={opened} product={productOf(opened)} move={move} onClose={() => { goTo(); }} />}
     </>
   );

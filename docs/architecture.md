@@ -2,14 +2,15 @@
 
 A static React app, built with Vite, that talks to a Supabase project of its own.
 
-![The parts. On the person's device: a service worker that opens the app's files offline, the app, and IndexedDB with the last data read. In the Supabase project: the sign-in service, the REST API and Postgres, which applies row-level security to every read and write. Outside: the email service that carries the 6-digit code, Google and Turnstile if they are set up, and datos.gov.co, which Postgres reads every six hours for the official dollar rate. The owner's commands reach Postgres through the API with the service key.](diagrams/system-context.svg)
+![The parts. On the person's device: a service worker that opens the app's files offline, the app, and IndexedDB with the last data read. In the Supabase project: the sign-in service, the REST API and Postgres, which applies row-level security to every read and write. Outside: the email service that carries the 6-digit code, Google and Turnstile if they are set up, and datos.gov.co, which Postgres reads every six hours for the official dollar rate. If the owner made the keys, Postgres also calls send-push, an Edge Function, every fifteen minutes, and it sends encrypted messages to the push service of each browser maker. The owner's commands reach Postgres through the API with the service key.](diagrams/system-context.svg)
 
 [Interactive page](diagrams/system-context.html) · [source](diagrams/system-context.json)
 
 - `src/`: the app. `src/main.tsx` mounts it, `src/app/routes.tsx` lists its screens, and each part has its own folder. See [`app.md`](app.md).
 - `src/sw.ts` and `scripts/offline-files.ts`: the copy of the app's files that opens with no connection.
-- `supabase/functions/_shared/`: money, budget, rate and profit rules, shared by the app and future server functions. They import nothing from outside. `kpis.ts` computes every figure the app shows about the business, and `decision/` says whether a product is worth testing: see [`decision.md`](decision.md).
+- `supabase/functions/_shared/`: money, budget, rate and profit rules, shared by the app and the server. They import nothing from outside. `kpis.ts` computes every figure the app shows about the business, and `decision/` says whether a product is worth testing: see [`decision.md`](decision.md).
 - `supabase/`: the database, its tests and the sign-in email. See [`database.md`](database.md).
+- `supabase/functions/send-push/`: sends to each phone the notices that are waiting. It is off until the owner makes its keys: see [`owner-runbook.md`](owner-runbook.md#turn-on-the-notices-of-the-phone).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.
 
 Two rules shape everything else:
@@ -34,7 +35,7 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 ## Who decides what
 
 - **The database decides what each person may read and write.** The app only decides what to show. Changing the app in the browser gains nothing.
-- There is no server of our own yet. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
+- The only server of our own is `send-push`, and it decides nothing: the database says what to send and to whom. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
 - `ui/`, `i18n/`, `theme/` and `lib/` never import from a part of the app; the parts import from them.
 
 ## Regenerating the diagrams

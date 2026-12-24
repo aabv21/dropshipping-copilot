@@ -13,7 +13,7 @@ export interface Own { arrives: number | null; ads: number | null }
 const LEAST_ADS = 0.05;
 
 /** Nothing else will come: it was read, it failed, or there is no connection. */
-const isSettled = ({ isPending, fetchStatus }: UseQueryResult) => !isPending || fetchStatus === 'paused';
+export const isSettled = ({ isPending, fetchStatus }: UseQueryResult) => !isPending || fetchStatus === 'paused';
 
 /** What the person's own sales say, over the months that Home reads too: this one and the two before. Undefined while it is being read. */
 export function useOwnFigures(): Own | undefined {

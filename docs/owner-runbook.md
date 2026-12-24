@@ -25,6 +25,13 @@ pnpm premium revoke ana@example.com
 
 The person needs an account first. Without `--until` it doesn't end. It opens the full report in `.xlsx`; the rest of the app is the same for everyone. The person can read the note in the file they download, so keep it polite.
 
+Who asked to be told when Premium is ready, in the SQL editor:
+
+```sql
+select u.email, p.premium_interest_at from public.profiles p join auth.users u on u.id = p.user_id
+where p.premium_interest_at is not null order by p.premium_interest_at;
+```
+
 ## Turn off an outside source
 
 The dollar rate is the only one today. In the SQL editor:
@@ -41,12 +48,72 @@ select cron.schedule('exchange-rates', '17 */6 * * *', 'select private.sync_exch
 
 To see how the last runs went: `select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;`
 
-## Before the first real person
+## Turn on the notices of the phone
 
-Nothing is published yet. The hosted project needs these, and none can be checked locally:
+They cost nothing and need no account anywhere. Until this is done the app doesn't offer them, and everything else works the same.
+
+1. Make the keys, once: `pnpm push:keys mailto:<your email>`. It leaves them in `.env.push`, which never enters the repository. Keep a copy in your password manager: with new keys, every device stops getting notices until its person turns them on again. The browser makers can see that address, so use one meant for this.
+2. Publish the function with its four settings: `pnpm supabase secrets set --env-file .env.push` and `pnpm supabase functions deploy send-push`.
+3. In the SQL editor, tell the database where it is. The secret is the `PUSH_SECRET` of `.env.push`:
+
+   ```sql
+   select vault.create_secret('https://<project>.supabase.co/functions/v1/send-push', 'push_url');
+   select vault.create_secret('<PUSH_SECRET>', 'push_secret');
+   ```
+
+4. Build the app with the public key, which the command printed: `VITE_PUSH_PUBLIC_KEY`.
+
+To turn them off: `delete from vault.secrets where name in ('push_url', 'push_secret');`. To see how the last runs went, look at `cron.job_run_details` as above. The function writes down only how many it sent.
+
+## Publish it for the first time
+
+Nothing is published yet. In this order, because each step needs the one before. Steps 1 to 4 can't be checked locally, and step 5 checks them.
+
+### 1. The database
+
+1. Create the project, in the country that the privacy page will say.
+2. `pnpm supabase link --project-ref <project>` and `pnpm supabase db push`.
+3. Wait for the first dollar rate, up to six hours, or ask for it in the SQL editor: `select private.sync_exchange_rates();`.
+
+### 2. Who gets in
 
 - `hook_invited_only` turned on as the "before user created" hook. The migrations create the function, but the switch is a setting. Without it nobody uninvited gets in, but they read a generic error instead of "this email has no invitation".
 - In the email settings: **confirm the email, on** (without it, whoever knows an invited email gets in without proving it is theirs); a code of 6 digits, the only length the app accepts, that lasts one hour; and 60 seconds between emails, the wait the app shows.
 - An email service of its own, and the two email templates in `supabase/templates/`.
 - The address of the app in the sign-in service's list of allowed addresses.
 - Optional: Google sign-in, and Cloudflare Turnstile (`VITE_TURNSTILE_SITE_KEY` in the app, its secret in the sign-in service). The Google button appears by itself once it is on.
+
+### 3. What the person has to know
+
+- The privacy page (`src/privacy/`) read and approved by the owner, better with a lawyer. To check in it: who answers for the data, with their name; the country where the project keeps it; how long the backups of the hosting plan last, because the page says that deleting an account erases everything at once; and how each person agrees to it.
+- `VITE_CONTACT_EMAIL` in the app: an address meant for this, because everyone sees it. The page shows whom to write to only when it is set.
+
+### 4. The app
+
+Any host of static files works, if its free plan allows a business. Build with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` of the project, plus the optional values above, and publish `dist/`. The host has to:
+
+- Use `https`. Without it there is no camera, no offline use and no notices.
+- Answer with `index.html` when an address isn't a file, like `/money`.
+- Never keep `index.html` and `sw.js` in a cache, or people stay on an old version.
+- Send with every file the headers of `hostHeaders`, in `vite.config.ts`, with the address of the project in `connect-src`. They stop a page from loading or sending anything elsewhere. `pnpm preview` sends them too, so the tests in a browser run with them.
+
+For the notices of the phone, follow the section above.
+
+### 5. Check it on real devices
+
+Invite yourself (`pnpm invite add`), and do this on an iPhone and on an Android phone. The automatic tests only cover Chrome.
+
+| Do this | It should |
+|---|---|
+| Ask for the code | arrive in under a minute, in your language, and not as spam |
+| Try an email without an invitation | say that it has no invitation |
+| Sign in with Google, if it is on, also from the installed app | get in, and stay in the installed app |
+| Install the app from the browser's menu | open without the browser's bar, with its icon |
+| Look at a product with the camera | open the camera of the phone, and show the photo the right way up |
+| Turn on airplane mode and open the app | open with the last data, and say from when it is |
+| Turn on the notices, and close the app with a test close to its limit | show the notice within 15 minutes, outside the quiet hours, and open the test |
+| Download the report | open in the phone's app for spreadsheets |
+| Open the app the next day | have the dollar rate of the day |
+| Delete the account, and sign in again | say that it has no invitation |
+
+Then invite the first person.

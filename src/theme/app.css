@@ -82,6 +82,8 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .btn:is([disabled], [aria-disabled='true']) { color: var(--textMuted); background: var(--bg); border-color: var(--border); cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .top { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+/* Beside the title, and beside the other buttons where there is room for all. */
+.top > .btn { margin-left: auto; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1.125rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; align-content: start; min-width: 0; }
 .bleed { margin-inline: -1rem; border-inline: 0; border-radius: 0; }
 .notice { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .75rem; border-radius: var(--radius-control); border: 1px solid var(--border); background: var(--surface); }
@@ -143,6 +145,19 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .dots i { width: .375rem; height: .375rem; border-radius: 50%; background: var(--accent); }
 .month b { min-width: 1.25rem; padding: 0 .25rem; border-radius: var(--radius-pill); background: var(--accent); color: var(--onAccent); font-weight: 620; line-height: 1rem; text-align: center; }
 
+/* The days of a test. */
+.days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25rem; }
+.days > li { display: grid; justify-items: center; align-content: start; gap: .25rem; padding: .375rem 0; border-radius: .375rem; background: var(--bg); font-size: var(--type-caption); line-height: 1.2; color: var(--textMuted); }
+.days > .today { box-shadow: inset 0 0 0 2px var(--text); color: var(--text); font-weight: 620; }
+.days > .next { background: none; box-shadow: inset 0 0 0 1px var(--border); }
+.days b { color: var(--text); font-weight: 560; }
+/* Each order of the test: filled when it arrived, striped when it came back, only an outline while it is on its way. */
+.parcels { display: flex; flex-wrap: wrap; gap: .375rem; }
+.parcels i { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border-radius: .375rem; border: 2px dashed var(--textMuted); font-style: normal; }
+.parcels .in { border: 0; background: var(--accent); color: var(--onAccent); }
+.parcels .back { border: 0; background: var(--lost), var(--chart5); }
+.parcels .icon { width: 1rem; height: 1rem; stroke-width: 2.6; }
+
 /* The weeks: profit above the line and losses below, both on the same scale. The rows at both ends are for the numbers. */
 .weeks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .weeks > li { display: grid; }
@@ -167,10 +182,15 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .parts th { overflow-wrap: anywhere; hyphens: auto; }
 .parts tr:last-child > * { border-bottom: 0; }
 .parts td:last-child { text-align: right; padding-left: .75rem; }
+.plans :is(th, td) { padding-right: .75rem; hyphens: manual; overflow-wrap: break-word; }
+.plans thead th { font-weight: 620; }
+.plans td:last-child { text-align: left; padding: .5rem 0; }
+.plans th .small { display: block; }
 .tests { margin-block: .5rem; }
 .tests > span { display: grid; place-items: center; background: var(--accent); color: var(--onAccent); font-weight: 600; }
 .tests > .spare { background: var(--chart4); }
 .tests > .spent { background: var(--chart2); }
+.tests > .kept-aside { background: var(--surface); box-shadow: inset 0 0 0 2px var(--chart1); }
 .sw { display: inline-block; width: .875rem; height: .375rem; margin-right: .5rem; vertical-align: .125rem; border-radius: var(--radius-pill); }
 
 .list > li { padding: .875rem 0; border-bottom: 1px solid var(--border); display: grid; gap: .5rem; }
@@ -215,10 +235,15 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .pairs:empty { display: none; }
 .todo .row { align-items: center; }
 .said { display: grid; gap: .5rem; align-content: start; }
+/* Something to read, not to look up: lines that aren't too long, and air before each title. */
+.text { max-width: 44rem; }
+.text > * + h2, .text > div + div { margin-top: 1rem; }
 /* Lists and what they add up to: one under the other, or side by side. */
 .columns, .lists, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
 .form, .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+/* On the page before it has anything to say, so that it is read out, and without taking any room. */
+.form > [role="status"]:empty { margin-top: -1.25rem; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1.25rem .75rem; align-items: start; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .375rem; }
 .field label { font-weight: 600; }
@@ -240,6 +265,16 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 .pick label:has(:focus-visible), .choice:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
 .pick input:focus-visible, .choice input:focus-visible { outline: none; }
 .dot { width: 1.125rem; height: 1.125rem; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--accent) 50%, var(--chart2) 50%); box-shadow: 0 0 0 1.5px var(--surface); }
+.list > .alert { grid-template-columns: 1.25rem minmax(0, 1fr); gap: .25rem .75rem; }
+.alert > .icon { margin-top: .125rem; }
+.alert > div { display: grid; gap: .25rem; }
+/* What a locked phone would show. */
+.lock { max-width: 24rem; padding: .75rem; border-radius: 1rem; background: var(--chart5); display: grid; gap: .25rem; }
+.switch { display: flex; gap: .75rem; justify-content: space-between; align-items: center; min-height: 2.75rem; }
+.switch input { appearance: none; flex: none; width: 2.75rem; height: 1.625rem; border-radius: var(--radius-pill); background: var(--textMuted); position: relative; cursor: pointer; }
+.switch input::after { content: ''; position: absolute; top: .1875rem; left: .1875rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--surface); transition: translate .15s; }
+.switch input:checked { background: var(--primary); }
+.switch input:checked::after { translate: 1.125rem 0; }
 .choices { display: grid; gap: .5rem; }
 .choice { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem .875rem; border: 1px solid var(--border); border-radius: var(--radius-control); cursor: pointer; touch-action: manipulation; }
 .choice > span { display: grid; min-width: 0; }
@@ -281,6 +316,8 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .amounts { justify-items: start; }
   .parts :is(th, td), .parts td:last-child { display: block; padding: 0; border: 0; text-align: left; }
   .parts td:last-child { padding-bottom: .5rem; border-bottom: 1px solid var(--border); font-weight: 600; }
+  .plans thead { display: none; }
+  .plans td::before { content: attr(data-plan) ': '; }
 }
 
 @container app (min-width: 56.25rem) {

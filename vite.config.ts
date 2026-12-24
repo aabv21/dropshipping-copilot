@@ -1,13 +1,25 @@
 import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 import { writeOfflineFiles } from './scripts/offline-files.ts';
 
 const dist = fileURLToPath(new URL('dist', import.meta.url));
 
-export default defineConfig({
+/** What the host of the app has to send with every file (docs/owner-runbook.md). `pnpm preview` sends it too, so the tests in a browser run with it. */
+const hostHeaders = (database: string) => ({
+  'content-security-policy': [
+    "default-src 'self'", `connect-src 'self' ${database}`, "img-src 'self' data: blob:", "media-src 'self' blob:",
+    "script-src 'self' https://challenges.cloudflare.com", 'frame-src https://challenges.cloudflare.com',
+    "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join('; '),
+  'permissions-policy': 'camera=(self), geolocation=(), microphone=(), payment=()',
+  'referrer-policy': 'no-referrer',
+  'x-content-type-options': 'nosniff',
+});
+
+export default defineConfig(({ mode }) => ({
   plugins: [react(), { name: 'offline-files', apply: 'build', closeBundle: () => { writeOfflineFiles(dist); } }],
   build: {
     rolldownOptions: {
@@ -17,5 +29,5 @@ export default defineConfig({
     },
   },
   server: { host: '127.0.0.1', port: 5273, strictPort: true },
-  preview: { host: '127.0.0.1', port: 5273, strictPort: true },
-});
+  preview: { host: '127.0.0.1', port: 5273, strictPort: true, headers: hostHeaders(loadEnv(mode, process.cwd())['VITE_SUPABASE_URL'] ?? '') },
+}));

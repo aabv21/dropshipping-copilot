@@ -14,6 +14,7 @@ type Listener = (event: string, session: { user: { id: string; email?: string } 
 const server = vi.hoisted(() => ({ emit: undefined as unknown as Listener, signOut: vi.fn() }));
 vi.mock('../../lib/supabase.ts', () => ({
   supabase: {
+    from: () => ({ delete: () => ({ neq: () => Promise.resolve({ error: null }) }) }),
     auth: {
       onAuthStateChange: (listener: Listener) => {
         server.emit = listener;

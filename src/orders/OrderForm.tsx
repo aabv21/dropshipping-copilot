@@ -14,7 +14,7 @@ const STATES = ['placed', 'shipped', 'delivered'] as const;
 type Problem = { field: 'amount' | 'product' | 'name' | 'units' | 'placed' | 'since'; text: string };
 
 /** Records a sale, wherever it is, or changes what an order says. `onSaved` gets the day it became income, or null if it hasn't. */
-export function OrderForm({ order, onSaved }: { order?: OrderRow; onSaved: (arrived: string | null) => void }) {
+export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow; product?: string | null | undefined; onSaved: (arrived: string | null) => void }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const { save } = useWriteOrder();
@@ -25,7 +25,7 @@ export function OrderForm({ order, onSaved }: { order?: OrderRow; onSaved: (arri
   const today = dayOf(new Date());
 
   const [amountText, setAmountText] = useState(order === undefined ? '' : digits(formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)));
-  const [product, setProduct] = useState<PickedProduct>({ id: order?.product_id ?? '', name: null });
+  const [product, setProduct] = useState<PickedProduct>({ id: order?.product_id ?? about ?? '', name: null });
   const [units, setUnits] = useState(String(order?.units ?? 1));
   const [state, setState] = useState<(typeof STATES)[number]>('placed');
   const [placedTyped, setPlaced] = useState(order?.placed_on ?? null);

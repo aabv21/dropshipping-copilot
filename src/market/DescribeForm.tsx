@@ -15,9 +15,11 @@ export function DescribeForm({ now, submit, onSave }: { now?: Described; submit:
   const i18n = useI18n();
   const { t } = i18n;
   const { busy, error, run } = useTask<MessageKey>();
-  const [typed, setTyped] = useState({ name: now?.name ?? '', there: now?.nameThere ?? '', niche: now?.niche ?? '', origin: now?.origin ?? ORIGINS[0] });
+  const saved = { name: now?.name ?? '', there: now?.nameThere ?? '', niche: now?.niche ?? '', origin: now?.origin ?? ORIGINS[0] };
+  const [changed, setChanged] = useState<Partial<typeof saved>>({});
+  const typed = { ...saved, ...changed };
   const [problem, setProblem] = useState<'name' | 'there' | 'niche' | null>(null);
-  const change = (part: Partial<typeof typed>) => { setTyped({ ...typed, ...part }); setProblem(null); };
+  const change = (part: typeof changed) => { setChanged({ ...changed, ...part }); setProblem(null); };
   const [name, there] = [typed.name.trim(), typed.there.trim()];
   const language = LANGUAGE[typed.origin];
 

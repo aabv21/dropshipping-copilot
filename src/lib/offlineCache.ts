@@ -9,6 +9,8 @@ import { version } from '../../package.json';
 export const FIRST_STEP_KEY = 'first-step';
 /** The timer of the work being done. */
 export const TIMER_KEY = 'timer';
+/** This person doesn't want to be asked again about the notices on this device. */
+export const NO_PUSH_KEY = 'no-push';
 
 /** Asked before every request a person is waiting for: with no connection and an hour gone, supabase-js spends 25 seconds trying to renew the session before it fails. */
 export const isOffline = () => !navigator.onLine;
@@ -50,6 +52,6 @@ export async function clearCache(): Promise<void> {
     state.client.clear();
   }
   open = [];
-  for (const key of [FIRST_STEP_KEY, TIMER_KEY]) localStorage.removeItem(key);
+  for (const key of [FIRST_STEP_KEY, TIMER_KEY, NO_PUSH_KEY]) localStorage.removeItem(key);
   await clear();
 }

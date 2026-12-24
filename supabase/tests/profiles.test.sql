@@ -35,7 +35,7 @@ select is((select array_agg(user_id::text) from public.profiles), array['1111111
 
 select lives_ok(
   $$ update public.profiles set display_name = 'Ana', language = 'en', theme = 'dark', palette = 'pink', timezone = 'America/Bogota', sells_on = '{shopify,whatsapp}',
-     niches_liked = '{home,pets}', niches_never = '{health}', experience = 'starting' $$,
+     niches_liked = '{home,pets}', niches_never = '{health}', experience = 'starting', premium_interest_at = now() $$,
   'A updates every setting'
 );
 select is((select display_name from public.profiles), 'Ana', 'and the change is stored');

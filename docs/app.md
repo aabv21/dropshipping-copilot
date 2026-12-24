@@ -34,6 +34,8 @@ After that, `src/app/App.tsx` reads the profile and decides: the first steps if 
 - The first steps save at each "Next". The step someone was on is kept on the device, so a reload doesn't start over.
 - **A form keeps only what the person changed.** Everything else follows the latest data, so a late answer fills in what they left alone and never touches what they wrote.
 - The profile and budget forms are the same in the first steps and in More.
+- `/more/plan` says what each plan has. What doesn't exist yet says so, and nobody is charged: its button keeps `profiles.premium_interest_at`, for the owner to write to that person.
+- `/privacy` says what is kept, who sees it and what can be done. It opens without signing in, so it can be read before giving an email; `Door` in `App.tsx` decides that. **Change its text when what is kept, or where it goes, changes.** `VITE_CONTACT_EMAIL` adds whom to write to.
 - In More, each panel has its own address (`/more?open=budget`), so the back button closes it and a link can open it.
 
 **Language and appearance belong to the device**, and work with no connection. The account keeps a copy of the last device used. A device where nobody has chosen takes the account's, and never sends its own defaults. The sign-in email keeps the language of the first sign-in.
@@ -110,12 +112,41 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - A doubt about a permit stops the answer until the person settles it, and they can take that back.
 - The score is hidden while data is missing: a low number would be taken for a bad product.
 
+## Testing a product
+
+Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is the check. `?test=<id>` opens an older one.
+
+- `useTested()` joins each test with the entries and orders of its product, and works out everything with `_shared/outcome.ts`. The rules are in [`decision.md`](decision.md). While something hasn't been read, nothing is said: half of it would be a wrong answer.
+- **Starting** (`?open=start` on the check) takes the limit of the budget, and says how many days it lasts and what an order may cost in ads. If the app doesn't advise the test, it says why and asks to be sure. What it was saying that day is kept with the test.
+- **While it runs**, what was spent is an ad entry like any other, so it is written once. The days that are missing are asked first, one by one (`SpendForm.tsx`), also after stopping if they could change the result. The app can't turn the ads off: `?open=stop` says where to do it, and waits for the person to say that it is done.
+- **At the limit**, that is the only thing on the page. The limit can be raised, never below what is already spent.
+- **After stopping** it waits for the orders. Stopping can be undone while it waits, and all of that day.
+- **The result** says which costs nobody wrote down. A winner gets money of its own only if the person says so.
+- "This isn't right" (`?open=wrong`) keeps what the person says, with what the app was saying.
+
+## Notices
+
+`/notices` is the list of what needs attention, and Home says how many are new. The database decides what to tell ([`database.md`](database.md#notices)); the screen adds the names and the figures of today, so an old notice never says something that has stopped being true.
+
+- Each one leads to where it is solved. One that was already solved, or a limit that is no longer reached, says so.
+- What was new on arriving stays in bold until the next visit.
+- `?open=choose` is where each person turns a kind on or off.
+
+With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to tell on that device. Without it nothing about phones appears.
+
+- The browser asks for permission only after the person presses **Activar**. Saying no is kept on the device, and the choices still have the way back.
+- An iPhone allows it only in the installed app, so there it says how to install it.
+- A device belongs to one person. Signing out, or someone else coming in, turns it off there and takes away the ones on its screen; signing out of every device turns off all of them.
+- The words are in `supabase/functions/_shared/push/words.ts`, not in the catalogs: the server writes them. `src/sw.ts` shows them and opens the screen where it is solved.
+
 ## The radar
 
-`/radar` is the list of those products. `?list=dismissed` shows the ones put aside, and `?open=new` adds one.
+`/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, and `?open=new` adds one.
 
 - The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
-- **For you now** marks as many products as tests fit in this month's budget. `budgetLeft()` does that sum for Home too. While what was spent isn't known, nothing is said about it.
+- **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
+- A product with a test leaves the list: it isn't one more to go for. The tests have their own list, the most urgent first, and Home has the ones that aren't over.
+- How often the app is right counts only the tests it advised, once 10 of them have won or lost.
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
 

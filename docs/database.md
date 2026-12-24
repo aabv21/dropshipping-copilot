@@ -17,10 +17,14 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
 | `observations` | what they saw on each public page, by day and country | read, add and change theirs |
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
+| `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, up to which day the ads are written, the reason and the winner's own money |
+| `corrections` | where the person said the app was wrong about a product | read and add theirs |
+| `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
 
 Rules that aren't obvious from the columns:
 
 - **Money is whole numbers in minor units** (pesos have no cents, dollars have two), next to its currency. Never a decimal.
+- `profiles.premium_interest_at` is when the person asked to be told about Premium. It gives them nothing.
 - `profiles.palette` is one of the five colors of the app, blue at first.
 - `profiles.country` and `main_currency` accept one value each for now. Adding a country means a migration, and rates for its currency.
 - A niche can't be liked and refused at once, and the loss allowed per test can't pass the monthly budget.
@@ -78,6 +82,38 @@ What the functions refuse, as the message of the error:
 - Each page answers one thing, and `observations_match_source` refuses anything else: Amazon gives a rank, Mercado Libre a number of offers and two prices.
 - A null cost is one nobody has typed yet. It isn't a zero.
 - A photo is the image itself, a JPEG of at most 120,000 characters as text, and never an address: opening one would tell its owner who is looking. It has its own table so that reading the products doesn't bring the photos along.
+
+## Tests
+
+- **How a test goes and how it went aren't stored.** The app computes them from the ledger and the orders with [`outcome.ts`](decision.md#a-test), so correcting an entry corrects the result.
+- `verdict` and `snapshot` are what the app answered the day the test began, and what it was based on. They can't be worked out later, and no person can change them. They say how often the app is right.
+- One test at a time per product, and two never begin on the same day: nobody could tell which one an order is of.
+- The reason and the winner's own money exist only once it stopped. Starting it again takes them away.
+- A correction is only added. What a person thought on that day stays.
+
+## Notices
+
+`read_notices()` first writes what there is to tell the person who asks, and then returns the last 60 days, at most 100. It works with nothing configured.
+
+- The key of each notice says what it is about, so the same thing is told once.
+- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
+- **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
+- **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
+- Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
+- A kind the person turned off isn't written at all.
+
+### On the phone
+
+`push_devices` has the address and the keys each browser gave. `save_push()` is the only way in: it accepts only the addresses of the four browser makers, because the server writes to them, and it takes the device from whoever had it before.
+
+Every fifteen minutes `private.send_pushes()` calls the `send-push` function, which asks `take_pushes()` for what to send. It does nothing without `push_url` and `push_secret` in the vault.
+
+- Two a day at most for each person, in their own time zone, and none in the hours they chose. The limit of a test doesn't count for the two, but it does wait for the morning, and at most five go at a time.
+- An answer has room for 1,000. What doesn't fit goes fifteen minutes later.
+- What was already seen in the app, what is more than a day old, and what was already solved are not sent.
+- What fails for one person is skipped with a warning in the log, and the rest get theirs.
+- They are marked before they are sent, so one is never sent twice. One that gets lost stays in the list of the app.
+- Names and amounts leave the database only with `profiles.notify_details`.
 
 ## The dollar rate
 

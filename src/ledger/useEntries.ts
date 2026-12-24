@@ -32,6 +32,13 @@ export const useOrderEntries = (orderId: string) => useQuery({
   queryFn: ({ signal }) => readAll<EntryRow>((first, last) => select().eq('order_id', orderId).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
 });
 
+/** Every entry of some products since a day. */
+export const useEntriesOf = (products: readonly string[], from: string) => useQuery({
+  queryKey: [...ENTRIES, 'of', from, ...products],
+  enabled: products.length > 0,
+  queryFn: ({ signal }) => readAll<EntryRow>((first, last) => select().in('product_id', products).gte('day', from).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
+});
+
 /** Records an entry, corrects one, or cancels it when there is nothing to put in its place. Null when it was done. */
 export function useWriteEntry(): (entry: EntryArgs | null, corrects?: string) => Promise<MessageKey | null> {
   const client = useQueryClient();

@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { clearCache, isOffline } from '../lib/offlineCache.ts';
 import { clearStoredSession, readStoredSession, type StoredSession } from '../lib/storedSession.ts';
 import { supabase } from '../lib/supabase.ts';
+import { stopEverywhere, stopPush } from '../notices/push.ts';
 import { type AuthErrorKey, toAuthErrorKey } from './emailAuth.ts';
 
 export interface Session {
@@ -42,7 +43,8 @@ const GOODBYE_MS = 2_000;
 async function leaveDevice(): Promise<void> {
   // Asked before clearing, because it needs the session. With no connection and an hour gone, supabase-js would first try
   // to renew it for 25 seconds. It is also how the other tabs find out.
-  const told = supabase.auth.signOut({ scope: 'local' });
+  // Before that, the notices of this device: whoever uses it next must not get them.
+  const told = stopPush().catch(() => undefined).then(() => supabase.auth.signOut({ scope: 'local' }));
   const longEnough = new Promise((resolve) => { setTimeout(resolve, isOffline() ? 0 : GOODBYE_MS); });
   // Settled, not all: one that fails must not leave the session behind.
   await Promise.allSettled([clearCache(), Promise.race([told, longEnough])]);
@@ -69,6 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else if (event === 'SIGNED_OUT') {
         setPerson(null);
         void clearCache();
+        // Closed from another device: this one may still get the notices.
+        void stopPush();
       } else {
         // No session, but not signed out either: offline with an expired token, it keeps retrying. The saved one stands.
         setBack((now) => (now.waiting ? { waiting: false, error: 'auth.error.generic' } : now));
@@ -84,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     returnError: back.error,
     signOut: async (everywhere = false) => {
       if (everywhere) {
-        if (isOffline()) return 'auth.error.network';
+        if (isOffline() || !await stopEverywhere()) return 'auth.error.network';
         const { error } = await supabase.auth.signOut({ scope: 'global' });
         if (error !== null) return toAuthErrorKey(error);
       }

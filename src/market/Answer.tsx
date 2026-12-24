@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Link } from 'react-router';
 
 import { perSale } from '../../supabase/functions/_shared/decision/money.ts';
@@ -48,8 +48,8 @@ export function useWhy(check: Check, verdict: Verdict, steps: readonly Step[]): 
   }
 }
 
-/** The question of the page and its answer. On a computer, what to do next goes beside it. */
-export function Answer({ check, verdict, steps, title }: { check: Check; verdict: Verdict; steps: readonly Step[]; title: RefObject<HTMLHeadingElement | null> }) {
+/** The question of the page and its answer. On a computer, what to do next goes beside it. `children` is what can be done with that answer. */
+export function Answer({ check, verdict, steps, title, children }: { check: Check; verdict: Verdict; steps: readonly Step[]; title: RefObject<HTMLHeadingElement | null>; children?: ReactNode }) {
   const { t } = useI18n();
   const { icon, tone } = LOOK[verdict.key];
   // Everything was looked at and nobody sells it: only the person can say a price.
@@ -62,6 +62,7 @@ export function Answer({ check, verdict, steps, title }: { check: Check; verdict
       <p className="marksof"><Level evidence={verdict.evidence} />{hasScore(verdict) && <span className="tag">{t('score.of', { n: verdict.score.total })}</span>}</p>
       {isAlone && <div className="actions"><Link className="btn primary" to="?open=numbers" preventScrollReset>{t('money.fill')}</Link></div>}
       {verdict.key === 'discard' && verdict.why === 'unwanted' && <div className="actions"><Link className="btn" to="/more?open=profile">{t('why.unwanted.go')}</Link></div>}
+      {children}
     </section>
   );
 }
