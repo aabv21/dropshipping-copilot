@@ -346,6 +346,11 @@ isOneToOne: false
 "hook_invited_only":
 { Args: { "event": Json }; Returns: Json
                            },
+"import_orders":
+{ Args: { "p_orders": Json }; Returns: {
+              "done": string,"id": string
+            }[]
+                           },
 "read_notices":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,

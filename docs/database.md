@@ -42,7 +42,7 @@ Rules that aren't obvious from the columns:
 
 ## The ledger
 
-Nothing in it is changed or erased, not even by the server. Four functions write, and each one can be sent again with the same values: a retry after a lost answer leaves one row.
+Nothing in it is changed or erased, not even by the server. Five functions write, and each one can be sent again with the same values: a retry after a lost answer leaves one row.
 
 | Function | What it does |
 |---|---|
@@ -50,6 +50,7 @@ Nothing in it is changed or erased, not even by the server. Four functions write
 | `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
+| `import_orders` | adds up to 200 orders that come from a file, or moves ahead the ones it already had |
 
 - **A correction adds two rows.** A reversal takes away what the entry added, on the same day, and points at it with `reverses`. The new entry points at it with `replaces`. So the period with the mistake is the one that gets fixed, and the history stays.
 - **A total is a sum of `main_minor`.** That column is the amount in pesos, rounded once, when it was written. `amount_minor` and `currency` are what the person typed. Both are positive except in a reversal; the type says whether it is income or a cost.
@@ -63,6 +64,7 @@ Nothing in it is changed or erased, not even by the server. Four functions write
   | returned without being delivered | nothing |
 
   Going back, or changing the price or the product, corrects those rows the same way. The costs of an order follow its product.
+- **An order from a file never undoes what the person did.** The app gives the same order the same id each time. `import_orders` answers what it did with each one: `saved` if it is new, `moved` if the file has it further ahead, and `kept` otherwise. One that arrived can only come back, and nothing else goes back or changes its price or its product. Its shipping is written when it leaves, once. One order it refuses stops them all.
 - **Links include the owner.** Every foreign key between these tables is `(user_id, …)`, so the database itself refuses a row that points at someone else's.
 - **One unique index per rule.** The primary key is `(user_id, id)`, with no other over `id`. `on conflict` watches a single index, so with two, equal writes at the same instant could fail in the other one after being saved.
 
@@ -72,6 +74,7 @@ What the functions refuse, as the message of the error:
 |---|---|
 | `already_saved` | that id was already used for something else: the first version is the one stored |
 | `already_corrected` | the entry was corrected before; correct its replacement |
+| `too_many` | more than 200 orders in one call |
 | `belongs_to_order` | a sale or its refund: change the order instead |
 | `no_rate` | an amount in dollars with no official rate for that day; send the person's own |
 | `day_out_of_range` | before 2000, or later than tomorrow |

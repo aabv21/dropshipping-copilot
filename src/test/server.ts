@@ -68,6 +68,8 @@ export const noticeRow = (row: Partial<NoticeRow> = {}): NoticeRow => ({
 export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow =>
   ({ ...entry, id: crypto.randomUUID(), amount_minor: -entry.amount_minor, main_minor: -entry.main_minor, reverses: entry.id, replaces: null, created_at: new Date().toISOString(), ...row });
 
+interface ImportedOrder { id: string; product: string; units: number; amount: number; day: string; state: OrderRow['state']; state_day: string; shipping: number | null }
+
 /**
  * The database as the real client sees it, for one person. `online` cuts the connection, `delay` makes it slow (in ms), `ratesFail` breaks
  * the dollar rate, `loseAnswer` does what the next request asks but cuts the connection before saying so, and `readsHang` leaves every
@@ -133,6 +135,16 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     syncOrder(order);
     return done();
   };
+  /** What `import_orders` does with each one. Its limits and its days are checked in the tests of the database. */
+  const importOrder = (row: ImportedOrder) => {
+    const before = server.orders.find(({ id }) => id === row.id);
+    const ahead = { placed: ['shipped', 'delivered', 'returned', 'cancelled'], shipped: ['delivered', 'returned', 'cancelled'], delivered: ['returned'], returned: [], cancelled: [] } as Record<OrderRow['state'], string[]>;
+    if (before !== undefined && !ahead[before.state].includes(row.state)) return { id: row.id, done: 'kept' };
+    if (before === undefined) server.orders.push(orderRow({ id: row.id, product_id: row.product, units: row.units, amount_minor: row.amount, placed_on: row.day }));
+    if (row.state !== 'placed') moveOrder(row.id, row.state, row.state_day);
+    if (row.shipping !== null) server.entries.push(entryRow({ type: 'shipping', day: row.day, amount_minor: row.shipping, main_minor: row.shipping, order_id: row.id, product_id: row.product }));
+    return { id: row.id, done: before === undefined ? 'saved' : 'moved' };
+  };
   const findOrders = (search: URLSearchParams) => {
     const [from = '', to = ''] = search.get('or')?.match(/\d{4}-\d\d-\d\d/g) ?? [];
     const products = search.get('product_id');
@@ -179,6 +191,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const move = body as { p_order_id: string; p_state: OrderRow['state']; p_day: string };
       return Promise.resolve(moveOrder(move.p_order_id, move.p_state, move.p_day));
     }
+    if (path === '/rest/v1/rpc/import_orders') return Promise.resolve(json((body as { p_orders: ImportedOrder[] }).p_orders.map(importOrder)));
     if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/add_entry') return Promise.resolve(record(body as EntryArgs));
     if (path === '/rest/v1/rpc/correct_entry') return Promise.resolve(correct(body as { p_entry_id: string }));

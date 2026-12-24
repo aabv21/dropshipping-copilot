@@ -94,7 +94,21 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - **No text can run.** In a `.csv`, a text that looks like a formula gets an apostrophe in front, also after a comma or a semicolon inside it: a program that splits by the other one would leave that part alone in a cell. In a `.xlsx`, it is marked as text.
 - The `.csv` follows the language: semicolons and decimal commas in Spanish, or Excel in Colombia would put everything in one column.
 - The `.xlsx` is for Premium, and the app is what decides it: the file only has the person's own data, which they can always take for free.
-- The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas, charts or reading files.
+- The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas or charts.
+
+### Orders and expenses from a file
+
+`/ledger/import`, in three steps: the file, its columns, and what it will bring. Nothing is saved before the last one.
+
+- **The file stays on the device.** `readFile.ts` reads it there, up to 5 MB and 2,000 rows. A column that looks like something of a customer starts left out, its data isn't shown, and only the columns the person chose are sent. The person can still choose it, because the guess may be wrong: "Nombre" can be the name of a product.
+- `readCsv.ts` and `readXlsx.ts` are our own, for the reason that the writers are. What a file is comes from what it has, not from its name. An Excel file is opened only up to 50 MB, whatever size it says it has.
+- `columns.ts` has the names that the reports of here give to each column and to each state. What isn't there is asked: once for each word, whatever the number of rows. A day like 03/12 is asked too, unless another row settles which number is the month.
+- **Bringing the file again repeats nothing.** `ids.ts` makes the id of a row from the number of the order and its day. Without a number, from the day, the product, the units and the price, which don't change from one report to the next. Two rows alike in all of that are two orders. An expense uses its day, its amount, its product and its note.
+- One that looks like another written by hand, with the same product, day and price, is asked about, and left out unless the person says that it is another.
+- Several rows with the number of one order bring only the first: each one has the total of the whole order.
+- When the file doesn't say which day an order arrived, it is the day of the order, and the screen says so.
+- Only pesos. NOTE: a report in dollars would need the rate of each day; until then, those are written by hand.
+- It saves in parts. If the connection drops, the screen says how many entered, and trying again finishes it.
 
 ## Checking a product
 

@@ -13,6 +13,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - see how many product tests that budget allows, and change it at any time;
 - record a sale and follow it until it arrives or comes back: it counts as income only when it is delivered, and what it cost is kept with it;
 - record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;
+- bring many orders or expenses at once, from the report of where they sell, their carrier or their ads, in Excel or `.csv`: the app says what it understood before saving anything, bringing the same file again repeats nothing, and what it has about their customers never leaves the device;
 - open Home and read what was left of the month and where the rest went, against the same days of the month before; what needs an answer; how many tests the budget still allows; whether ads, deliveries and their time pay off; which days orders come in; and what each product leaves;
 - see the business in figures, by period and by product: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;

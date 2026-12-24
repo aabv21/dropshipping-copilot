@@ -87,7 +87,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .top { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
 /* Beside the title, and beside the other buttons where there is room for all. */
-.top > .btn { margin-left: auto; }
+.top > :is(.btn, .actions) { margin-left: auto; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1.125rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; align-content: start; min-width: 0; }
 .bleed { margin-inline: -1rem; border-inline: 0; border-radius: 0; }
 .notice { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .75rem; border-radius: var(--radius-control); border: 1px solid var(--border); background: var(--surface); }
@@ -186,6 +186,9 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .parts th { overflow-wrap: anywhere; hyphens: auto; }
 .parts thead th { overflow-wrap: normal; hyphens: manual; }
 .parts tr:last-child > * { border-bottom: 0; }
+.columns-of :is(td, tbody th) { vertical-align: middle; }
+.columns-of td { width: 58%; }
+.columns-of select { width: 100%; min-height: 2.75rem; padding: .25rem .5rem; border: 1px solid var(--textMuted); border-radius: var(--radius-control); background: var(--surface); }
 .parts :is(td, thead th):last-child { text-align: right; padding-left: .75rem; }
 .plans :is(th, td) { padding-right: .75rem; hyphens: manual; overflow-wrap: break-word; }
 .plans thead th { font-weight: 620; }

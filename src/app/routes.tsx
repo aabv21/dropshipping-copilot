@@ -2,6 +2,7 @@ import { Link, type RouteObject } from 'react-router';
 
 import { HomeScreen } from '../home/HomeScreen.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { ImportScreen } from '../import/ImportScreen.tsx';
 import { LedgerScreen } from '../ledger/LedgerScreen.tsx';
 import { LearnedScreen } from '../lessons/LearnedScreen.tsx';
 import { CameraScreen } from '../market/CameraScreen.tsx';
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
       { path: 'radar/:id/check', element: <ProductScreen part="check" /> },
       { path: 'camera', element: <CameraScreen /> },
       { path: 'ledger', element: <LedgerScreen /> },
+      { path: 'ledger/import', element: <ImportScreen /> },
       { path: 'ledger/orders', element: <OrdersScreen /> },
       { path: 'ledger/numbers', element: <NumbersScreen /> },
       { path: 'notices', element: <NoticesScreen /> },
