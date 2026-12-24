@@ -43,7 +43,11 @@ export async function handle(request: Request, setting: (name: string) => string
   const headers = { 'access-control-allow-origin': app, vary: 'origin' };
   const only = (status: number) => new Response(null, { status, headers });
   const say = (reply: Reply) => Response.json(reply, { headers });
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST' } });
+  if (request.method === 'OPTIONS') {
+    // The app's library adds headers from one version to the next. Only the app gets this far, so it may send the ones it asks for.
+    const asked = request.headers.get('access-control-request-headers') ?? 'authorization, apikey, content-type, x-client-info';
+    return new Response(null, { status: 204, headers: { ...headers, 'access-control-allow-headers': asked, 'access-control-allow-methods': 'POST' } });
+  }
   if (request.method !== 'POST') return only(405);
 
   const url = setting('SUPABASE_URL');

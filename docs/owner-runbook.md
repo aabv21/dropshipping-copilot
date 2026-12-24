@@ -47,7 +47,8 @@ The first time, before turning it on:
 1. Make a key in TypeSafe and one in Anthropic, and set in both pages the most they may charge.
 2. Put the keys and the address of the app, with no slash at the end, in `.env.ask`, which git ignores: `TYPESAFE_API_KEY`, `ANTHROPIC_API_KEY` and `APP_ORIGIN`.
 3. Try it with the real providers: `node --env-file=.env.ask scripts/assistant-check.ts --spend`. It asks 230 messages about a made-up business, and passes if it answers what it should and nothing else. With no `--spend` it only says what it may cost.
-4. Publish it: `pnpm supabase secrets set --env-file .env.ask` and `pnpm supabase functions deploy ask`. Then delete the file.
+4. Read what `/privacy` says about it (`privacy.assistant` in `src/i18n/`), with whoever helps you with the law: from here on, two companies outside the country read those messages.
+5. Publish it: `pnpm supabase secrets set --env-file .env.ask` and `pnpm supabase functions deploy ask`. Then delete the file.
 
 - Near the limit it stops by itself, and starts again the next month. The app goes on with the questions it answers for free.
 - Each person has 100 messages a month, 500 with premium, and at most 60 tries a day.

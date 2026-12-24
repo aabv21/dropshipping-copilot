@@ -50,3 +50,12 @@ test('someone with Premium is not asked whether they want it', async () => {
   await waitFor(async () => { expect((await card('Hoy tienes')).text()).toContain('Premium'); });
   expect(screen.queryByRole('button', { name: 'Me interesa Premium' })).toBeNull();
 });
+
+test('the assistant is no longer coming soon when it is on', async () => {
+  fakeServer(profile).assistant.is_on = true;
+  open('/more/plan');
+  const adds = await card('¿Qué agrega Premium?');
+  await waitFor(() => { expect(adds.getByRole('row', { name: /^Asistente/ })).not.toHaveTextContent('(pronto)'); });
+  expect(adds.getByRole('row', { name: /^Asistente/ })).toHaveTextContent('100 mensajes al mes500 mensajes al mes');
+  expect(adds.getByRole('row', { name: /^Reconocer fotos/ })).toHaveTextContent('(pronto)');
+});

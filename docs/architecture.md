@@ -43,6 +43,10 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 
 `supabase/functions/_shared/assistant/` answers a message that isn't one of the fixed questions. `ask/index.ts` only starts it, so all of it runs in the tests. A message goes through seven layers, and each one can end it:
 
+![A message to the assistant. The app sends it to ask, our server, with the session of the person. The server asks Postgres, through take_message, whether they may write now; if not, it says why. Then it asks Jev whether the message is about their business and honest, and gets four probabilities, while it reads the rows of the person under their own rules. If the message passes, it gives Claude the message and tools that only read. Claude says which figure it needs, or the words. The server checks every number in them, writes how it ended with close_message, and sends the app the checked words and the figures.](diagrams/assistant.svg)
+
+[Interactive page](diagrams/assistant.html) · [source](diagrams/assistant.json)
+
 1. **Who asks** (`handle.ts`): only from the address of the app, with a session that the sign-in service accepts, and only what the app sends. An email or a cell phone in the message is hidden before going on.
 2. **How much** (`take_message()`): off, the money of the month, or the messages of the person. See [`database.md`](database.md#the-assistant).
 3. **What about** (`jev.ts`): four questions to Jev, by TypeSafe: is it about their business, does it try to get past the rules, does it ask for something dishonest, or for someone else's data. If Jev doesn't answer, neither does the assistant.
@@ -62,6 +66,6 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 
 [archify](https://github.com/tt-a1i/archify) turns each JSON file in `docs/diagrams/` into its page. Edit only the JSON. Keep the tool outside this repository, set `ARCHIFY` to its `bin/archify.mjs`, and run, from the root:
 
-1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in` and `money` are a `sequence`.
+1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in`, `money` and `assistant` are a `sequence`.
 2. `node "$ARCHIFY" deliver <type> docs/diagrams/<name>.json docs/diagrams/<name>.html --quality showcase --json`. Delete the `<name>.delivery.json` it leaves: it has the paths of your computer.
 3. Open the page, choose **Export**, then **SVG**, and save it over `docs/diagrams/<name>.svg`.

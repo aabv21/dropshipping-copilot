@@ -56,6 +56,8 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .aside { padding: .75rem; border-radius: var(--radius-control); background: var(--bg); }
 /* Something the app proposes and nobody has agreed to yet. */
 .draft { display: grid; gap: .75rem; padding: 1rem; border: 2px dashed var(--textMuted); border-radius: var(--radius-control); }
+/* Its names are short words: better to break the value than one of them. */
+.draft .parts th { overflow-wrap: break-word; hyphens: manual; }
 .learned > li { grid-template-columns: minmax(0, 1fr); }
 
 /* The frame: the same menu below on phones and on top from 56.25rem. In rem, so a doubled text size gives the phone layout. */
@@ -307,6 +309,8 @@ html:has(.sheet[open]) { overflow: hidden; }
 .talk h3 { font-size: var(--type-lead); line-height: 1.3; scroll-margin-top: 4.5rem; }
 .talk .figure { line-height: 1.1; overflow-wrap: anywhere; }
 .source { font-size: var(--type-caption); color: var(--textMuted); }
+/* What the app worked out, next to the words of the assistant. */
+.fact { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding-left: .875rem; border-left: 2px solid var(--border); }
 .questions button { width: 100%; min-height: 3rem; padding: .625rem 0; display: flex; align-items: center; justify-content: space-between; gap: .75rem; border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; cursor: pointer; touch-action: manipulation; }
 .questions li:last-child button { border-bottom: 0; }
 .questions button:hover { text-decoration: underline; }

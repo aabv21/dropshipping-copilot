@@ -22,5 +22,6 @@
 - Nothing can be heard in a test. `src/test/voice.ts` is a browser that listens and one that reads aloud, and `e2e/ask.spec.ts` puts its own in place of the real one, which in a test never answers.
 - `pnpm preview` sends the security headers that the real host has to send, so a file from a new address fails a test in `e2e/` until `hostHeaders`, in `vite.config.ts`, allows it.
 - No test calls a provider. `_shared/assistant/__tests__/sample.ts` answers as Claude and as Jev would, and `integration/assistant.int.test.ts` runs the whole server with them and the local database. Whether the real models do what they should is checked apart, by the owner, with `pnpm assistant:check --spend` and the 230 messages of `cases.ts`.
+- In `e2e/ask.spec.ts` the messages of the page go to the real `handle()`, in the test, with the rows of the local database. The switch of the assistant is one for the whole database, so a test there says for its own page whether it is on.
 - `src/ask/__tests__/same.test.tsx` compares each figure of the assistant with the one on screen.
 - Test data is fictional: `example.com` emails, invented products and amounts.

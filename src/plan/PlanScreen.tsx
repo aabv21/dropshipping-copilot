@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { usePremium } from '../account/usePremium.ts';
+import { useAssistantStatus } from '../ask/useAssistant.ts';
 import { useI18n } from '../i18n/index.ts';
 import { type SaveError, useProfile, useSaveProfile } from '../profile/useProfile.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
@@ -35,6 +36,7 @@ export function PlanScreen() {
   const { t } = useI18n();
   const profile = useProfile();
   const premium = usePremium();
+  const hasAssistant = useAssistantStatus().data?.is_on === true;
   return (
     <>
       <nav aria-label={t('nav.more')}><Link className="btn quiet" to="/more"><Icon name="back" />{t('more.back')}</Link></nav>
@@ -54,7 +56,7 @@ export function PlanScreen() {
           <tbody>
             {ADDS.map((what) => (
               <tr key={what}>
-                <th scope="row">{t(`plan.${what}`)}{what !== 'reports' && <span className="muted small"> {t('plan.soon')}</span>}</th>
+                <th scope="row">{t(`plan.${what}`)}{what !== 'reports' && !(what === 'assistant' && hasAssistant) && <span className="muted small"> {t('plan.soon')}</span>}</th>
                 <td data-plan={t('plan.free')}>{t(`plan.${what}.free`)}</td>
                 <td data-plan={t('plan.premium')}>{t(`plan.${what}.premium`)}</td>
               </tr>

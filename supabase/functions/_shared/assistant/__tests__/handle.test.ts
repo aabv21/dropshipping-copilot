@@ -65,6 +65,11 @@ describe('who can ask', () => {
     expect((await run(message(), all, new Map([...SETTINGS, ['APP_ORIGIN', '']]))).status).toBe(403);
     nothingPaid(all);
   });
+  test('the app’s library may add headers of its own, from the app’s address only', async () => {
+    const asks = { 'access-control-request-headers': 'authorization,content-type,x-supabase-client-platform' };
+    expect((await run(message({}, asks, 'OPTIONS'), world())).headers.get('access-control-allow-headers')).toBe(asks['access-control-request-headers']);
+    expect((await run(message({}, { ...asks, origin: 'https://other.example.com' }, 'OPTIONS'), world())).headers.get('access-control-allow-headers')).toBeNull();
+  });
   test('the browser’s first question gets the app’s address and nothing else', async () => {
     const response = await run(message({}, {}, 'OPTIONS'), world());
     expect(response.status).toBe(204);

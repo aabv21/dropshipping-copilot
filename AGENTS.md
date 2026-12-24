@@ -101,6 +101,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 ## Branches and pull requests
 
 - `main` and `develop` are protected. Work on a branch and open a pull request into `develop`. The owner merges.
+- **One pull request for each block of work, and one commit for each milestone in it.** Don't open one for each task: add to the one that is open.
 - **Don't wait for a merge.** If the previous pull request is still open, branch from it and use its branch as the base. When it is merged, move yours: `git rebase --onto origin/develop <last commit of the previous branch>`.
 - Conventional Commits. **No AI attribution** in commits or pull requests: no `Co-Authored-By`, no "Generated with".
 

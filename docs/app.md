@@ -166,16 +166,24 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 
 ## Asking the app
 
-`<Ask>` puts a button on every screen, and `?ask=1` in the address opens the panel, so the back button closes it. It answers by itself, with no outside service:
+`<Ask>` puts a button on every screen, and `?ask=1` in the address opens the panel, so the back button closes it. What it knows it answers by itself, with no outside service:
 
 - `_shared/ask/facts.ts` has one fact for each question it knows (`QUESTION_KEYS`), computed by the same functions as the screens. `Answer.tsx` puts a fact in words, with where it comes from and the way there. **An answer never has a figure of its own.**
 - `NEEDS`, in `useFacts.ts`, says what each answer comes from. If that was never read, it says so instead of answering. The answers in the panel are always today's.
 - `_shared/ask/match.ts` finds the question that looks most like what was written. With no clear one it offers up to three, and never guesses.
 - Inside a product, the questions are about it, and about its test while one is running. Only those with an answer are offered.
-- What was asked lives in memory while the app is open. It is never stored or sent.
+- What was asked lives in memory while the app is open. It is never stored, and it is sent only to the assistant.
 - To add a question: its key and its fact in `facts.ts`, its words in `match.ts`, what it needs in `NEEDS`, its answer in `Answer.tsx`, and `talk.q.<key>` in both languages.
 
-The voice belongs to the browser (`useDictation.ts`). What it hears is written in the box, and only the person sends it. The first time, the app says that the browser may turn the voice into text on the servers of its maker. Where the app can't listen, like one installed on an iPhone, a phone says to use the microphone of its keyboard. Reading aloud (`useReadAloud.ts`) uses the voice of the device, and is off until the person turns it on in More.
+If the assistant is on (`useAssistantStatus()`), the panel says who reads what is written, and sends it what the app can't answer. What happens to a message is in [`architecture.md`](architecture.md#the-assistant); this is what the panel does:
+
+- **The app goes first.** A tapped question, or a written one that surely is one of its own, never leaves the device or costs a message. Under the second there is a button to ask the assistant after all. With a number in it, it always goes to the assistant: it is something to work out or to write down.
+- The words are the assistant's and the figures are the app's: each fact it used is drawn by `Answer.tsx`, and a line says which is which. With words that weren't fit to show, only the figures are there.
+- **What it prepares isn't saved** (`DraftCard.tsx`). It is an entry when the person presses **Guardar**, or saves it from the usual form. The entry takes the id of the message, so pressing twice, or again after a lost answer, leaves one.
+- One message at a time, and it can be stopped: the words go back to the box. An answer that arrives with the panel closed is there when it opens.
+- When it can't answer, the panel says why, and offers the questions that cost nothing. "It didn't use a message" is said only when the server said so; if its answer never came, nobody knows.
+
+The voice belongs to the browser (`useDictation.ts`). What it hears is written in the box, and only the person sends it. The first time, the app says that the browser may turn the voice into text on the servers of its maker. Where the app can't listen, like one installed on an iPhone, a phone says to use the microphone of its keyboard. Reading aloud (`useReadAloud.ts`) uses the voice of the device, and is off until the person turns it on in More. An answer of the assistant also has a button to hear only that one.
 
 ## The camera
 
@@ -199,7 +207,7 @@ Two separate copies live on the device:
 - Who is signed in comes from the saved session, without asking the server. That only chooses which copy to open; the database decides what each person may read.
 - `clearCache()` empties the device and the memory, and drops any save still waiting. Signing out and deleting the account call it, and neither waits more than 2 seconds for the server.
 - Opening the app always reads again, even if the saved data looks recent.
-- Every request gives up after 12 seconds, reads included.
+- Every request gives up after 12 seconds, reads included; one to the assistant, after 30.
 - Writing needs a connection. A form keeps what was typed and says it wasn't saved.
 
 The service worker is written by hand because the usual plugin (`vite-plugin-pwa`) depends on a package that lost its proof of origin, and our dependency policy refuses it. The build writes the list of files and their version at the top of `dist/sw.js`. It only exists in the built app: try it with `pnpm build && pnpm preview`.
