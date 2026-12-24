@@ -1,0 +1,97 @@
+-- Downloading everything of one's own, and deleting the account after proving who is asking.
+begin;
+
+create extension if not exists pgtap with schema extensions;
+
+select plan(19);
+
+insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
+insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
+values
+  ('11111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'user-a@example.com', '{}', '{}'),
+  ('22222222-2222-2222-2222-222222222222', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'user-b@example.com', '{}', '{}');
+insert into auth.sessions (id, user_id) values (gen_random_uuid(), '11111111-1111-1111-1111-111111111111');
+insert into public.entitlements (user_id, granted) values ('11111111-1111-1111-1111-111111111111', true), ('22222222-2222-2222-2222-222222222222', true);
+update public.profiles set display_name = 'Ana' where user_id = '11111111-1111-1111-1111-111111111111';
+update public.profiles set display_name = 'Leo' where user_id = '22222222-2222-2222-2222-222222222222';
+
+-- A table from some later day, to prove that nobody has to remember to add it to the download.
+create table public.later_notes (user_id uuid primary key references auth.users on delete cascade, note text check (note <> ''));
+alter table public.later_notes enable row level security;
+create policy "later_notes_select_own" on public.later_notes for select to authenticated using (user_id = (select auth.uid()));
+grant select on public.later_notes to authenticated;
+insert into public.later_notes values ('11111111-1111-1111-1111-111111111111', 'mine'), ('22222222-2222-2222-2222-222222222222', 'theirs');
+
+create function pg_temp.sign_in(p_user text, p_seconds_ago int) returns text language sql as $$
+  select set_config('request.jwt.claims', json_build_object(
+    'sub', p_user, 'role', 'authenticated', 'email', 'user-a@example.com',
+    'amr', json_build_array(
+      json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint - 90000),
+      json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint - p_seconds_ago)
+    )
+  )::text, true);
+$$;
+
+select is_empty(
+  $$
+    select c.relname::text
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_attribute a on a.attrelid = c.oid and a.attname = 'user_id'
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not has_table_privilege('authenticated', c.oid, 'select')
+  $$,
+  'a person can read every table with rows of theirs, or the download would miss it'
+);
+
+select is_empty(
+  $$
+    select c.relname::text
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_attribute a on a.attrelid = c.oid and a.attname = 'user_id'
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not exists (
+      select from pg_catalog.pg_constraint f
+      where f.conrelid = c.oid and f.confrelid = 'auth.users'::regclass and f.confdeltype = 'c' and f.conkey = array[a.attnum]
+    )
+  $$,
+  'every table with rows of theirs is erased with the account, or deleting it would fail'
+);
+
+set local role anon;
+select throws_ok($$ select public.export_my_data() $$, '42501', null, 'nobody downloads without signing in');
+select throws_ok($$ select public.delete_my_account() $$, '42501', null, 'nobody deletes without signing in');
+reset role;
+
+set local role authenticated;
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111', 60);
+
+select is(public.export_my_data() ->> 'email', 'user-a@example.com', 'the download says whose it is');
+select is(public.export_my_data() #>> '{data,profiles,0,display_name}', 'Ana', 'it has the profile');
+select is(public.export_my_data() #>> '{data,entitlements,0,granted}', 'true', 'it has the premium access');
+select is(public.export_my_data() #>> '{data,later_notes,0,note}', 'mine', 'it has the tables that came later');
+select unalike(public.export_my_data()::text, '%22222222-%', 'it has nothing of anyone else');
+select is(public.export_my_data() -> 'data' ? 'exchange_rates', false, 'it leaves out what belongs to nobody');
+
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111', 601);
+select throws_ok($$ select public.delete_my_account() $$, 'P0001', 'reauth_required', 'a sign-in from more than 10 minutes ago is not enough');
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111', -400);
+select throws_ok($$ select public.delete_my_account() $$, 'P0001', 'reauth_required', 'nor one from the future');
+select set_config('request.jwt.claims', '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}', true);
+select throws_ok($$ select public.delete_my_account() $$, 'P0001', 'reauth_required', 'nor a session that does not say when it began');
+
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111', 60);
+select lives_ok($$ select public.delete_my_account() $$, 'a recent sign-in is enough');
+select lives_ok($$ select public.delete_my_account() $$, 'asking again, after losing the answer, is not an error');
+reset role;
+
+select is(
+  (select count(*)::int from (
+    select user_id from public.profiles union all select user_id from public.entitlements union all select user_id from public.later_notes
+    union all select user_id from auth.sessions union all select id from auth.users
+  ) rows (user_id) where user_id = '11111111-1111-1111-1111-111111111111'),
+  0, 'nothing of theirs is left, sessions included'
+);
+select is((select count(*)::int from public.invitations where email = 'user-a@example.com'), 0, 'not even the email in the invitation');
+select is((select display_name from public.profiles where user_id = '22222222-2222-2222-2222-222222222222'), 'Leo', 'the other person keeps their profile');
+select is((select count(*)::int from public.invitations where email = 'user-b@example.com'), 1, 'and their invitation');
+
+select * from finish();
+rollback;

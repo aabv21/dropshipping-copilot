@@ -6,22 +6,39 @@ A web app, for phone and desktop, that helps someone who sells by dropshipping i
 
 ## Status
 
-Foundation in progress: the project base is in place, with no screens yet.
+The foundation is done. It isn't published yet. Someone with an invitation can:
+
+- sign in with a code sent to their email, with no password;
+- answer five short steps: where they sell, their test budget, their channels, what they like to sell, and their experience;
+- see how many product tests that budget allows, and change it at any time;
+- install the app on a phone or computer, and open it with no connection on the last data;
+- use it in Spanish or English, light or dark;
+- download everything they have saved, or delete their account.
+
+Products, tests and the ledger come next.
 
 ## Quick start
 
-Needs Node 24 and pnpm 11.
+Needs Node 24, pnpm 11 and Docker.
 
 ```bash
 pnpm install
+pnpm db:start   # the local database
+pnpm env:local  # writes .env.local
 pnpm dev        # http://127.0.0.1:5273
 ```
+
+Sign in with `invited@example.com`, and read the code at `http://127.0.0.1:54624`.
 
 ## Documentation
 
 - [`AGENTS.md`](AGENTS.md): how to work in this repository, for people and AI agents.
 - [`docs/architecture.md`](docs/architecture.md): the parts and how they fit.
+- [`docs/app.md`](docs/app.md): languages, themes, offline use and updates.
+- [`docs/database.md`](docs/database.md): tables, rules and who can do what.
+- [`docs/owner-runbook.md`](docs/owner-runbook.md): inviting people, giving premium, turning off a source.
+- [`docs/local-stack.md`](docs/local-stack.md): the local database, its ports and its emails.
 - [`docs/testing.md`](docs/testing.md): what is tested, and how to run it.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): branches, CI and dependencies.
 
-Private and unlicensed: all rights reserved.
+No license: the code is public to read, and all rights are reserved.

@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Dropshipping Copilot: the parts",
+    "locale": "en",
+    "output": "docs/diagrams/system-context.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "cellW": 190,
+    "cellH": 64,
+    "gapX": 190,
+    "gapY": 90,
+    "origin": [
+      90,
+      90
+    ]
+  },
+  "components": [
+    {
+      "id": "sw",
+      "type": "frontend",
+      "label": "Service worker",
+      "sublabel": "the app's files",
+      "row": 0,
+      "col": 0,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "The app",
+      "sublabel": "React, static files",
+      "row": 1,
+      "col": 0,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "idb",
+      "type": "database",
+      "label": "IndexedDB",
+      "sublabel": "the last data read",
+      "row": 2,
+      "col": 0,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "owner",
+      "type": "external",
+      "label": "Owner's commands",
+      "sublabel": "pnpm invite, premium",
+      "row": 3,
+      "col": 1,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Sign-in",
+      "sublabel": "Supabase Auth",
+      "row": 0,
+      "col": 1,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "rest",
+      "type": "backend",
+      "label": "REST API",
+      "sublabel": "PostgREST",
+      "row": 1,
+      "col": 1,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "Postgres",
+      "sublabel": "rules, functions, pg_cron",
+      "row": 2,
+      "col": 1,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "mail",
+      "type": "external",
+      "label": "Email service",
+      "sublabel": "local mailbox today",
+      "row": 0,
+      "col": 2,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "opt",
+      "type": "external",
+      "label": "Google, Turnstile",
+      "sublabel": "optional, off by default",
+      "row": 1,
+      "col": 2,
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "trm",
+      "type": "external",
+      "label": "datos.gov.co",
+      "sublabel": "official dollar rate",
+      "row": 2,
+      "col": 2,
+      "size": [
+        190,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "The person's device",
+      "wraps": [
+        "sw",
+        "app",
+        "idb"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Supabase project",
+      "wraps": [
+        "auth",
+        "rest",
+        "pg"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "sw-app",
+      "from": "sw",
+      "to": "app",
+      "label": "opens it offline",
+      "labelAt": [
+        185,
+        203
+      ]
+    },
+    {
+      "id": "app-idb",
+      "from": "app",
+      "to": "idb",
+      "label": "keeps, clears",
+      "labelAt": [
+        185,
+        357
+      ]
+    },
+    {
+      "id": "app-auth",
+      "from": "app",
+      "to": "auth",
+      "label": "email, code",
+      "labelAt": [
+        422,
+        112
+      ]
+    },
+    {
+      "id": "app-rest",
+      "from": "app",
+      "to": "rest",
+      "label": "own token",
+      "variant": "emphasis",
+      "labelAt": [
+        422,
+        300
+      ]
+    },
+    {
+      "id": "rest-pg",
+      "from": "rest",
+      "to": "pg",
+      "label": "row-level security",
+      "variant": "security",
+      "labelAt": [
+        565,
+        357
+      ]
+    },
+    {
+      "id": "auth-mail",
+      "from": "auth",
+      "to": "mail",
+      "label": "6-digit code"
+    },
+    {
+      "id": "auth-opt",
+      "from": "auth",
+      "to": "opt",
+      "label": "if set up",
+      "variant": "dashed"
+    },
+    {
+      "id": "pg-trm",
+      "from": "pg",
+      "to": "trm",
+      "label": "every 6 hours"
+    },
+    {
+      "id": "owner-pg",
+      "from": "owner",
+      "to": "pg",
+      "label": "service key, by API",
+      "variant": "security",
+      "labelAt": [
+        565,
+        518
+      ]
+    }
+  ]
+}

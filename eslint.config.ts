@@ -4,14 +4,19 @@ import security from 'eslint-plugin-security';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'src/lib/database.types.ts'] },
+  { ignores: ['dist/**', 'coverage/**', 'test-results/**', 'src/lib/database.types.ts'] },
   tseslint.configs.strictTypeChecked,
   security.configs.recommended,
   reactHooks.configs.flat['recommended-latest'],
   { languageOptions: { parserOptions: { projectService: true } } },
   {
+    // The compiler already limits every index to known keys, and `noUncheckedIndexedAccess` covers the rest.
+    // Anything keyed by outside text uses a Map.
+    rules: { 'security/detect-object-injection': 'off' },
+  },
+  {
     // Node tooling reads repo paths it builds itself, never a path from outside input.
-    files: ['scripts/**/*.ts', 'integration/**/*.ts'],
+    files: ['scripts/**/*.ts', 'integration/**/*.ts', 'e2e/**/*.ts'],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
   },
 );

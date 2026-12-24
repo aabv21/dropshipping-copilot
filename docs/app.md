@@ -1,0 +1,45 @@
+# The app
+
+## Languages
+
+Every text is in `src/i18n/en.ts` and `src/i18n/es.ts`, with the same keys. TypeScript refuses an unknown key, and a test compares the blanks (`{n}`). The app opens in the first language of the device it supports, or in Spanish. A person's choice is kept on the device.
+
+## Themes and styles
+
+`src/theme/tokens.css` holds the colors for light and dark. With no choice made, CSS alone follows the device. A choice sets `data-theme` on the page.
+
+Styles are plain CSS, in `src/theme/app.css`. The layout depends on the width of the app in `rem`, not on the screen: someone who doubles the text size on a computer gets the phone layout instead of a broken one.
+
+## Signing in and the first steps
+
+`src/auth/` asks for an email, then for the 6-digit code. Google shows only if the sign-in service says it is on, and the bot check only if its key is set. The tab remembers that a code is on its way, because a phone may reload the app while the person reads their email.
+
+After that, `src/app/App.tsx` reads the profile and decides: the first steps if they were never finished, or the app. For that it waits for a fresh answer from the server, because the saved copy can be older than the last change.
+
+- The first steps save at each "Next". The step someone was on is kept on the device, so a reload doesn't start over.
+- **A form keeps only what the person changed.** Everything else follows the latest data, so a late answer fills in what they left alone and never touches what they wrote.
+- The profile and budget forms are the same in the first steps and in More.
+- In More, each panel has its own address (`/more?open=budget`), so the back button closes it and a link can open it.
+
+**Language and appearance belong to the device**, and work with no connection. The account keeps a copy of the last device used. A device where nobody has chosen takes the account's. The sign-in email keeps the language of the first sign-in.
+
+## With no connection
+
+Two separate copies live on the device:
+
+| Copy | Where | What |
+|---|---|---|
+| The app's files | the service worker, `src/sw.ts` | everything the build produced, saved on the first visit |
+| The person's last data | IndexedDB, `src/lib/offlineCache.ts` | the answers already read, one entry per person |
+
+- The app opens at once with the last data. With no connection, or after 4 seconds without an answer, it says when that data was read.
+- Who is signed in comes from the saved session, without asking the server. That only chooses which copy to open; the database decides what each person may read.
+- `clearCache()` empties the device and the memory, and drops any save still waiting. Signing out and deleting the account call it, and neither waits more than 2 seconds for the server.
+- Opening the app always reads again, even if the saved data looks recent.
+- Writing needs a connection. A form keeps what was typed and says it wasn't saved.
+
+The service worker is written by hand because the usual plugin (`vite-plugin-pwa`) depends on a package that lost its proof of origin, and our dependency policy refuses it. The build writes the list of files and their version at the top of `dist/sw.js`. It only exists in the built app: try it with `pnpm build && pnpm preview`.
+
+## Updates
+
+A new version downloads in the background and waits. The person sees "There is a new version" and decides when to update, so nobody loses a form halfway.

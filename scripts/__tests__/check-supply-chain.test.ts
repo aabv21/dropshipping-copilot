@@ -10,35 +10,46 @@ minimumReleaseAge: 4320 # minutes (3 days)
 minimumReleaseAgeExclude: []
 trustPolicy: no-downgrade # installs fail if trust evidence regresses
 blockExoticSubdeps: true
+strictDepBuilds: true
+dangerouslyAllowAllBuilds: false
+engineStrict: true
 `;
 
 test("the repo's own pnpm-workspace.yaml passes", () => {
   expect(supplyChainProblems(readFileSync(new URL('../../pnpm-workspace.yaml', import.meta.url), 'utf8'))).toEqual([]);
 });
 
-test('a config with both settings and no exclusions passes', () => {
+test('a config with every setting passes, and so does a longer waiting time', () => {
   expect(supplyChainProblems(GOOD)).toEqual([]);
+  expect(supplyChainProblems(GOOD.replace('4320', '10080'))).toEqual([]);
 });
 
-test('a missing or weakened trustPolicy fails', () => {
-  expect(supplyChainProblems(GOOD.replace(/^trustPolicy:.*$/m, ''))).toEqual(['trustPolicy must be no-downgrade']);
-  expect(supplyChainProblems(GOOD.replace('trustPolicy: no-downgrade', 'trustPolicy: off'))).toEqual([
-    'trustPolicy must be no-downgrade',
-  ]);
+test.each([
+  ['trustPolicy', 'no-downgrade', 'off', 'trustPolicy must be no-downgrade'],
+  ['minimumReleaseAge', '4320', '0', 'minimumReleaseAge must be at least 4320 minutes'],
+  ['minimumReleaseAge', '4320', '1', 'minimumReleaseAge must be at least 4320 minutes'],
+  ['minimumReleaseAge', '4320', "'4320'", 'minimumReleaseAge must be at least 4320 minutes'],
+  ['minimumReleaseAgeExclude', '[]', "['left-pad']", 'minimumReleaseAgeExclude must be an empty list'],
+  ['blockExoticSubdeps', 'true', 'false', 'blockExoticSubdeps must be true'],
+  ['strictDepBuilds', 'true', 'false', 'strictDepBuilds must be true'],
+  ['dangerouslyAllowAllBuilds', 'false', 'true', 'dangerouslyAllowAllBuilds must be false'],
+  ['engineStrict', 'true', 'false', 'engineStrict must be true'],
+])('%s: %s weakened to %s, or missing, fails', (key, good, weak, problem) => {
+  expect(supplyChainProblems(GOOD.replace(`${key}: ${good}`, `${key}: ${weak}`))).toEqual([problem]);
+  expect(supplyChainProblems(GOOD.split('\n').filter((line) => !line.startsWith(`${key}:`)).join('\n'))).toEqual([problem]);
 });
 
-test('a missing or zero minimumReleaseAge fails', () => {
-  expect(supplyChainProblems(GOOD.replace(/^minimumReleaseAge:.*$/m, ''))).toEqual([
-    'minimumReleaseAge must be set to a positive number of minutes',
-  ]);
-  expect(supplyChainProblems(GOOD.replace('minimumReleaseAge: 4320', 'minimumReleaseAge: 0'))).toEqual([
-    'minimumReleaseAge must be set to a positive number of minutes',
-  ]);
+test.each([
+  ['a plain key', "trustPolicyExclude:\n  - 'semver@6.3.1'\n"],
+  ['an empty list', 'trustPolicyExclude: []\n'],
+  ['a quoted key', '"trustPolicyExclude": [semver]\n'],
+  ['a space before the colon', 'trustPolicyExclude : [semver]\n'],
+])('trustPolicyExclude fails when written as %s', (_name, line) => {
+  expect(supplyChainProblems(GOOD + line)).toEqual(['trustPolicyExclude must not be present']);
 });
 
-test('any trustPolicyExclude key fails, even an empty one', () => {
-  expect(supplyChainProblems(`${GOOD}trustPolicyExclude:\n  - 'semver@6.3.1'\n`)).toEqual([
-    'trustPolicyExclude must not be present',
-  ]);
-  expect(supplyChainProblems(`${GOOD}trustPolicyExclude: []\n`)).toEqual(['trustPolicyExclude must not be present']);
+test('a file that YAML readers could read in different ways fails', () => {
+  expect(supplyChainProblems(`${GOOD}"trustPolicy": off\n`)).toEqual(['the file is not valid YAML']);
+  expect(supplyChainProblems(`${GOOD}packages: [`)).toEqual(['the file is not valid YAML']);
+  expect(supplyChainProblems('')).toEqual(['the file is not a list of settings']);
 });

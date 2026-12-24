@@ -13,6 +13,8 @@
 - **Quality**: `pnpm check:supply-chain`, `typecheck`, `lint`, `test` and `build`.
 - **Security**: gitleaks over the full history and `pnpm audit --audit-level=high`.
 - **Actions**: actionlint and zizmor over the workflows.
+- **Database**: builds the database from the migrations, runs `pnpm db:test`, `pnpm db:lint` and `pnpm test:int`, and fails when `src/lib/database.types.ts` differs from the migrations.
+- **E2E**: builds the app and runs `pnpm e2e` in a browser against a new local database.
 
 `codeql.yml` analyzes the code once the repository is public. `release.yml` tags and publishes a merged `release: vX.Y.Z` pull request into `main`. Every action is pinned to a commit SHA, and jobs get read-only `contents` permission unless they need more.
 
@@ -32,8 +34,8 @@ holds the settings pnpm 11 reads instead of `.npmrc`:
 - `engineStrict: true`: a dependency whose `engines` excludes this repo's Node fails the install.
 - There is no `allowBuilds` list: no dependency has needed its build script. Add one, with the reason, only when a real install proves it.
 
-`pnpm check:supply-chain` (`scripts/check-supply-chain.ts`) fails if `pnpm-workspace.yaml` loses
-`trustPolicy: no-downgrade` or `minimumReleaseAge`, or gains a `trustPolicyExclude`.
+`pnpm check:supply-chain` (`scripts/check-supply-chain.ts`) reads the file with a real YAML parser and
+fails if any of these settings is missing or weaker, or if a `trustPolicyExclude` appears.
 
 **Updating a dependency:** edit `package.json`, run `pnpm install` (not `--frozen-lockfile`), run
 the gate, and commit both files together. A lockfile change must always come from a local
