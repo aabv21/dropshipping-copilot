@@ -167,6 +167,17 @@ test('what is refused is kept, and never proposed again', async () => {
   expect(screen.queryByRole('heading', { name: 'Ya van 3 veces' })).not.toBeInTheDocument();
 });
 
+test('refusing what repeats leaves alone what the person already taught', async () => {
+  const taught = lessonRow({ ...DEAR, id: 'l-taught', kind: 'reminder', points: 0, text: 'En mis palabras.', source: 'correction' });
+  const server = threeLost();
+  server.lessons = [taught];
+  open('/radar/p-1');
+  await card('Ya van 3 veces');
+  await press('No aprender esto');
+  await screen.findByText('No lo aprende, y no te lo vuelve a proponer.');
+  expect(server.lessons).toMatchObject([{ state: 'refused', source: 'results' }, { id: 'l-taught', state: 'active', text: 'En mis palabras.', source: 'correction' }]);
+});
+
 test('after saying why a test was lost it asks the same, and three in a row take the place of what was said of one', async () => {
   const server = threeLost(['price', null, null]);
   const router = open('/radar/p-2');

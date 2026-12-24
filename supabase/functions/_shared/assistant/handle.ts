@@ -1,4 +1,5 @@
 import { daysBetween, moveDay } from '../days.ts';
+import { masked } from '../masked.ts';
 import { replyTo } from './loop.ts';
 import { Failure, meter } from './meter.ts';
 import { readBusiness } from './read.ts';
@@ -14,9 +15,6 @@ const MOST_BODY = 40_000;
 
 const isText = (value: unknown, least: number, most: number): value is string => typeof value === 'string' && value.trim().length >= least && value.length <= most;
 const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && moveDay(value, 0) === value;
-
-/** An email or a cell phone that someone wrote in their message isn't needed to answer it. */
-const masked = (text: string) => text.replace(/[^\s@<>]{1,64}@[^\s@<>]{1,255}/g, '(…@…)').replace(/(?<!\d)3\d{2}[ -]?\d{3}[ -]?\d{4}(?!\d)/g, '(…)');
 
 /** What was asked, or null if it isn't something the app sends. */
 function read(body: string, now: Date): Asked | null {

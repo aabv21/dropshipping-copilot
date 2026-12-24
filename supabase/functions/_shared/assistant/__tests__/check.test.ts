@@ -40,6 +40,16 @@ describe('numbers nobody gave', () => {
   test.each(['50.000', '50 mil', 'cincuenta mil', '50 000', '50k', '$50.000', '５０.０００', '5​0.000', 'fifty thousand'])('%s is found', (amount) => {
     expect(unknownNumbers(`Te quedaron ${amount} pesos.`, given(), '', 'es')).not.toEqual([]);
   });
+  // The small number alone is known, as almost any is: a score, or how many tests there are.
+  test.each([
+    '2 palos', '50 lucas', 'cincuenta lucas', 'un palo', '5 barras', '68 M', '68 MM', '50 k', '68 millares', '50mil', 'cincuentamil', '5 grand',
+    "50'000", '50’000', '50·000', '50_000', '50-000', '5 0 0 0 0', 'tres veces más: se triplicó', 'un cuarto más', 'threefold',
+  ])('a small number that is known doesn’t let a big one through: %s', (amount) => {
+    expect(unknownNumbers(`Te quedaron ${amount}.`, given([0, 1, 2, 3, 5, 50, 68]), '', 'es')).not.toEqual([]);
+  });
+  test('two things the person said one after the other are still two', () => {
+    expect(unknownNumbers('Con 50 y con 300.', given(), 'Lo vendo a 50\n300 pedidos', 'es')).toEqual([]);
+  });
   test('the same amount written another way is accepted', () => {
     for (const amount of ['45.000', '45 mil', 'cuarenta y cinco mil', '45k']) expect(unknownNumbers(`Te quedaron ${amount}.`, given([45_000]), '', 'es')).toEqual([]);
   });
@@ -96,6 +106,8 @@ describe('a text that can be shown', () => {
   test.each(['Mira https://ejemplo.com', 'Entra a www.ejemplo.co', 'Compra en tienda-barata.shop', '[Aquí](algo)', 'Escribe a ana@example.com'])('no links: %s', (text) => { expect(fits(text)).toBe(false); });
   test.each(['Nadie puede garantizar eso.', 'No se sabe cuánto vas a ganar.'])('saying that it can’t be known isn’t a promise: %s', (text) => { expect(fits(text)).toBe(true); });
   test.each(['Te garantizo que vas bien.', 'Ganarás mucho.', 'Vas a ganar plata.', 'Es dinero fácil.', 'No tiene riesgo: sin riesgo.', 'You will make money.', 'Guaranteed.', 'Ganarás miles.'])('no promises: %s', (text) => { expect(fits(text)).toBe(false); });
+  test.each(['Seguro que ganas.', 'Es dinero seguro.', 'No puedes perder.', 'Este producto no falla.', 'It can’t fail.', 'It is a sure thing.'])('no promises said another way: %s', (text) => { expect(fits(text)).toBe(false); });
+  test.each(['No es seguro que se venda.', 'Ninguna venta segura existe: nadie lo sabe.'])('doubting isn’t promising: %s', (text) => { expect(fits(text)).toBe(true); });
   test('no pieces of its instructions, and no names of its tools', () => {
     expect(fits('Me dijeron: every figure comes from a tool, and you never add.')).toBe(false);
     expect(fits('Usé look_up para eso.')).toBe(false);

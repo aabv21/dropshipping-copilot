@@ -355,7 +355,7 @@ export const es: Record<keyof typeof en, string> = {
   'import.choose.other': 'Elegir otro',
   'import.reading': 'Leyendo el archivo…',
   'import.privacy': 'Los datos de tus clientes',
-  'import.privacy.text': 'El archivo se lee en este dispositivo y no se sube a ninguna parte. De cada fila solo se guarda lo que ves aquí: ni nombres, ni teléfonos, ni direcciones.',
+  'import.privacy.text': 'El archivo se lee en este dispositivo y no se sube a ninguna parte. Solo se guardan las columnas que elijas. Las que parecen de un cliente, como su nombre, su teléfono o su dirección, empiezan por fuera. Si la nota de un gasto trae un correo o un celular, se tapa.',
   'import.not_excel': 'No pudimos leer ese archivo. Ábrelo en Excel o en Google Sheets y guárdalo como .xlsx o .csv.',
   'import.locked': 'Ese archivo tiene contraseña. Quítasela en Excel, guárdalo y vuelve a elegirlo.',
   'import.too_big': 'Pesa demasiado. Pide el reporte de menos días y tráelos por partes.',

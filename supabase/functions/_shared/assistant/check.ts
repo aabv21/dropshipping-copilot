@@ -33,12 +33,17 @@ const UNITS = new Map(Object.entries({
 const SCALES = new Map(Object.entries({
   mil: 1e3, millon: 1e6, millones: 1e6, billon: 1e12, billones: 1e12, thousand: 1e3, million: 1e6, millions: 1e6, billion: 1e9,
 }));
-/** Only right after the digits, as in "80k". */
-const SHORT = new Map(Object.entries({ k: 1e3, m: 1e6, mm: 1e6 }));
+/** Only after a number, as in "80k" or "2 palos". Alone they are something else. */
+const AFTER = new Map(Object.entries({
+  k: 1e3, m: 1e6, mm: 1e6, luca: 1e3, lucas: 1e3, palo: 1e6, palos: 1e6, barra: 1e6, barras: 1e6, millar: 1e3, millares: 1e3, grand: 1e3,
+}));
 /** Alone they aren't an amount: "un gasto", "the one you like". */
 const ARTICLES = new Set(['un', 'uno', 'una', 'one']);
 /** An amount that nobody worked out, however it is said. */
-const VAGUE = new Set(['doble', 'triple', 'mitad', 'tercio', 'docena', 'docenas', 'cientos', 'half', 'twice', 'double', 'dozen', 'dozens', 'hundreds', 'thousands']);
+const VAGUE = new Set(['doble', 'triple', 'mitad', 'tercio', 'tercios', 'cuarto', 'cuarta', 'quinta', 'docena', 'docenas', 'cientos', 'centenar', 'centenares', 'millares', 'lucas', 'palos',
+  'half', 'quarter', 'twice', 'double', 'dozen', 'dozens', 'hundreds', 'thousands', 'grand']);
+/** "Se triplicó", "threefold", and an amount with its words stuck together, as in "cincuentamil". */
+const VAGUE_TOO = /^(?:du|tri|cuadru|quintu)pli[cq]|^(?:doubl|tripl|quadrupl)(?:ed|es|ing)$|.fold$|(?:nta|nte|cien|ento|entos|entas|ce)mil$/;
 
 /** What a word is worth. A few are a number in one language and something else in the other. */
 const worth = (word: string, locale: Locale): number | undefined => (word === 'once' ? (locale === 'es' ? 11 : undefined) : word === 'ten' ? (locale === 'en' ? 10 : undefined) : UNITS.get(word));
@@ -67,13 +72,15 @@ function find(text: string, locale: Locale): Found[] {
   for (const { 0: word, index } of text.matchAll(/\d[\d.,]*|\p{L}+/gu)) {
     const token = word.replace(/[.,]+$/, '');
     const gap = text.slice(to, index);
-    if (last !== 'none' && !(gap === '' ? SHORT.has(token) : /^[\s-]+$/.test(gap))) close();
+    if (last !== 'none' && !(gap === '' ? AFTER.has(token) : /^[\s-]+$/.test(gap))) close();
     const start = () => { if (last === 'none') from = index; };
     const end = () => { to = index + token.length; joins = ''; };
 
     const isDigits = /^\d/.test(token);
+    // "50-000", "50/000": a piece of a number, whatever parts it. Nothing worked out is written so.
+    if (/^0\d/.test(token)) { close(); found.push({ said: token, value: null }); to = index + token.length; continue; }
     const value = isDigits ? read(token) : worth(token, locale);
-    const scale: number | undefined = last === 'number' && gap === '' ? SHORT.get(token) : SCALES.get(token);
+    const scale: number | undefined = SCALES.get(token) ?? (last === 'number' ? AFTER.get(token) : undefined);
     if (value !== undefined) {
       const follows = joins === 'y' ? current >= 20 && current % 10 === 0 && value < 10
         : joins === 'and' ? !isDigits && value < 100 && current % 100 === 0
@@ -103,7 +110,7 @@ function find(text: string, locale: Locale): Found[] {
       if (!/^\s+[\p{L}\d]/u.test(text.slice(to))) { to = until; close(); }
     } else {
       close();
-      if (VAGUE.has(token) || (token === 'miles' && locale === 'es')) found.push({ said: token, value: null });
+      if (VAGUE.has(token) || VAGUE_TOO.test(token) || (token === 'miles' && locale === 'es')) found.push({ said: token, value: null });
       to = index + token.length;
     }
   }
@@ -111,8 +118,10 @@ function find(text: string, locale: Locale): Found[] {
   return found;
 }
 
-/** "50 000" is one number. */
-const spaced = (text: string) => text.replace(/(?<=\d)\s(?=\d{3}(?!\d))/g, '');
+/** "50 000" is one number. In two lines they are two. */
+const spaced = (text: string) => text.replace(/(?<=\d) (?=\d{3}(?!\d))/g, '');
+/** For what the assistant writes, so are "50'000" and "5 0 0 0 0". */
+const joined = (text: string) => text.replace(/(?<=\d)[\s'’·_]+(?=\d)/g, '');
 
 /** The amounts a text says, in digits or in words of either language. */
 export const numbersIn = (text: string, locale: Locale): number[] => find(spaced(plain(text)), locale).flatMap(({ value }) => value ?? []);
@@ -158,15 +167,16 @@ export function unknownNumbers(text: string, given: Given, said: string, locale:
   return [
     ...strange,
     ...days.filter((day) => !isKnown(day)).map((day) => day.said),
-    ...find(spaced(rest.replace(RULES, (rule) => ' '.repeat(rule.length))), locale).filter(({ value }) => value === null || !known.has(value)).map((number) => number.said),
+    ...find(joined(rest.replace(RULES, (rule) => ' '.repeat(rule.length))), locale).filter(({ value }) => value === null || !known.has(value)).map((number) => number.said),
   ];
 }
 
 const LINK = /https?:|www\.|\]\(|\S@\S|\b[\w-]+\.(?:com|co|net|org|io|app|shop|store|xyz|link|me|ly|info|biz)\b/;
 /** What nobody can know: that it will go well. Saying that it can't be known is fine. */
 const PROMISES = [
-  /(?<!\b(?:no|nadie|ni)\b[^.]{0,20})garanti[zc]/, /\baseguro que\b/, /(?<!\b(?:cuanto|si) )\b(?:ganaras|venderas|vas a (?:ganar|vender))\b/, /\b(?:dinero|plata) facil\b/, /\bsin riesgo\b/,
-  /(?<!\b(?:no|not|nobody|never|can't|cannot|don't)\b[^.]{0,20})guarantee/, /(?<!\b(?:how much|if) )\byou(?: will|'ll| are going to|'re going to) (?:earn|make|sell|profit)\b/, /\beasy money\b/, /\b(?:risk.free|no risk|get rich)\b/,
+  /(?<!\b(?:no|nadie|ni)\b[^.]{0,20})garanti[zc]/, /\baseguro que\b/, /(?<!\b(?:no|ni)\b[^.]{0,20})\bseguro que\b/, /(?<!\b(?:no|ningun|ninguna|ni)\b[^.]{0,20})\b(?:dinero|plata|exito|ganancia|venta)s? segur[oa]s?\b/,
+  /\bno (?:puedes|vas a|se puede) (?:perder|fallar)\b/, /\b(?:no|nunca) falla\b/, /(?<!\b(?:cuanto|si) )\b(?:ganaras|venderas|vas a (?:ganar|vender))\b/, /\b(?:dinero|plata) facil\b/, /\bsin riesgo\b/,
+  /(?<!\b(?:no|not|nobody|never|can't|cannot|don't)\b[^.]{0,20})guarantee/, /(?<!\b(?:how much|if) )\byou(?: will|'ll| are going to|'re going to) (?:earn|make|sell|profit)\b/, /\beasy money\b/, /\bsure thing\b/, /\b(?:can't|cannot|never) (?:fail|fails|lose|miss)\b/, /\b(?:risk.free|no risk|get rich)\b/,
 ];
 /** The name of a tool or of a field: words for the machine. */
 const INSIDE = /\b[a-z]+_[a-z]/;

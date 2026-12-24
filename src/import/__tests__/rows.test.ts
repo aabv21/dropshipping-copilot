@@ -140,6 +140,13 @@ test('expenses: a day, an amount and what it was', () => {
   expect(problems).toEqual([{ at: 3, what: 'import.wrong.expense' }]);
 });
 
+test('an email or a cell phone in a note isn\'t kept', () => {
+  const file = table(['Día', 'Valor', 'Detalle'], ['2026-12-03', '35.000', 'Devolución a Ana 300 123 4567, ana@example.com']);
+  const { expenses } = toExpenses(file, new Map([[0, 'day'], [1, 'amount'], [2, 'note']]), { ...ANSWERS, kinds: new Map([['', 'other']]) });
+  expect(JSON.stringify(expenses)).not.toMatch(/300|example/);
+  expect(expenses).toMatchObject([{ amount: 35_000, note: 'Devolución a Ana (…), (…@…)' }]);
+});
+
 describe('recognizing what is already there', () => {
   test('the same row always gets the same id, another one another, and two alike are two', async () => {
     const id = await rowId(['order', '48211', '2026-12-03'], 0);

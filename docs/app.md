@@ -100,7 +100,7 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 
 `/ledger/import`, in three steps: the file, its columns, and what it will bring. Nothing is saved before the last one.
 
-- **The file stays on the device.** `readFile.ts` reads it there, up to 5 MB and 2,000 rows. A column that looks like something of a customer starts left out, its data isn't shown, and only the columns the person chose are sent. The person can still choose it, because the guess may be wrong: "Nombre" can be the name of a product.
+- **The file stays on the device.** `readFile.ts` reads it there, up to 5 MB and 2,000 rows. A column that looks like something of a customer starts left out, its data isn't shown, and only the columns the person chose are sent. The person can still choose it, because the guess may be wrong: "Nombre" can be the name of a product. An email or a cell phone in the note of an expense is hidden before saving it.
 - `readCsv.ts` and `readXlsx.ts` are our own, for the reason that the writers are. What a file is comes from what it has, not from its name. An Excel file is opened only up to 50 MB, whatever size it says it has.
 - `columns.ts` has the names that the reports of here give to each column and to each state. What isn't there is asked: once for each word, whatever the number of rows. A day like 03/12 is asked too, unless another row settles which number is the month.
 - **Bringing the file again repeats nothing.** `ids.ts` makes the id of a row from the number of the order and its day. Without a number, from the day, the product, the units and the price, which don't change from one report to the next. Two rows alike in all of that are two orders. An expense uses its day, its amount, its product and its note.

@@ -142,7 +142,7 @@ export function Repeated({ tested, all }: { tested: Tested; all: readonly Tested
   const { niche, outcome, reason, priceFrom, tests } = found;
   const draft = outcome === 'won' ? draftOfWins(niche, i18n) : draftOfReason(reason, niche, priceFrom, 'results', i18n);
   if (draft === null) return null;
-  // The same, said by the person after one of them: this takes its place.
+  // The same, said by the person after one of them: this takes its place, unless they refuse it.
   const replaced = lessons?.find((lesson) => reason !== null && lesson.niche === niche && lesson.reason === reason)?.id;
   const rows = all.filter(({ test }) => tests.includes(test.id));
   const answers = [['rule', 'lesson.learn', 'primary'], ['reminder', 'lesson.only', ''], ['refused', 'lesson.refuse', 'quiet']] as const;
@@ -162,7 +162,7 @@ export function Repeated({ tested, all }: { tested: Tested; all: readonly Tested
       <p>{t(draft.points < 0 ? 'lesson.if.down' : 'lesson.if.up', { about: sayAbout(draft, i18n), n: Math.abs(draft.points) })}</p>
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
       <div className="actions">
-        {answers.map(([value, label, look]) => <button key={value} type="button" className={`btn ${look}`} aria-disabled={busy} onClick={() => { reply(draft, value, replaced); }}>{t(label)}</button>)}
+        {answers.map(([value, label, look]) => <button key={value} type="button" className={`btn ${look}`} aria-disabled={busy} onClick={() => { reply(draft, value, value === 'refused' ? undefined : replaced); }}>{t(label)}</button>)}
       </div>
     </section>
   );

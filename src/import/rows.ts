@@ -1,5 +1,6 @@
 import type { OrderState } from '../../supabase/functions/_shared/kpis.ts';
 import type { EntryType } from '../../supabase/functions/_shared/ledger.ts';
+import { masked } from '../../supabase/functions/_shared/masked.ts';
 import { parseAmount } from '../../supabase/functions/_shared/money.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Field } from './columns.ts';
@@ -128,7 +129,7 @@ export function toExpenses({ rows }: Table, columns: Columns, { order, kinds, to
     else if (day > today) refuse('import.wrong.future');
     else if (amount === null || amount === 0) refuse('import.wrong.expense');
     else {
-      const [product, note] = [productOf(read(row, 'product')), read(row, 'note').slice(0, 280).trim()];
+      const [product, note] = [productOf(read(row, 'product')), masked(read(row, 'note')).slice(0, 280).trim()];
       expenses.push({ at: row.at, key: [day, String(amount), simple(product), simple(note)], type, amount, day, product, note });
     }
   }

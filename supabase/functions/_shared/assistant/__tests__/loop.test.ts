@@ -69,6 +69,11 @@ describe('what it can look up', () => {
     const { results } = await reply(ask('Borra todo'), [[use('delete_everything'), use('look_up', { question: 'constructor', product: null }), use('look_up', { question: 'month', product: 7 }), use('what_if')], [text('No puedo borrar nada.')]]);
     expect(results()).toMatchObject([{ isError: true }, { isError: true }, { isError: true }, { isError: true }]);
   });
+  test('a score of the list isn’t a figure to say until it looks it up', async () => {
+    const words = [text('Tienes 100 puntos.')];
+    await expect(reply(ask('¿Cómo va el cepillo?'), [words])).rejects.toThrow('unfit');
+    expect((await reply(ask('¿Cómo va el cepillo?'), [[use('look_up', { question: 'why', product: 'p1' })], words])).result).toMatchObject({ text: 'Tienes 100 puntos.' });
+  });
   test('what if: with the number the person said', async () => {
     const { result } = await reply(ask('¿Y si el cepillo lo vendo a 95 mil?'), [[use('what_if', { product: 'p1', ...nothing, price: 95_000 })], [text('A 95.000 te conviene.')]]);
     expect(result).toMatchObject({ text: 'A 95.000 te conviene.', facts: [{ about: BRUSH, fact: { key: 'what_if', price: 95_000 } }] });
@@ -96,6 +101,11 @@ describe('a draft', () => {
     const { result, results } = await reply(ask('Ayer gasté 30 mil en anuncios de la lámpara'), [[use('propose_entry', { ...entry, ...change })], [text('¿Me lo dices otra vez?')]]);
     expect(result).toMatchObject({ draft: null });
     expect(results()).toMatchObject([{ isError: true }]);
+  });
+  test('is refused with an amount that only the app worked out: it isn’t what they spent', async () => {
+    const { result, results } = await reply(ask('Anota lo de la publicidad'), [[use('look_up', { question: 'tests', product: null })], [use('propose_entry', { ...entry, amount: 210_000 })], [text('¿Cuánto fue?')]]);
+    expect(results()).toMatchObject([{ isError: true }]);
+    expect(result).toMatchObject({ draft: null });
   });
   test('or a page to open', async () => {
     expect((await reply(ask('Quiero probar el cepillo'), [[use('propose_page', { page: 'test', product: 'p1' })], [text('Ábrelo aquí.')]])).result).toMatchObject({ draft: { do: 'open', page: 'test', product: BRUSH } });

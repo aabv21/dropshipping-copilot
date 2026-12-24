@@ -103,7 +103,8 @@ export function toolbox({ known, lessons, results }: Business, asked: Asked): To
     return { ref, product: name, ...(seen !== undefined && { verdict: seen.verdict.key, score: seen.verdict.score.total }) };
   });
   const facts: Told[] = [];
-  let given: Given = givenIn([products, asked.today]);
+  // Not the scores of the list: they would let almost any small number through. It has to look up the one it says.
+  let given: Given = givenIn(asked.today);
   let draft: Draft | null = null;
   let isRefused = false;
 
@@ -116,7 +117,8 @@ export function toolbox({ known, lessons, results }: Business, asked: Asked): To
     give(fact);
     return { means: MEANING[fact.key], ...fact };
   };
-  const isKnown = (amount: number) => given.numbers.some((number) => Math.abs(number) === amount) || numbersIn(said, asked.locale).includes(amount);
+  const isSaid = (amount: number) => numbersIn(said, asked.locale).includes(amount);
+  const isKnown = (amount: number) => given.numbers.some((number) => Math.abs(number) === amount) || isSaid(amount);
   const find = (ref: unknown): string | null => {
     if (ref === null || ref === undefined) return null;
     const id = typeof ref === 'string' ? listed.get(ref)?.id : undefined;
@@ -159,7 +161,7 @@ export function toolbox({ known, lessons, results }: Business, asked: Asked): To
   const proposeEntry = ({ type, amount, day, product }: Record<string, unknown>) => {
     if (!has(DRAFT_TYPES, type)) throw new Refused('That type can’t be proposed. A sale is written as an order, in the accounts.');
     if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0) throw new Refused('The amount isn’t possible.');
-    if (!isKnown(amount)) throw new Refused('The person never said that amount. Ask them how much it was, in pesos.');
+    if (!isSaid(amount)) throw new Refused('The person never said that amount. Ask them how much it was, in pesos.');
     if (typeof day !== 'string' || !isDay(day) || day > asked.today || day < moveDay(asked.today, -MOST_DAYS)) throw new Refused('That day isn’t possible: today or before, within a year.');
     draft = { do: 'entry', type, amount, day, product: find(product) };
     give([amount, day]);

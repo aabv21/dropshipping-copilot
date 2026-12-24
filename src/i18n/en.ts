@@ -353,7 +353,7 @@ export const en = {
   'import.choose.other': 'Choose another',
   'import.reading': 'Reading the file…',
   'import.privacy': 'Your customers’ details',
-  'import.privacy.text': 'The file is read on this device and isn’t uploaded anywhere. Only what you see here is saved from each row: no names, phones or addresses.',
+  'import.privacy.text': 'The file is read on this device and isn’t uploaded anywhere. Only the columns you choose are saved. The ones that look like a customer’s, such as their name, phone or address, start left out. If the note of an expense has an email or a cell phone, it is hidden.',
   'import.not_excel': 'We couldn’t read that file. Open it in Excel or Google Sheets and save it as .xlsx or .csv.',
   'import.locked': 'That file has a password. Take it off in Excel, save it and choose it again.',
   'import.too_big': 'It’s too heavy. Ask for a report of fewer days, and bring them in parts.',
