@@ -11,7 +11,7 @@ import { type Locale, useI18n } from '../i18n/index.ts';
 import { Group } from '../profile/choices.tsx';
 import { ProfileForm } from '../profile/ProfileForm.tsx';
 import { type Profile, useProfile } from '../profile/useProfile.ts';
-import { setTheme, useTheme } from '../theme/theme.ts';
+import { PALETTE, THEME } from '../theme/theme.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 
@@ -67,7 +67,8 @@ function ProfileCard({ profile }: { profile: Profile }) {
 
 function PreferencesCard() {
   const { locale, setLocale, t } = useI18n();
-  const theme = useTheme();
+  const theme = THEME.useValue();
+  const palette = PALETTE.useValue();
   const zone = new Intl.DateTimeFormat(REGION[locale], { timeZoneName: 'longGeneric' }).formatToParts().find(({ type }) => type === 'timeZoneName')?.value ?? '';
   return (
     <section className="card prefs">
@@ -83,8 +84,15 @@ function PreferencesCard() {
       </Group>
       <Group title={t('prefs.theme')}>
         <div className="pick">
-          {(['system', 'light', 'dark'] as const).map((key) => (
-            <label key={key}><input type="radio" name="theme" checked={theme === key} onChange={() => { setTheme(key); }} />{t(`prefs.${key}`)}</label>
+          {THEME.options.map((key) => (
+            <label key={key}><input type="radio" name="theme" checked={theme === key} onChange={() => { THEME.set(key); }} />{t(`prefs.${key}`)}</label>
+          ))}
+        </div>
+      </Group>
+      <Group title={t('prefs.color')}>
+        <div className="pick">
+          {PALETTE.options.map((key) => (
+            <label key={key}><input type="radio" name="palette" checked={palette === key} onChange={() => { PALETTE.set(key); }} /><span className="dot" data-palette={key} />{t(`palette.${key}`)}</label>
           ))}
         </div>
       </Group>

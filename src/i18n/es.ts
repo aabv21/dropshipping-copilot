@@ -174,6 +174,12 @@ export const es: Record<keyof typeof en, string> = {
   'prefs.system': 'Como el dispositivo',
   'prefs.light': 'Clara',
   'prefs.dark': 'Oscura',
+  'prefs.color': 'Color',
+  'palette.blue': 'Azul',
+  'palette.orange': 'Naranja',
+  'palette.teal': 'Verde',
+  'palette.violet': 'Violeta',
+  'palette.pink': 'Rosa',
   'prefs.timezone': 'Las fechas usan la hora de este dispositivo: {zone}.',
 
   'account.title': 'Tu cuenta',

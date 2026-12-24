@@ -172,6 +172,12 @@ export const en = {
   'prefs.system': 'Same as device',
   'prefs.light': 'Light',
   'prefs.dark': 'Dark',
+  'prefs.color': 'Color',
+  'palette.blue': 'Blue',
+  'palette.orange': 'Orange',
+  'palette.teal': 'Green',
+  'palette.violet': 'Violet',
+  'palette.pink': 'Pink',
   'prefs.timezone': 'Dates use the time of this device: {zone}.',
 
   'account.title': 'Your account',

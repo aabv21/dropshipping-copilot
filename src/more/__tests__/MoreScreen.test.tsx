@@ -17,7 +17,8 @@ beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('locale', 'es');
   localStorage.setItem('theme', 'system');
-  delete document.documentElement.dataset['theme'];
+  localStorage.setItem('palette', 'blue');
+  for (const setting of ['theme', 'palette']) document.documentElement.removeAttribute(`data-${setting}`);
   signInOnDevice('user-a', Date.now() / 1_000 + 3_600);
 });
 afterEach(() => {
@@ -50,25 +51,38 @@ test('the language and the appearance change at once, survive a reload and reach
   await userEvent.click(await screen.findByLabelText('English'));
   expect(screen.getByRole('heading', { level: 1, name: 'More' })).toBeVisible();
   await userEvent.click(screen.getByLabelText('Dark'));
-  expect(document.documentElement.dataset['theme']).toBe('dark');
-  await waitFor(() => { expect(server.profile).toMatchObject({ language: 'en', theme: 'dark' }); });
+  await userEvent.click(screen.getByLabelText('Violet'));
+  expect(document.documentElement.dataset).toMatchObject({ theme: 'dark', palette: 'violet' });
+  await waitFor(() => { expect(server.profile).toMatchObject({ language: 'en', theme: 'dark', palette: 'violet' }); });
 
   cleanup();
   open();
   expect(await screen.findByLabelText('English')).toBeChecked();
   expect(screen.getByLabelText('Dark')).toBeChecked();
+  expect(screen.getByLabelText('Violet')).toBeChecked();
 });
 
-test('a device where nobody has chosen takes the language and the appearance of the account', async () => {
+test('there are five colors to choose from', async () => {
+  fakeServer(profile);
+  open();
+  const colors = within(await screen.findByRole('group', { name: 'Color' })).getAllByRole('radio');
+  expect(colors.map((color) => color.closest('label')?.textContent)).toEqual(['Azul', 'Naranja', 'Verde', 'Violeta', 'Rosa']);
+  expect(screen.getByLabelText('Azul')).toBeChecked();
+});
+
+test('a device where nobody has chosen takes the language, the appearance and the color of the account', async () => {
   localStorage.removeItem('locale');
   localStorage.removeItem('theme');
-  fakeServer({ ...profile, language: 'en', theme: 'dark' });
+  localStorage.removeItem('palette');
+  const server = fakeServer({ ...profile, language: 'en', theme: 'dark', palette: 'pink' });
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-CO']);
   open();
   expect(await screen.findByRole('heading', { level: 1, name: 'More' })).toBeVisible();
-  // The language and the appearance arrive one right after the other, not together.
-  await waitFor(() => { expect(screen.getByLabelText('Dark')).toBeChecked(); });
-  expect(document.documentElement.dataset['theme']).toBe('dark');
+  // They arrive one right after the other, not together.
+  await waitFor(() => { expect(screen.getByLabelText('Pink')).toBeChecked(); });
+  expect(document.documentElement.dataset).toMatchObject({ theme: 'dark', palette: 'pink' });
+  // Taking them is not choosing: the account must not get the defaults of a new device on the way.
+  expect(server.profile).toMatchObject({ language: 'en', theme: 'dark', palette: 'pink' });
   vi.restoreAllMocks();
 });
 

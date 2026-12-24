@@ -162,6 +162,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 .pick label:has(:checked) input { accent-color: var(--onPrimary); }
 .pick label:has(:focus-visible), .choice:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
 .pick input:focus-visible, .choice input:focus-visible { outline: none; }
+.dot { width: 1.125rem; height: 1.125rem; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--accent) 50%, var(--chart2) 50%); box-shadow: 0 0 0 1.5px var(--surface); }
 .choices { display: grid; gap: .5rem; }
 .choice { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem .875rem; border: 1px solid var(--border); border-radius: var(--radius-control); cursor: pointer; touch-action: manipulation; }
 .choice > span { display: grid; min-width: 0; }

@@ -1,23 +1,18 @@
-/* Every color, size and timing of the app. Orange (accent) only ever means "up to here". */
+/* Every color, size and timing of the app. The color a person picks comes in several strengths: the strong one (accent) is the
+   figure a card is about, and what they keep. It never means a limit, which is in the color of the text. */
 :root {
-  color-scheme: light;
-  --bg: #f1f2f4;
-  --surface: #ffffff;
-  --text: #191b20;
-  --textMuted: #5a606c;
-  --border: #d9dce2;
-  --primary: #1e2026;
-  --onPrimary: #ffffff;
-  --accent: #f2741f;
-  --onAccent: #191b20;
-  --positive: #0f6b46;
-  --warning: #855300;
-  --danger: #b3261e;
-  --chart1: #257de0;
-  --chart2: #00897a;
-  --chart3: #6a4ce2;
-  --chart4: #a87400;
-  --chart5: #d64f8c;
+  color-scheme: light dark;
+  --bg: light-dark(#f5f5f7, #121316);
+  --surface: light-dark(#ffffff, #1a1c20);
+  --text: light-dark(#191b20, #f0f1f3);
+  --textMuted: light-dark(#5a606c, #a7adb9);
+  --border: light-dark(#e3e5ea, #33373f);
+  --primary: light-dark(#1e2026, #f0f1f3);
+  --onPrimary: light-dark(#ffffff, #16181c);
+  --positive: light-dark(#0f6b46, #5fc896);
+  --warning: light-dark(#855300, #e3b04b);
+  --danger: light-dark(#b3261e, #ff948a);
+  --chart5: light-dark(#edeef1, #2a2d33);
   --type-caption: 0.8125rem;
   --type-body: 1rem;
   --type-lead: 1.125rem;
@@ -28,47 +23,47 @@
   --radius-card: 0.875rem;
   --radius-pill: 999px;
 }
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
-/* The same values twice: once when the device asks for dark, once when the person does. A test compares them. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) { /* dark */
-    color-scheme: dark;
-    --bg: #16181c;
-    --surface: #1f2227;
-    --text: #f0f1f3;
-    --textMuted: #a7adb9;
-    --border: #3a3f48;
-    --primary: #f0f1f3;
-    --onPrimary: #16181c;
-    --accent: #ff8b42;
-    --onAccent: #16181c;
-    --positive: #5fc896;
-    --warning: #e3b04b;
-    --danger: #ff948a;
-    --chart1: #4a9bf0;
-    --chart2: #12a586;
-    --chart3: #8f7bea;
-    --chart4: #c98a10;
-    --chart5: #e8709f;
-  }
+/* Each palette also works on a piece of the page, for the samples a person picks from. */
+:root, [data-palette='blue'] {
+  --accent: light-dark(#0c6cec, #6aa4ff);
+  --onAccent: light-dark(#ffffff, #16181c);
+  --chart1: light-dark(#81b2fe, #3362ab);
+  --chart2: light-dark(#acccfe, #2a4c82);
+  --chart3: light-dark(#cbdfff, #243d64);
+  --chart4: light-dark(#e3eefe, #1e2e47);
 }
-:root[data-theme='dark'] { /* dark */
-  color-scheme: dark;
-  --bg: #16181c;
-  --surface: #1f2227;
-  --text: #f0f1f3;
-  --textMuted: #a7adb9;
-  --border: #3a3f48;
-  --primary: #f0f1f3;
-  --onPrimary: #16181c;
-  --accent: #ff8b42;
-  --onAccent: #16181c;
-  --positive: #5fc896;
-  --warning: #e3b04b;
-  --danger: #ff948a;
-  --chart1: #4a9bf0;
-  --chart2: #12a586;
-  --chart3: #8f7bea;
-  --chart4: #c98a10;
-  --chart5: #e8709f;
+[data-palette='orange'] {
+  --accent: light-dark(#f26b21, #ff8440);
+  --onAccent: light-dark(#191b20, #16181c);
+  --chart1: light-dark(#f6995f, #a9531f);
+  --chart2: light-dark(#f9bc95, #83431e);
+  --chart3: light-dark(#fbd5bd, #63371d);
+  --chart4: light-dark(#fce6d9, #472c1d);
+}
+[data-palette='teal'] {
+  --accent: light-dark(#068472, #35cfb4);
+  --onAccent: light-dark(#ffffff, #16181c);
+  --chart1: light-dark(#81c0b1, #067463);
+  --chart2: light-dark(#abd5ca, #005b4d);
+  --chart3: light-dark(#cae5de, #03483d);
+  --chart4: light-dark(#e2f1ed, #11352e);
+}
+[data-palette='violet'] {
+  --accent: light-dark(#7d45e8, #af97ff);
+  --onAccent: light-dark(#ffffff, #16181c);
+  --chart1: light-dark(#b5a0ff, #6752a4);
+  --chart2: light-dark(#ccc0ff, #50417e);
+  --chart3: light-dark(#dfd8fe, #3f3561);
+  --chart4: light-dark(#edeaff, #2f2944);
+}
+[data-palette='pink'] {
+  --accent: light-dark(#d22b7c, #f87bac);
+  --onAccent: light-dark(#ffffff, #16181c);
+  --chart1: light-dark(#f28cb2, #9d3b64);
+  --chart2: light-dark(#fab3cb, #78304e);
+  --chart3: light-dark(#ffcfde, #5d293e);
+  --chart4: light-dark(#fee5ed, #43222e);
 }
