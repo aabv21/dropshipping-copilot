@@ -5,6 +5,7 @@ import { dayOf, dayShort } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { OutLink } from '../ui/OutLink.tsx';
 import { searchLinks } from './links.ts';
+import { PermitSaid } from './Permit.tsx';
 import { FORMS } from './StepForms.tsx';
 import { type Step, type StepId, STEPS } from './steps.ts';
 import type { Check } from './useChecks.ts';
@@ -22,7 +23,7 @@ function StepLinks({ check, id }: { check: Check; id: StepId }) {
 }
 
 /** The steps to find out about a product, one open at a time, and what was seen in those already done. `answer` takes the focus after the last one. */
-export function Guide({ check, steps, answer }: { check: Check; steps: readonly Step[]; answer: RefObject<HTMLElement | null> }) {
+export function Guide({ check, steps, answer, wide = false }: { check: Check; steps: readonly Step[]; answer: RefObject<HTMLElement | null>; wide?: boolean }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const today = dayOf(new Date());
@@ -46,7 +47,7 @@ export function Guide({ check, steps, answer }: { check: Check; steps: readonly 
 
   const daysAgo = (day: string) => Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
   return (
-    <section className="card c7">
+    <section className={`card ${wide ? '' : 'c7'}`}>
       <div className="row">
         <h2>{t(left.length === 0 ? 'guide.done' : 'guide.title')}</h2>
         {left.length > 0 && <span className="muted">{t('guide.count', { n: steps.length - left.length })}</span>}
@@ -90,6 +91,7 @@ export function Guide({ check, steps, answer }: { check: Check; steps: readonly 
                 <>
                   <p>{sayStep(id, check, today, i18n)}</p>
                   {id === 'about' && check.answers.brand === 'yes' && <p className="aside">{t('q.brand.warn')}</p>}
+                  {id === 'about' && <PermitSaid check={check} answer={answer} />}
                   {day !== null && <p className="muted small">{t('guide.seen', { day: dayShort(day, locale) })}</p>}
                   <div className="actions"><StepLinks check={check} id={id} />{opens('guide.change')}</div>
                 </>

@@ -28,5 +28,21 @@ export function searchLinks({ name, nameThere, origin }: Searched): Record<Sourc
   };
 }
 
+/** Who could supply it: abroad by its name there, and here with the words sellers use. */
+export function supplierLinks({ name, nameThere }: Searched) {
+  const there = nameThere ?? name;
+  return {
+    aliexpress: link('https://www.aliexpress.com/wholesale', { SearchText: there }),
+    alibaba: link('https://www.alibaba.com/trade/search', { SearchText: there }),
+    google: link('https://www.google.com/search', { q: `${name} proveedor dropshipping Colombia` }),
+  };
+}
+
+/** Where Colombia lists what health, beauty and food products are allowed. */
+export const INVIMA = 'https://www.invima.gov.co/consulta-registros-sanitarios';
+
+/** WhatsApp with the text already written. The person chooses who gets it. */
+export const whatsappLink = (text: string): string => link('https://wa.me/', { text });
+
 export const translateLink = (name: string, origin: Origin): string =>
   link('https://translate.google.com/', { sl: 'es', tl: LANGUAGE[origin] ?? 'es', text: name, op: 'translate' });

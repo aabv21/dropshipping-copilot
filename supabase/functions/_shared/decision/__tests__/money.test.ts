@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { adsNeeded, type Lines, maxProductCost, minPrice, unitEconomics, works } from '../money.ts';
+import { adsNeeded, type Lines, maxProductCost, minPrice, perSale, unitEconomics, works } from '../money.ts';
 
 /** The three products of the approved screens: same shipping, and 7 of every 10 orders arrive. */
 const sent = { shipping: 14_600, back: 9_000, arrives: 70, resells: true };
@@ -12,6 +12,14 @@ test('what an order leaves counts the ones that never arrive', () => {
   expect(unitEconomics(blender)).toEqual({ beforeAds: 44_370, adRoom: 31_780 });
   expect(unitEconomics(printer).beforeAds).toBe(26_730);
   expect(unitEconomics(cup).beforeAds).toBe(-290);
+});
+
+test('a delivered sale carries the ones that never arrived, and adds up to its price', () => {
+  expect(perSale(printer, adsNeeded(99_900, null))).toEqual({ product: 33_000, shipping: 24_714, fees: 4_000, ads: 35_679, kept: 2_507 });
+  expect(perSale(cup, 0)).toMatchObject({ kept: -414 });
+  // With nothing said about ads, the most there is for them after the target margin.
+  expect(perSale(blender)).toEqual({ product: 27_000, shipping: 24_714, fees: 4_800, ads: 45_401, kept: 17_985 });
+  expect(perSale({ ...blender, resells: false }, 0).product).toBe(38_571);
 });
 
 test('when what comes back cannot be sold again, its cost is lost too', () => {

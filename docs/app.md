@@ -103,6 +103,11 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - One step is open at a time: the one asked for, or the first undone that wasn't skipped. When it is saved, the focus goes to the next one, or to the answer.
 - Each step can be saved alone, and all of them can be repeated without leaving a second row.
 - `useJudge()` gives the verdict with today's date. The rules are in [`decision.md`](decision.md).
+- **The numbers** are the panel `open=numbers`. Its answer changes while the person types, with the same rules. What the last product cost to send comes already filled in, and says so; the fee follows the price.
+- Two amounts of money are said for ads: per delivered sale, and per order placed. The second is lower, and it is the one an ads page calls cost per purchase.
+- From 20 finished orders in this month and the two before, `useOwnFigures()` replaces what was supposed: how many arrive, and what ads cost per order.
+- **The message** for a supplier is copied, or opened in WhatsApp, by the person. The app sends nothing.
+- A doubt about a permit stops the answer until the person settles it, and they can take that back.
 - The score is hidden while data is missing: a low number would be taken for a bad product.
 
 ## With no connection

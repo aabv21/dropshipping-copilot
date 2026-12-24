@@ -1,7 +1,8 @@
-import type { ReactNode, RefObject } from 'react';
+import type { RefObject } from 'react';
 import { Link } from 'react-router';
 
 import { latest } from '../../supabase/functions/_shared/decision/facts.ts';
+import { perSale } from '../../supabase/functions/_shared/decision/money.ts';
 import { PART_MAX, type Score, type ScorePart } from '../../supabase/functions/_shared/decision/score.ts';
 import { ENOUGH_SCORE, type Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
 import { dayOf } from '../i18n/dates.ts';
@@ -31,14 +32,14 @@ export function Level({ evidence }: { evidence: Verdict['evidence'] }) {
 }
 
 /** Why it is that answer, in a sentence. */
-function useWhy(check: Check, verdict: Verdict, steps: readonly Step[]): string {
+export function useWhy(check: Check, verdict: Verdict, steps: readonly Step[]): string {
   const i18n = useI18n();
   const { t } = i18n;
   const amount = (minor: number) => ({ amount: pesos(minor, i18n) });
   switch (verdict.key) {
     case 'test': return t('why.test');
     case 'promising': return verdict.maxCost === null ? t('why.promising') : t('why.promising.cost', amount(verdict.maxCost));
-    case 'discard': return verdict.why === 'unwanted' ? t('why.unwanted', { niche: t(`niche.${check.niche}`) }) : t('why.loses', amount(-verdict.beforeAds));
+    case 'discard': return verdict.why === 'unwanted' ? t('why.unwanted', { niche: t(`niche.${check.niche}`) }) : t(check.costs.cost === null ? 'why.loses.free' : 'why.loses', amount(-perSale(verdict.lines, 0).kept));
     case 'wait': return verdict.why === 'score' ? t('why.score', { n: ENOUGH_SCORE }) : t(verdict.why === 'permit' ? 'why.permit' : 'why.money');
     case 'missing': {
       const done = steps.filter(({ state }) => state === 'done').length;
@@ -49,18 +50,17 @@ function useWhy(check: Check, verdict: Verdict, steps: readonly Step[]): string 
   }
 }
 
-/** The question of the page and its answer. Inside goes what to do about it. */
-export function Answer({ check, verdict, steps, title, children }: { check: Check; verdict: Verdict; steps: readonly Step[]; title: RefObject<HTMLHeadingElement | null>; children?: ReactNode }) {
+/** The question of the page and its answer. On a computer, what to do next goes beside it. */
+export function Answer({ check, verdict, steps, title }: { check: Check; verdict: Verdict; steps: readonly Step[]; title: RefObject<HTMLHeadingElement | null> }) {
   const { t } = useI18n();
   const { icon, tone } = LOOK[verdict.key];
   return (
-    <section className={`card bleed ${hasScore(verdict) ? '' : 'c5'}`}>
+    <section className={`card bleed ${verdict.key === 'wait' && verdict.why === 'score' ? '' : 'c5'}`}>
       <h2 ref={title} tabIndex={-1}>{t('ask.worth')}</h2>
       <p className={`hero answer ${tone}`}><Icon name={icon} />{t(`verdict.${verdict.key}`)}</p>
       <p>{useWhy(check, verdict, steps)}</p>
       <p className="marksof"><Level evidence={verdict.evidence} />{hasScore(verdict) && <span className="tag">{t('score.of', { n: verdict.score.total })}</span>}</p>
       {verdict.key === 'discard' && verdict.why === 'unwanted' && <div className="actions"><Link className="btn" to="/more?open=profile">{t('why.unwanted.go')}</Link></div>}
-      {children}
     </section>
   );
 }

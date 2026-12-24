@@ -12,7 +12,7 @@ export function RadarScreen() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const checks = useChecks();
-  const judge = useJudge();
+  const judging = useJudge();
   const { start } = useWriteCheck();
   return (
     <>
@@ -28,11 +28,11 @@ export function RadarScreen() {
           return null;
         }} />
       </section>
-      {checks.data !== undefined && checks.data.length > 0 && (
+      {checks.data !== undefined && checks.data.length > 0 && judging !== undefined && (
         <section className="card c5">
           <h2>{t('radar.yours')}</h2>
           <ul className="list">
-            {checks.data.map((check) => <li key={check.id}><div className="row"><Link to={`/radar/${check.id}`}><strong>{check.name}</strong></Link><VerdictChip verdict={judge(check)} /></div></li>)}
+            {checks.data.map((check) => <li key={check.id}><div className="row"><Link to={`/radar/${check.id}`}><strong>{check.name}</strong></Link><VerdictChip verdict={judging.judge(check)} /></div></li>)}
           </ul>
         </section>
       )}

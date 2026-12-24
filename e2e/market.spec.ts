@@ -48,16 +48,53 @@ test('from a name to an answer, and it is still there the next day', async ({ pa
   await expect(page.getByRole('heading', { name: 'Por qué 86 de 100' })).toBeVisible();
   await checkScreen(page, 'the answer');
 
+  await page.getByRole('link', { name: 'Hacer las cuentas' }).click();
+  const numbers = page.getByRole('dialog', { name: 'Las cuentas de este producto' });
+  for (const [label, amount] of [['A cuánto lo vendes', '119.900'], ['Cuánto te cuesta', '27.000'], ['Enviarlo', '14.600'], ['Si lo devuelven', '9.000'], ['Comisiones', '4.800']] as const) await numbers.getByLabel(label).fill(amount);
+  await expect(numbers.getByText('17.985').first()).toBeVisible();
+  await checkScreen(page, 'the numbers of the product');
+  await numbers.getByRole('button', { name: 'Guardar las cuentas' }).click();
+  await expect(page.getByText('Pruébalo', { exact: true })).toBeVisible();
+  await checkScreen(page, 'worth testing');
+  await page.getByRole('link', { name: 'Mensaje al proveedor' }).click();
+  await expect(page.getByLabel('Puedes cambiarlo antes de enviarlo')).toHaveValue(/Licuadora portátil/);
+  await checkScreen(page, 'the message for the supplier');
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  // The address changes a moment after the panel closes, and reloading before would open it again.
+  await expect(page).not.toHaveURL(/open=/);
+
   // Read again from the database, not from what this page remembers.
   const { count } = await admin.from('observations').select('*', { count: 'exact', head: true }).eq('user_id', id).throwOnError();
   expect(count).toBe(6);
   await page.reload();
   await expect(page.getByText('14 ofertas, entre')).toBeVisible();
   await page.getByRole('link', { name: 'Volver al radar' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Licuadora portátil' })).toContainText('Promete');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Licuadora portátil' })).toContainText('Pruébalo');
 
   await page.getByRole('link', { name: 'Licuadora portátil' }).click();
   await page.getByRole('link', { name: 'Cambiar los datos' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await checkScreen(page, 'the data of the product');
+});
+
+test('a permit waits for the person, and a price that is too low says what would have to change', async ({ page }) => {
+  const { id: user_id } = await arriveSignedIn(page, 'Leo');
+  const product_id = crypto.randomUUID();
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+  await admin.from('products').insert({ id: product_id, user_id, name: 'Corrector de postura' }).throwOnError();
+  await admin.from('product_checks').insert({
+    user_id, product_id, name_there: 'Posture corrector', niche: 'fitness', origin: 'US', q_video: 'yes', q_home: 'yes', q_price: 'yes', q_big: 'no', q_parts: 'no', q_permit: 'yes', q_brand: 'no',
+    price: 99_900, cost: 33_000, fees: 4_000, shipping: 14_600, back: 9_000, arrives: 70,
+  }).throwOnError();
+  const look = (row: object) => ({ user_id, product_id, day, trend: null, rank: null, found: null, offers: null, low: null, high: null, ads: null, ...row });
+  await admin.from('observations').insert([
+    look({ source: 'trends_origin', country: 'US', trend: 'up' }), look({ source: 'trends_here', country: 'CO', trend: 'up' }), look({ source: 'amazon', country: 'US', rank: 'best' }),
+    look({ source: 'tiktok', country: 'US', found: true }), look({ source: 'offers_here', country: 'CO', offers: 26, low: 39_900, high: 139_900 }), look({ source: 'ads_here', country: 'CO', ads: 9 }),
+  ] as never).throwOnError();
+  await page.goto(`/radar/${product_id}`);
+  await expect(page.getByRole('heading', { name: 'Averigua si necesita permiso' })).toBeVisible();
+  await checkScreen(page, 'a permit to find out about');
+  await page.getByRole('button', { name: 'Ya lo confirmé' }).click();
+  await expect(page.getByText('Te sirve si lo consigues hasta en')).toContainText('20.500');
+  await checkScreen(page, 'what would have to change');
 });

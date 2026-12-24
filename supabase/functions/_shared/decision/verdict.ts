@@ -20,7 +20,8 @@ export interface Case {
 
 export type Verdict = { evidence: Evidence; score: Score } & (
   | { key: 'discard'; why: 'unwanted' }
-  | { key: 'discard'; why: 'loses'; at: number; beforeAds: number }
+  /** `lines` is the account at the highest price seen. */
+  | { key: 'discard'; why: 'loses'; lines: Lines }
   | { key: 'missing'; why: 'evidence' | 'price' | 'answers' }
   | { key: 'wait'; why: 'score' | 'permit' }
   /** `maxCost` is null while the price, the shipping or how many arrive are missing. */
@@ -46,8 +47,7 @@ export function verdict({ observations, answers, costs, permit, unwanted, ownAds
   if (rest !== null && high !== null) {
     // With no cost yet, as if it were free: if it loses money even so, no supplier can fix it.
     const best = { ...rest, cost: costs.cost ?? 0, price: high, fees: Math.round((rest.fees / rest.price) * high) };
-    const { beforeAds } = unitEconomics(best);
-    if (beforeAds < 0) return { ...known, key: 'discard', why: 'loses', at: high, beforeAds };
+    if (unitEconomics(best).beforeAds < 0) return { ...known, key: 'discard', why: 'loses', lines: best };
   }
   if (known.evidence === 'weak') return { ...known, key: 'missing', why: 'evidence' };
   if (low === null) return { ...known, key: 'missing', why: 'price' };

@@ -1,4 +1,4 @@
-import { type ReactNode, type SyntheticEvent, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { latest } from '../../supabase/functions/_shared/decision/facts.ts';
 import { type Answer, type Answers, QUESTIONS } from '../../supabase/functions/_shared/decision/score.ts';
@@ -8,62 +8,12 @@ import { dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
 import { Field } from '../ui/Field.tsx';
-import { useTask } from '../ui/useTask.ts';
+import { Ask, CheckForm, type Problem } from './CheckForm.tsx';
 import type { StepId } from './steps.ts';
 import { type Check, useWriteCheck } from './useChecks.ts';
 import { countryName, HERE, inSentence, pesos } from './words.ts';
 
 export interface StepProps { check: Check; buttons: (busy: boolean) => ReactNode; onDone: () => void }
-
-/** A question with a few answers to pick from. */
-function Ask<T extends string>({ question, options, chosen, onPick, children }: { question: string; options: readonly (readonly [T, MessageKey])[]; chosen: T | undefined; onPick: (answer: T) => void; children?: ReactNode }) {
-  const { t } = useI18n();
-  const name = useId();
-  return (
-    <fieldset>
-      <legend>{question}</legend>
-      <div className="pick">
-        {options.map(([value, label]) => <label key={value}><input type="radio" name={name} checked={chosen === value} onChange={() => { onPick(value); }} />{t(label)}</label>)}
-      </div>
-      {children}
-    </fieldset>
-  );
-}
-
-/** What is wrong with what was typed, beside its field if it is about one. */
-type Problem = { field?: string; text: string } | null;
-
-/** What every step shares: checking what was typed, saving it, and saying what went wrong with nothing lost. */
-function StepForm({ buttons, problem, save, onDone, children }: Omit<StepProps, 'check'> & {
-  problem: () => Problem; save: () => Promise<MessageKey | null>; children: (errorOf: (field: string) => string | null) => ReactNode;
-}) {
-  const { t } = useI18n();
-  const { busy, error, run } = useTask<MessageKey>();
-  const [wrong, setWrong] = useState<Problem>(null);
-  const submit = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const found = problem();
-    setWrong(found);
-    if (found === null) {
-      void run(async () => {
-        const failure = await save();
-        if (failure === null) onDone();
-        return failure;
-      });
-      return;
-    }
-    const input = event.currentTarget.elements.namedItem(found.field ?? '');
-    if (input instanceof HTMLElement) input.focus();
-  };
-  const message = wrong === null ? error !== null && t(error) : wrong.field === undefined && wrong.text;
-  return (
-    <form className="form" noValidate onSubmit={submit}>
-      {children((field) => (wrong?.field === field ? wrong.text : null))}
-      {message !== false && <p className="neg" role="alert">{message}</p>}
-      <div className="actions">{buttons(busy)}</div>
-    </form>
-  );
-}
 
 const TRENDS = [['up', 'trend.up'], ['same', 'trend.same'], ['down', 'trend.down'], ['none', 'trend.none']] as const;
 const RANKS = [['best', 'rank.best'], ['listed', 'rank.listed'], ['none', 'rank.none']] as const;
@@ -77,7 +27,7 @@ function TrendsForm({ check, ...step }: StepProps) {
   const [there, setThere] = useState(trends_origin?.trend);
   const [here, setHere] = useState(trends_here?.trend);
   return (
-    <StepForm {...step} problem={() => (there === undefined || here === undefined ? { text: t('guide.both') } : null)}
+    <CheckForm {...step} problem={() => (there === undefined || here === undefined ? { text: t('guide.both') } : null)}
       save={() => observe(check.id, [{ source: 'trends_origin', country: check.origin, trend: there ?? null }, { source: 'trends_here', country: HERE, trend: here ?? null }])}>
       {() => (
         <>
@@ -85,7 +35,7 @@ function TrendsForm({ check, ...step }: StepProps) {
           <Ask question={t('step.trends.here', { country: countryName(HERE, i18n) })} options={TRENDS} chosen={here} onPick={setHere} />
         </>
       )}
-    </StepForm>
+    </CheckForm>
   );
 }
 
@@ -96,7 +46,7 @@ function AbroadForm({ check, ...step }: StepProps) {
   const [rank, setRank] = useState(amazon?.rank);
   const [videos, setVideos] = useState(tiktok && (tiktok.found ? 'yes' : 'no'));
   return (
-    <StepForm {...step} problem={() => (rank === undefined || videos === undefined ? { text: t('guide.both') } : null)}
+    <CheckForm {...step} problem={() => (rank === undefined || videos === undefined ? { text: t('guide.both') } : null)}
       save={() => observe(check.id, [{ source: 'amazon', country: check.origin, rank: rank ?? null }, { source: 'tiktok', country: check.origin, found: videos === 'yes' }])}>
       {() => (
         <>
@@ -104,7 +54,7 @@ function AbroadForm({ check, ...step }: StepProps) {
           <Ask question={t('step.tiktok')} options={YES_NO} chosen={videos} onPick={setVideos} />
         </>
       )}
-    </StepForm>
+    </CheckForm>
   );
 }
 
@@ -133,7 +83,7 @@ function OffersForm({ check, ...step }: StepProps) {
     return low > high ? { field: 'low', text: t('offers.order') } : null;
   };
   return (
-    <StepForm {...step} problem={problem} save={() => observe(check.id, [{ source: 'offers_here', country: HERE, offers, low, high }])}>
+    <CheckForm {...step} problem={problem} save={() => observe(check.id, [{ source: 'offers_here', country: HERE, offers, low, high }])}>
       {(errorOf) => (
         <>
           <Field label={t('offers.count')} name="offers" inputMode="numeric" autoComplete="off" value={typed.offers} hint={t('offers.like')} error={errorOf('offers')} onChange={({ target }) => { change({ offers: target.value }); }} />
@@ -145,7 +95,7 @@ function OffersForm({ check, ...step }: StepProps) {
           )}
         </>
       )}
-    </StepForm>
+    </CheckForm>
   );
 }
 
@@ -156,9 +106,9 @@ function AdsForm({ check, ...step }: StepProps) {
   const [typed, setTyped] = useState(seen === undefined ? '' : String(seen.ads));
   const ads = countOf(typed, locale);
   return (
-    <StepForm {...step} problem={() => (ads === null ? { field: 'ads', text: t('count.wrong') } : null)} save={() => observe(check.id, [{ source: 'ads_here', country: HERE, ads }])}>
+    <CheckForm {...step} problem={() => (ads === null ? { field: 'ads', text: t('count.wrong') } : null)} save={() => observe(check.id, [{ source: 'ads_here', country: HERE, ads }])}>
       {(errorOf) => <Field label={t('ads.count')} name="ads" inputMode="numeric" autoComplete="off" value={typed} error={errorOf('ads')} onChange={({ target }) => { setTyped(target.value); }} />}
-    </StepForm>
+    </CheckForm>
   );
 }
 
@@ -176,13 +126,13 @@ function AboutForm({ check, ...step }: StepProps) {
     return left === undefined ? null : { text: t('about.left', { question: ask(left) }) };
   };
   return (
-    <StepForm {...step} problem={problem} save={() => save(check.id, Object.fromEntries(QUESTIONS.map((question) => [`q_${question}`, answers[question]])))}>
+    <CheckForm {...step} problem={problem} save={() => save(check.id, Object.fromEntries(QUESTIONS.map((question) => [`q_${question}`, answers[question]])))}>
       {() => QUESTIONS.map((question) => (
         <Ask key={question} question={ask(question)} options={SURE} chosen={answers[question]} onPick={(answer) => { setAnswers({ ...answers, [question]: answer }); }}>
           {question === 'brand' && answers.brand === 'yes' && <p className="aside">{t('q.brand.warn')}</p>}
         </Ask>
       ))}
-    </StepForm>
+    </CheckForm>
   );
 }
 

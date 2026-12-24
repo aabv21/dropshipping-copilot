@@ -32,7 +32,7 @@ test('what the person never wants is out before anything else', () => {
 
 test('losing money even at the best price seen is out, with little data or a permit to resolve', () => {
   const cheap = { ...costs, price: 39_900, cost: 14_000, fees: 1_600 };
-  const loses = { key: 'discard', why: 'loses', at: 39_900, beforeAds: -290 };
+  const loses = { key: 'discard', why: 'loses', lines: { price: 39_900 } };
   expect(say({ costs: cheap, observations: seen({ low: 29_900, high: 39_900 }) })).toMatchObject(loses);
   expect(say({ costs: cheap, observations: seen({ low: 29_900, high: 39_900 }).slice(3), answers: { ...good.answers, permit: 'yes' } })).toMatchObject(loses);
   // The person set a low price, but others sell it for more: it isn't lost yet.
@@ -40,7 +40,7 @@ test('losing money even at the best price seen is out, with little data or a per
 });
 
 test('if shipping alone takes more than the best price, no supplier can fix it', () => {
-  expect(say({ costs: { ...costs, price: 19_900, cost: null, fees: 800 }, observations: seen({ low: 15_900, high: 19_900 }) })).toMatchObject({ key: 'discard', why: 'loses', at: 19_900 });
+  expect(say({ costs: { ...costs, price: 19_900, cost: null, fees: 800 }, observations: seen({ low: 15_900, high: 19_900 }) })).toMatchObject({ key: 'discard', why: 'loses', lines: { price: 19_900, cost: 0 } });
 });
 
 test('with little data, or no local price, it does not answer', () => {

@@ -9,17 +9,23 @@ import { Sheet } from '../ui/Sheet.tsx';
 import { Answer, hasScore, ScoreCard } from './Answer.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
 import { Guide } from './Guide.tsx';
+import { MessageSheet } from './MessageSheet.tsx';
+import { isMoney, MoneyCard } from './Money.tsx';
+import { NumbersSheet } from './NumbersSheet.tsx';
+import { PermitCard } from './Permit.tsx';
 import { stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
-import { useJudge } from './useJudge.ts';
+import { type Judge, useJudge } from './useJudge.ts';
+import type { Own } from './useOwnFigures.ts';
 
-function Checked({ check }: { check: Check }) {
+function Checked({ check, last, judge, own }: { check: Check; last: Check | undefined; judge: Judge; own: Own }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const { describe } = useWriteCheck();
   const answer = useRef<HTMLHeadingElement>(null);
-  const verdict = useJudge()(check);
+  const verdict = judge(check);
   const steps = stepsOf(check, dayOf(new Date()));
+  const panel = params.get('open');
   const close = () => { setParams({}, { replace: true, preventScrollReset: true }); };
   return (
     <>
@@ -28,9 +34,13 @@ function Checked({ check }: { check: Check }) {
         <Link className="btn quiet" to="?open=details" preventScrollReset><Icon name="edit" />{t('add.edit')}</Link>
       </header>
       <Answer check={check} verdict={verdict} steps={steps} title={answer} />
-      <Guide check={check} steps={steps} answer={answer} />
+      {isMoney(verdict) && <MoneyCard check={check} verdict={verdict} own={own} />}
+      {verdict.key === 'wait' && verdict.why === 'permit' && <PermitCard check={check} answer={answer} />}
+      <Guide check={check} steps={steps} answer={answer} wide={verdict.key === 'discard' && verdict.why === 'loses'} />
       {hasScore(verdict) && <ScoreCard check={check} score={verdict.score} />}
-      {params.get('open') === 'details' && (
+      {panel === 'numbers' && <NumbersSheet check={check} last={last} judge={judge} own={own} onClose={close} />}
+      {panel === 'message' && <MessageSheet check={check} onClose={close} />}
+      {panel === 'details' && (
         <Sheet title={t('add.edit.title')} onClose={close}>
           <DescribeForm now={check} submit="order.save" onSave={async (described) => {
             const failure = await describe(check.id, described);
@@ -48,12 +58,14 @@ export function ProductScreen() {
   const { t } = useI18n();
   const { id } = useParams();
   const checks = useChecks();
+  const judging = useJudge();
   const check = checks.data?.find((one) => one.id === id);
+  const last = checks.data?.find((one) => one.id !== id && one.costs.price !== null && one.costs.shipping !== null);
   return (
     <>
       <nav aria-label={t('nav.radar')}><Link className="btn quiet" to="/radar"><Icon name="back" />{t('radar.back')}</Link></nav>
       <DataNotice query={checks} />
-      {check !== undefined && <Checked key={check.id} check={check} />}
+      {check !== undefined && judging !== undefined && <Checked key={check.id} check={check} last={last} judge={judging.judge} own={judging.own} />}
       {check === undefined && checks.data !== undefined && <section className="card"><h1>{t('radar.missing')}</h1></section>}
     </>
   );

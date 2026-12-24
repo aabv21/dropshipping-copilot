@@ -14,7 +14,7 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 8_000 },
   reporter: 'line',
-  use: { baseURL: URL, trace: 'retain-on-failure' },
+  use: { baseURL: URL, actionTimeout: 10_000, trace: 'retain-on-failure' },
   projects: [
     { name: 'phone', use: { ...CHROME, viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: 'desktop', use: { ...CHROME, viewport: { width: 1280, height: 800 } } },

@@ -19,6 +19,19 @@ export function unitEconomics(lines: Lines): { beforeAds: number; adRoom: number
   return { beforeAds: Math.floor(beforeAds / 10_000), adRoom: Math.floor(adRoom / 10_000) };
 }
 
+/**
+ * Where the price of a delivered sale goes, the ones that never arrived included. `ads` is per order sent; without it, ads get
+ * everything left after the target margin.
+ */
+export function perSale({ price, cost, fees, shipping, back, arrives, resells }: Lines, ads?: number): { product: number; shipping: number; fees: number; ads: number; kept: number } {
+  const lost = (100 - arrives) / arrives;
+  const product = Math.round(cost + (resells ? 0 : lost * cost));
+  const sending = Math.round((100 * shipping) / arrives + lost * back);
+  const rest = price - product - sending - fees;
+  const kept = ads === undefined ? Math.round((TARGET_MARGIN * price) / 100) : rest - Math.round((100 * ads) / arrives);
+  return { product, shipping: sending, fees, ads: rest - kept, kept };
+}
+
 /** What getting an order takes: the person's own average, or a share of the price. */
 export const adsNeeded = (price: number, ownAds: number | null): number => ownAds ?? (AD_SHARE * price) / 100;
 

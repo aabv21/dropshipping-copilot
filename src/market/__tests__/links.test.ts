@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { searchLinks, translateLink } from '../links.ts';
+import { searchLinks, supplierLinks, translateLink, whatsappLink } from '../links.ts';
 
 const roller = { name: 'Rodillo quitapelos', nameThere: 'Pet hair roller', origin: 'US' as const };
 
@@ -31,4 +31,17 @@ test('signs, accents and emoji stay inside the search', () => {
   expect(new URL(links.trends_here).searchParams.get('geo')).toBe('CO');
   expect(links.offers_here).toBe('https://listado.mercadolibre.com.co/lampara-3d-luz-1-nino');
   expect(new URL(translateLink(name, 'BR')).searchParams.get('text')).toBe(name);
+});
+
+test('suppliers abroad are searched for in their language, and here in ours', () => {
+  expect(supplierLinks(roller)).toEqual({
+    aliexpress: 'https://www.aliexpress.com/wholesale?SearchText=Pet+hair+roller',
+    alibaba: 'https://www.alibaba.com/trade/search?SearchText=Pet+hair+roller',
+    google: 'https://www.google.com/search?q=Rodillo+quitapelos+proveedor+dropshipping+Colombia',
+  });
+});
+
+test('a message keeps its lines and its signs on the way to WhatsApp', () => {
+  const text = 'Hola & gracias.\n\n1. ¿Precio? #1';
+  expect(new URL(whatsappLink(text)).searchParams.get('text')).toBe(text);
 });
