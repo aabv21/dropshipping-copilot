@@ -20,10 +20,13 @@ export interface Tested {
 }
 
 /** From the one that needs an answer first to the one that only needs time. */
-const URGENT = ['limit', 'bad', 'unknown', 'early', 'good'];
+const URGENT = ['limit', 'bad', 'unwritten', 'unknown', 'early', 'good'];
 const placeOf = ({ phase, health }: Tested) => (phase === 'running' ? URGENT.indexOf(health) : URGENT.length);
 /** The tests that aren't over, the most urgent first. */
 export const underWay = (tested: readonly Tested[]) => tested.filter(({ phase }) => phase !== 'finished').sort((a, b) => placeOf(a) - placeOf(b));
+
+/** Where a test is seen. One that stopped says which it is: the product may have a newer one. */
+export const pageOf = ({ id, product_id, stopped_on }: TestRow) => `/radar/${product_id}${stopped_on === null ? '' : `?test=${id}`}`;
 
 const UNKNOWN: Costs = { price: null, cost: null, fees: null, shipping: null, back: null, arrives: null, resells: true };
 
@@ -53,7 +56,7 @@ export function useTested(): { tested: Tested[] | undefined; query: UseQueryResu
       const check = checks.data?.find(({ id }) => id === test.product_id);
       // What really happens with their orders takes the place of what they supposed.
       const costs = check === undefined ? UNKNOWN : { ...check.costs, arrives: own?.arrives ?? check.costs.arrives };
-      const figures = testFigures(test, { entries: entries.data ?? [], orders: orders.data ?? [], costs, tests: rows });
+      const figures = testFigures(test, { entries: entries.data ?? [], orders: orders.data ?? [], costs, today, tests: rows });
       const most = mostPerOrder(costs);
       const month = (entries.data ?? []).filter(({ day }) => day.slice(0, 7) === today.slice(0, 7));
       return { test, name: check?.name ?? '', figures, most, health: health(test, figures, most), phase: phase(test, figures, today), outcome: outcome(test, figures, today), ownSpent: adsForTests(month, rows).grown.get(test.product_id) ?? 0 };

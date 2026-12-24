@@ -14,12 +14,12 @@ import { type Check, failed } from '../market/useChecks.ts';
 type Tables = Database['public']['Tables'];
 export type TestRow = Omit<Tables['product_tests']['Row'], 'user_id' | 'snapshot' | 'created_at' | 'updated_at'>;
 export type CorrectionRow = Omit<Tables['corrections']['Row'], 'user_id' | 'created_at'>;
-type TestChange = Pick<Tables['product_tests']['Update'], 'loss_limit' | 'stopped_on' | 'reason' | 'reason_note' | 'own_budget'>;
+type TestChange = Pick<Tables['product_tests']['Update'], 'loss_limit' | 'stopped_on' | 'ads_complete_to' | 'reason' | 'reason_note' | 'own_budget'>;
 type NewTest = Pick<TestRow, 'id' | 'product_id' | 'loss_limit' | 'daily'>;
 type NewCorrection = Pick<CorrectionRow, 'id' | 'product_id' | 'about' | 'note'>;
 
 const TESTS = ['tests'];
-const COLUMNS = 'id, product_id, loss_limit, daily, started_on, stopped_on, verdict, reason, reason_note, own_budget';
+const COLUMNS = 'id, product_id, loss_limit, daily, started_on, stopped_on, verdict, reason, reason_note, own_budget, ads_complete_to';
 
 /** Every product the person has tested or is testing, the newest first. */
 export const useTests = () => useQuery({
@@ -55,7 +55,7 @@ export function useWriteTest() {
           return 'start.already';
         }
         if (error !== null) return failed(status);
-        await keep((now) => [{ ...started, stopped_on: null, reason: null, reason_note: null, own_budget: null }, ...now.filter(({ id }) => id !== test.id)]);
+        await keep((now) => [{ ...started, stopped_on: null, reason: null, reason_note: null, own_budget: null, ads_complete_to: null }, ...now.filter(({ id }) => id !== test.id)]);
         return null;
       },
       change: async (id: string, change: TestChange): Promise<MessageKey | null> => {

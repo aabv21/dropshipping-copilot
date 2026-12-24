@@ -64,6 +64,18 @@ test('a limit that was reached, and one that was guessed, are not said the same'
   expect(guessed).toContain('Había días sin anotar. Contando lo que planeaste para ellos, ya habías llegado a tu límite.');
 });
 
+test('a limit that is no longer reached says so, instead of asking to turn the ads off', async () => {
+  const server = running();
+  server.tests = [testRow({ id: 'now', loss_limit: 400_000 })];
+  server.entries.push(spent(84_000));
+  server.notices = [noticeRow({ key: 'a', kind: 'limit', test_id: 'now', n: 100 }), noticeRow({ key: 'b', kind: 'limit', test_id: 'now', n: 80, guessed: true })];
+  open('/notices');
+  for (const line of await lines()) {
+    expect(line).toContain('Ya no es así: llevas $ 210.000 de $ 400.000.');
+    expect(line).not.toContain('apagar');
+  }
+});
+
 test('what was already solved says so', async () => {
   const server = running();
   server.tests = [testRow({ id: 'now', stopped_on: '2026-12-23' })];

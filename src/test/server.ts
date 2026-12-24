@@ -50,7 +50,7 @@ export const seenRow = (row: Partial<SeenRow> = {}): SeenRow => ({
 /** A product being tested since Sunday, unless it says otherwise. */
 export const testRow = (row: Partial<TestRow> = {}): TestRow => ({
   id: crypto.randomUUID(), product_id: 'p-vacuum', loss_limit: 210_000, daily: 35_000, started_on: '2026-12-20', stopped_on: null, verdict: 'test',
-  reason: null, reason_note: null, own_budget: null, ...row,
+  reason: null, reason_note: null, own_budget: null, ads_complete_to: null, ...row,
 });
 
 /** A notice of today that nobody has seen. */

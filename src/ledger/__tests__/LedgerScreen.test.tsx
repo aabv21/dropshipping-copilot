@@ -54,6 +54,17 @@ const adsForm = async () => {
   return form;
 };
 
+test('a test that is about to stop opens it on its ads, with its product chosen', async () => {
+  const server = ledger();
+  open(`/ledger?open=ads&product=${BRUSH.id}`);
+  const form = await sheet();
+  expect(form.getByLabelText('Publicidad')).toBeChecked();
+  await userEvent.type(form.getByLabelText('Cuánto'), '30.000');
+  await userEvent.click(form.getByRole('button', { name: 'Guardar movimiento' }));
+  await closed();
+  expect(server.entries.at(-1)).toMatchObject({ type: 'ad_spend', amount_minor: 30_000, product_id: BRUSH.id });
+});
+
 test('the month shows each day, newest first, with what it was for and what is left', async () => {
   const server = ledger();
   server.entries = [

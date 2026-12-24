@@ -45,6 +45,8 @@ test('the radar has a list for the tests, with how each one goes and how the oth
   expect(now[0]).toBe('Aspiradora portátil para carroVa bienLímite $ 210.000$ 126.000 de $ 210.000. 7 pedidos, a $ 18.000 cada uno.');
   expect(now[1]).toContain('Lámpara de lunaEsperando entregas');
   expect(now[1]).toContain('3 de 5 pedidos ya llegaron o volvieron. Faltan 2 para saber.');
+  // Not the newest one of the product, which may be another.
+  expect(screen.getByRole('link', { name: 'Lámpara de luna' })).toHaveAttribute('href', '/radar/p-lamp?test=t-lamp');
 
   const over = await lines('Terminadas');
   expect(over).toEqual([
@@ -99,6 +101,15 @@ test('Home has the tests under way, and what they may still spend is set aside',
   expect(budget.text()).toContain('Apartado para la prueba en marcha-$ 84.000');
   expect(budget.text()).toContain('Libre$ 480.000');
   expect([...document.querySelectorAll<HTMLElement>('.tests > span')].map(({ className, style }) => [className, style.flexGrow])).toEqual([['spent', '126000'], ['kept-aside', '84000'], ['', '210000'], ['', '210000'], ['spare', '60000']]);
+});
+
+test('Home asks for the days nobody wrote before anything that is going well', async () => {
+  const server = running();
+  server.entries.shift();
+  open('/');
+  const yours = await card('Tus pruebas');
+  expect(yours.text()).toContain('Faltan días por anotar');
+  expect(yours.getByRole('link', { name: 'Anotar los días que faltan: Aspiradora portátil para carro' })).toHaveAttribute('href', '/radar/p-vacuum');
 });
 
 test('on the first day of a first test, Home is about that test and not about where to start', async () => {

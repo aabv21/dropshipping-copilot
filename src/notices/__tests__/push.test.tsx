@@ -113,6 +113,7 @@ test('the notices of whoever used this device before stop as soon as someone els
 
 test('leaving turns them off here, also with a server that does not answer', async () => {
   const device = fakeDevice({ endpoint: 'https://web.push.apple.com/mine', permission: 'granted' });
+  device.shown = 2;
   const server = fakeServer(profile);
   server.devices = ['https://web.push.apple.com/mine'];
   open('/more');
@@ -120,6 +121,8 @@ test('leaving turns them off here, also with a server that does not answer', asy
   await screen.findByRole('heading', { name: 'Entra con tu correo' });
   await waitFor(() => { expect(device.endpoint).toBeNull(); });
   await waitFor(() => { expect(server.devices).toEqual([]); });
+  // They may say names and amounts.
+  expect(device.shown).toBe(0);
 });
 
 test('leaving every device turns them off in all of them', async () => {

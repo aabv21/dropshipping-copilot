@@ -54,6 +54,33 @@ exception when invalid_parameter_value then
 end;
 $$;
 
+-- How much of their limits the running tests of a person have reached today, by what is written and by a guess. The app can't see the ads:
+-- a day with nothing written is more often one that was forgotten than one with no ads, so the guess counts it as planned. The same as
+-- `mayHaveSpent` in _shared/outcome.ts, which an integration test compares.
+create function private.limits_reached(p_user uuid, p_today date)
+returns table (key text, test_id uuid, n integer, guessed boolean)
+language sql
+stable
+set search_path = ''
+as $$
+  select pg_catalog.format('limit:%s:%s:%s%s', l.n, t.loss_limit, t.id, case when g.guessed then ':guessed' end), t.id, l.n, g.guessed
+  from public.product_tests t
+  cross join lateral (
+    select coalesce(sum(d.spent), 0)::bigint as written,
+      pg_catalog.count(*) filter (where d.spent > 0 and d.day < p_today and (t.ads_complete_to is null or d.day > t.ads_complete_to)) as days
+    from (
+      select e.day, sum(e.main_minor) as spent from public.ledger_entries e
+      where e.user_id = p_user and e.product_id = t.product_id and e.type = 'ad_spend' and e.day >= t.started_on
+      group by e.day
+    ) d
+  ) s
+  cross join lateral (
+    values (false, s.written), (true, s.written + greatest(0, p_today - greatest(t.started_on, t.ads_complete_to + 1) - s.days) * t.daily)
+  ) g (guessed, spent)
+  cross join (values (80), (100)) l (n)
+  where t.user_id = p_user and t.stopped_on is null and g.spent * 100 >= t.loss_limit * l.n
+$$;
+
 -- Writes what there is to tell one person. Doing it again adds nothing.
 create function private.make_notices(p_user uuid, p_now timestamptz default now())
 returns void
@@ -73,24 +100,16 @@ begin
   v_today := private.local_time(v_profile.timezone, p_now)::date;
 
   if v_profile.notify_limit then
+    -- What is no longer true goes: the limit was raised, or an amount was corrected. If it happens again, it is told again.
+    delete from public.notices n using public.product_tests t
+    where n.user_id = p_user and n.kind = 'limit' and t.user_id = n.user_id and t.id = n.test_id and t.stopped_on is null
+      and n.key not in (select r.key from private.limits_reached(p_user, v_today) r);
+
+    -- Of each test, the most serious. What was written goes before a guess.
     insert into public.notices (user_id, key, kind, test_id, day, n, guessed)
-    select p_user, pg_catalog.format('limit:%s:%s:%s%s', l.level, t.loss_limit, t.id, case when l.guessed then ':guessed' end), 'limit', t.id, v_today, l.level, l.guessed
-    from public.product_tests t
-    cross join lateral (
-      select coalesce(sum(d.spent), 0)::bigint as written, pg_catalog.count(*) filter (where d.spent > 0 and d.day < v_today) as days
-      from (
-        select e.day, sum(e.main_minor) as spent from public.ledger_entries e
-        where e.user_id = p_user and e.product_id = t.product_id and e.type = 'ad_spend' and e.day >= t.started_on
-        group by e.day
-      ) d
-    ) s
-    -- The app can't see the ads. A day with nothing written is more often one that was forgotten than one with no ads.
-    cross join lateral (select s.written + greatest(0, v_today - t.started_on - s.days) * t.daily as supposed) g
-    cross join lateral (
-      select case when g.supposed >= t.loss_limit then 100 else 80 end as level,
-        s.written < (case when g.supposed >= t.loss_limit then t.loss_limit else t.loss_limit * 0.8 end) as guessed
-    ) l
-    where t.user_id = p_user and t.stopped_on is null and g.supposed >= t.loss_limit * 0.8
+    select distinct on (r.test_id) p_user, r.key, 'limit', r.test_id, v_today, r.n, r.guessed
+    from private.limits_reached(p_user, v_today) r
+    order by r.test_id, r.n desc, r.guessed
     on conflict do nothing;
   end if;
 
@@ -155,5 +174,5 @@ begin
 end;
 $$;
 
-revoke execute on function private.local_time(text, timestamptz), private.make_notices(uuid, timestamptz), public.read_notices() from public, anon, authenticated;
+revoke execute on function private.local_time(text, timestamptz), private.limits_reached(uuid, date), private.make_notices(uuid, timestamptz), public.read_notices() from public, anon, authenticated;
 grant execute on function public.read_notices() to authenticated;

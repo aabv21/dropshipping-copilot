@@ -27,7 +27,9 @@ self.addEventListener('message', (event) => {
 self.addEventListener('push', (event) => {
   if (event.data === null) return;
   const { title, body, url, tag } = event.data.json() as { title: string; body: string; url: string; tag: string };
-  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/icon-192.png', data: url }));
+  // One takes the place of another about the same, and `renotify` says it aloud again: near the limit and at the limit aren't the same news.
+  const options = { body, tag, renotify: true, icon: '/icon-192.png', data: url };
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {

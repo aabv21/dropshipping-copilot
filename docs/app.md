@@ -118,7 +118,7 @@ Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is t
 
 - `useTested()` joins each test with the entries and orders of its product, and works out everything with `_shared/outcome.ts`. The rules are in [`decision.md`](decision.md). While something hasn't been read, nothing is said: half of it would be a wrong answer.
 - **Starting** (`?open=start` on the check) takes the limit of the budget, and says how many days it lasts and what an order may cost in ads. If the app doesn't advise the test, it says why and asks to be sure. What it was saying that day is kept with the test.
-- **While it runs**, what was spent is an ad entry like any other, so it is written once. The app can't turn the ads off: `?open=stop` says where to do it, and waits for the person to say that it is done.
+- **While it runs**, what was spent is an ad entry like any other, so it is written once. The days that are missing are asked first, one by one (`SpendForm.tsx`), also after stopping if they could change the result. The app can't turn the ads off: `?open=stop` says where to do it, and waits for the person to say that it is done.
 - **At the limit**, that is the only thing on the page. The limit can be raised, never below what is already spent.
 - **After stopping** it waits for the orders. Stopping can be undone while it waits, and all of that day.
 - **The result** says which costs nobody wrote down. A winner gets money of its own only if the person says so.
@@ -128,7 +128,7 @@ Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is t
 
 `/notices` is the list of what needs attention, and Home says how many are new. The database decides what to tell ([`database.md`](database.md#notices)); the screen adds the names and the figures of today, so an old notice never says something that has stopped being true.
 
-- Each one leads to where it is solved. One that was already solved says so.
+- Each one leads to where it is solved. One that was already solved, or a limit that is no longer reached, says so.
 - What was new on arriving stays in bold until the next visit.
 - `?open=choose` is where each person turns a kind on or off.
 
@@ -136,7 +136,7 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 
 - The browser asks for permission only after the person presses **Activar**. Saying no is kept on the device, and the choices still have the way back.
 - An iPhone allows it only in the installed app, so there it says how to install it.
-- A device belongs to one person. Signing out, or someone else coming in, turns it off there; signing out of every device turns off all of them.
+- A device belongs to one person. Signing out, or someone else coming in, turns it off there and takes away the ones on its screen; signing out of every device turns off all of them.
 - The words are in `supabase/functions/_shared/push/words.ts`, not in the catalogs: the server writes them. `src/sw.ts` shows them and opens the screen where it is solved.
 
 ## The radar

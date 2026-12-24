@@ -52,7 +52,7 @@ test('it won: what it left, and money of its own only if the person says so', as
   open('/radar/p-vacuum');
   const won = await card('La prueba te dejó');
   expect(won.text()).toContain('$ 498.000Ganó con 10 pedidos entregados de 12.');
-  expect(won.text()).toContain('Propuesta: hasta $ 498.000 al mes en publicidad.');
+  expect(won.text()).toContain('Propuesta: hasta $ 498.000 al mes en publicidad. Es lo que te dejó la prueba, así que el primer mes no sale de tu bolsillo.');
   expect(won.text()).toContain('Te quedó$ 498.000');
   expect(server.tests).toMatchObject([{ own_budget: null }]);
   await press('Usar esa cifra');
@@ -110,19 +110,43 @@ test('with few deliveries it can be luck, and it can be tested again', async () 
   expect(await screen.findByRole('dialog', { name: 'Empezar una prueba' })).toBeInTheDocument();
 });
 
+test('with no ads written it does not say that it won: it asks for them', async () => {
+  const server = finished([12, 0, 0], []);
+  open('/radar/p-vacuum');
+  const went = await card('¿Cómo salió la prueba?');
+  expect(went.text()).toContain('No se sabeNo has anotado la publicidad de 7 días, desde el 1 de diciembre. Sin eso no se sabe cómo salió.');
+  expect(screen.queryByText(/Propuesta/)).not.toBeInTheDocument();
+  expect(went.getByLabelText('Qué día')).toHaveValue('2026-12-01');
+  await userEvent.type(went.getByLabelText('¿Cuánto gastaste ese día?'), '100.000');
+  await userEvent.click(went.getByRole('button', { name: 'Guardar' }));
+  // With what was planned for the other six, it still left money.
+  expect(await screen.findByRole('heading', { name: 'La prueba te dejó' })).toHaveFocus();
+  expect((await card('La prueba te dejó')).text()).toContain('$ 782.000Ganó');
+  expect((await card('La prueba te dejó')).text()).toContain('No has anotado la publicidad de 6 días, desde el 2 de diciembre.');
+  expect(server.entries.at(-1)).toMatchObject({ type: 'ad_spend', day: '2026-12-01', product_id: VACUUM.id });
+});
+
+test('one that had no ads can say so', async () => {
+  const server = finished([12, 0, 0], []);
+  open('/radar/p-vacuum');
+  await press('Ya está todo anotado');
+  expect(await screen.findByRole('heading', { name: 'La prueba te dejó' })).toHaveFocus();
+  expect(server.tests).toMatchObject([{ ads_complete_to: '2026-12-07' }]);
+});
+
 test('costs nobody wrote are taken from the numbers of the product, and it says which', async () => {
   finished([10, 1, 1], [cost('ad_spend', 210_000)]);
   open('/radar/p-vacuum');
   const won = await card('La prueba te dejó');
   expect(won.text()).toContain('$ 486.800');
-  expect(won.text()).toContain('No anotaste en esos días: producto, envíos y devoluciones y comisiones. Salen de las cuentas de este producto.');
+  expect(won.text()).toContain('No anotaste todo en esos días: producto, envíos y devoluciones y comisiones. Lo que falta sale de las cuentas de este producto.');
 });
 
 test('with neither, it does not say that it won', async () => {
   finished([10, 1, 1], [cost('ad_spend', 210_000)], {}, { price: null, cost: null, fees: null, shipping: null, back: null, arrives: null });
   open('/radar/p-vacuum');
   const went = await card('¿Cómo salió la prueba?');
-  expect(went.text()).toContain('No se sabeFalta saber cuánto te costó: producto, envíos y devoluciones y comisiones.');
+  expect(went.text()).toContain('No se sabeSin las cuentas de este producto no se sabe si está todo lo que te costó: producto, envíos y devoluciones y comisiones.');
   expect(went.getByRole('link', { name: 'Hacer las cuentas' })).toHaveAttribute('href', '/radar/p-vacuum/check?open=numbers');
 });
 

@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 
 import { parseAmount } from '../../supabase/functions/_shared/money.ts';
-import { ENOUGH_DELIVERED, stillToClose, WAIT_DAYS } from '../../supabase/functions/_shared/outcome.ts';
+import { ENOUGH_DELIVERED, lacksAds, stillToClose, WAIT_DAYS } from '../../supabase/functions/_shared/outcome.ts';
 import { dayName, dayOf, moveDay } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
@@ -17,9 +17,10 @@ import { Icon } from '../ui/Icon.tsx';
 import { LimitBar, type Part, Ruler } from '../ui/Ruler.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { Question } from './Question.tsx';
+import { SpendForm } from './SpendForm.tsx';
 import type { Tested } from './useTested.ts';
 import { useWriteTest } from './useTests.ts';
-import { sayCosts, sayOrders } from './words.ts';
+import { sayCosts, sayOrders, sayUnwritten } from './words.ts';
 
 /** The ads were never off, or were turned on again: the test goes on. */
 function Undo({ tested: { test }, onMoved }: { tested: Tested; onMoved: () => void }) {
@@ -143,7 +144,7 @@ function OwnMoney({ tested: { test, figures: { kept }, ownSpent } }: { tested: T
 const PARTS = ['product', 'shipping', 'fees', 'ads', 'other'] as const;
 
 /** Where the money went, and which costs nobody wrote down. */
-function Money({ figures: { parts, kept, supposed, missing } }: { figures: Tested['figures'] }) {
+function Money({ figures: { parts, kept, supposed, missing, unwritten } }: { figures: Tested['figures'] }) {
   const i18n = useI18n();
   const { t } = i18n;
   const shown: Part[] = PARTS.map((kind) => ({ kind, label: t(`part.${kind}`), minor: parts[kind] })).filter(({ minor }) => minor > 0);
@@ -152,6 +153,7 @@ function Money({ figures: { parts, kept, supposed, missing } }: { figures: Teste
       <Ruler parts={[...shown, { kind: 'kept', label: t(kept < 0 ? 'ledger.lost' : 'ledger.kept'), minor: kept }]} />
       {supposed.length > 0 && <p className="muted small">{t('test.supposed', { parts: sayCosts(supposed, i18n) })}</p>}
       {missing.length > 0 && <p className="muted small">{t('test.missing', { parts: sayCosts(missing, i18n) })}</p>}
+      {unwritten.length > 0 && <p className="muted small">{sayUnwritten(unwritten, i18n)}</p>}
     </>
   );
 }
@@ -184,22 +186,26 @@ function Judged({ tested, won, moved, children }: { tested: Tested; won: boolean
 }
 
 /** Why it can't be said, and what to do about it. */
-function Unsure({ tested, canRepeat, moved, children }: { tested: Tested; canRepeat: boolean; moved: boolean; children: ReactNode }) {
+function Unsure({ tested, canRepeat, moved, onMoved, children }: { tested: Tested; canRepeat: boolean; moved: boolean; onMoved: () => void; children: ReactNode }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const { test, figures: { kept, arrived, placed, spent, missing } } = tested;
+  const { test, figures } = tested;
+  const { kept, arrived, placed, spent, missing, unwritten } = figures;
   const check = `/radar/${test.product_id}/check`;
   const lacks = missing.length > 0;
+  const isEmpty = placed === 0 && spent === 0;
+  const asksAds = !lacks && !isEmpty && lacksAds(test, figures);
   const why = lacks ? t('unsure.costs', { parts: sayCosts(missing, i18n) })
-    : placed === 0 && spent === 0 ? t('unsure.nothing')
+    : isEmpty ? t('unsure.nothing') : asksAds ? `${sayUnwritten(unwritten, i18n)} ${t('unsure.ads')}`
       : kept > 0 ? t('unsure.luck', { kept: pesos(kept, i18n), arrived: t(arrived === 1 ? 'unsure.arrived.one' : 'unsure.arrived.other', { n: arrived }), n: ENOUGH_DELIVERED })
         : t('unsure.little', { lost: pesos(-kept, i18n) });
   return (
     <Question title={t('test.went')} icon="ask" word={t('result.inconclusive')} moved={moved}>
       <p>{why}</p>
+      {asksAds && <SpendForm tested={tested} onMoved={onMoved} onSaved={onMoved} />}
       <div className="actions">
         {lacks && <Link className="btn primary" to={`${check}?open=numbers`}>{t('money.fill')}</Link>}
-        {canRepeat && <Link className={`btn ${lacks ? '' : 'primary'}`} to={`${check}?open=start`}>{t('test.again')}</Link>}
+        {canRepeat && <Link className={`btn ${lacks || asksAds ? '' : 'primary'}`} to={`${check}?open=start`}>{t('test.again')}</Link>}
         <Link className="btn quiet" to="/radar">{t('test.leave')}</Link>
       </div>
       {children}
@@ -261,7 +267,7 @@ export function Finished({ tested, outcome, canUndo, canRepeat, moved, onMoved }
   const undo = canUndo && tested.test.stopped_on === dayOf(new Date()) && <div className="actions"><Undo tested={tested} onMoved={onMoved} /></div>;
   return (
     <>
-      {outcome === 'inconclusive' ? <Unsure tested={tested} canRepeat={canRepeat} moved={moved}>{undo}</Unsure> : <Judged tested={tested} won={outcome === 'won'} moved={moved}>{undo}</Judged>}
+      {outcome === 'inconclusive' ? <Unsure tested={tested} canRepeat={canRepeat} moved={moved} onMoved={onMoved}>{undo}</Unsure> : <Judged tested={tested} won={outcome === 'won'} moved={moved}>{undo}</Judged>}
       <Why tested={tested} title={ASKS[outcome]} />
       <Orders figures={tested.figures} />
     </>

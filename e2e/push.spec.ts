@@ -34,7 +34,7 @@ test('it offers to tell on this device, and what arrives opens where it is solve
   await tools.send('ServiceWorker.enable');
   const [title, body, url, tag] = ['Una prueba llegó a su límite', 'Ábrela y apaga los anuncios.', '/radar?list=tests', 'limit:1'];
   await tools.send('ServiceWorker.deliverPushMessage', { origin: baseURL ?? '', registrationId: await registered, data: JSON.stringify({ title, body, url, tag }) });
-  await expect.poll(() => worker.evaluate(() => Reflect.get(globalThis, 'shown') as unknown)).toEqual({ title, body, tag, icon: '/icon-192.png', data: url });
+  await expect.poll(() => worker.evaluate(() => Reflect.get(globalThis, 'shown') as unknown)).toEqual({ title, body, tag, renotify: true, icon: '/icon-192.png', data: url });
 
   await worker.evaluate((data) => {
     dispatchEvent(Object.assign(new Event('notificationclick'), { notification: { data, close: () => undefined }, waitUntil: () => undefined }));

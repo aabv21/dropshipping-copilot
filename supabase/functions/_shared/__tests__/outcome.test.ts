@@ -9,7 +9,7 @@ const TODAY = '2026-12-23';
 const costs: Costs = { price: 119_900, cost: 27_000, fees: 4_800, shipping: 14_600, back: 9_000, arrives: 88, resells: true };
 const none: Costs = { price: null, cost: null, fees: null, shipping: null, back: null, arrives: null, resells: true };
 
-const newTest = (fields: Partial<Test> = {}): Test => ({ id: 'test', product_id: VACUUM, loss_limit: 210_000, daily: 35_000, started_on: '2026-12-01', stopped_on: null, own_budget: null, ...fields });
+const newTest = (fields: Partial<Test> = {}): Test => ({ id: 'test', product_id: VACUUM, loss_limit: 210_000, daily: 35_000, started_on: '2026-12-01', stopped_on: null, own_budget: null, ads_complete_to: null, ...fields });
 const entry = (type: EntryType, main_minor: number, day = '2026-12-02', order_id: string | null = null): TestEntry => ({ type, main_minor, day, order_id, product_id: VACUUM });
 const order = (state: TestOrder['state'], fields: Partial<TestOrder> = {}): TestOrder => ({
   id: crypto.randomUUID(), product_id: VACUUM, units: 1, state, amount_minor: 119_900, placed_on: '2026-12-02',
@@ -20,11 +20,15 @@ const sales = (orders: readonly TestOrder[]) => orders.filter(({ state }) => sta
 /** The test, its figures and how it stands, with everything but the ads taken from the numbers of the product. */
 function see(fields: Partial<Test>, orders: TestOrder[], entries: TestEntry[], known: Costs = costs, today = TODAY) {
   const it = newTest(fields);
-  const figures = testFigures(it, { orders, entries: [...sales(orders), ...entries], costs: known });
+  const figures = testFigures(it, { orders, entries: [...sales(orders), ...entries], costs: known, today });
   return { ...figures, phase: phase(it, figures, today), outcome: outcome(it, figures, today), health: health(it, figures, mostPerOrder(known)) };
 }
 
 describe('while it is running', () => {
+  /** It began on the 2nd, the day everything is written, and today is the 3rd. */
+  const NEXT = '2026-12-03';
+  const now = (orders: TestOrder[], entries: TestEntry[], known = costs) => see({ started_on: '2026-12-02' }, orders, entries, known, NEXT);
+
   test('what an order may cost in ads is what the numbers of the product leave for them', () => {
     expect(mostPerOrder(costs)).toBe(46_021);
     expect(mostPerOrder({ ...costs, cost: null })).toBeNull();
@@ -32,27 +36,27 @@ describe('while it is running', () => {
   });
 
   test('it goes well with a few orders at a cost they can pay', () => {
-    const seen = see({}, times(7, () => order('placed')), [entry('ad_spend', 126_000)]);
+    const seen = now(times(7, () => order('placed')), [entry('ad_spend', 126_000)]);
     expect(seen).toMatchObject({ spent: 126_000, placed: 7, adsPerOrder: 18_000, phase: 'running', health: 'good', outcome: 'pending' });
   });
 
   test('two orders are too early to say it goes well', () => {
-    expect(see({}, times(2, () => order('placed')), [entry('ad_spend', 40_000)]).health).toBe('early');
-    expect(see({}, [], [entry('ad_spend', 100_000)]).health).toBe('early');
-    expect(see({}, [], [])).toMatchObject({ health: 'early', adsPerOrder: null });
+    expect(now(times(2, () => order('placed')), [entry('ad_spend', 40_000)]).health).toBe('early');
+    expect(now([], [entry('ad_spend', 100_000)]).health).toBe('early');
+    expect(see({ started_on: NEXT }, [], [], costs, NEXT)).toMatchObject({ health: 'early', adsPerOrder: null });
   });
 
   test('it goes badly when each order costs too much, and enough was spent to know', () => {
-    const it = newTest();
-    const figures = testFigures(it, { orders: times(2, () => order('placed')), entries: [entry('ad_spend', 120_000)], costs });
+    const it = newTest({ started_on: '2026-12-02' });
+    const figures = testFigures(it, { orders: times(2, () => order('placed')), entries: [entry('ad_spend', 120_000)], costs, today: NEXT });
     expect(health(it, figures, 12_400)).toBe('bad');
     expect(health(it, figures, 46_021)).toBe('early');
     expect(see({}, [], [entry('ad_spend', 140_000)]).health).toBe('bad');
   });
 
   test('a product with no room for ads is not called bad with the first coin', () => {
-    const it = newTest();
-    const after = (spent: number) => health(it, testFigures(it, { orders: [], entries: [entry('ad_spend', spent)], costs }), 0);
+    const it = newTest({ started_on: '2026-12-02' });
+    const after = (spent: number) => health(it, testFigures(it, { orders: [], entries: [entry('ad_spend', spent)], costs, today: NEXT }), 0);
     expect([after(10_000), after(52_500)]).toEqual(['early', 'bad']);
   });
 
@@ -62,7 +66,18 @@ describe('while it is running', () => {
   });
 
   test('without the costs of the product nothing is said', () => {
-    expect(see({}, times(7, () => order('placed')), [entry('ad_spend', 126_000)], none).health).toBe('unknown');
+    expect(now(times(7, () => order('placed')), [entry('ad_spend', 126_000)], none).health).toBe('unknown');
+  });
+
+  test('with days nobody wrote, it is not said that it goes well', () => {
+    const seen = see({ started_on: '2026-12-01' }, times(4, () => order('placed')), [entry('ad_spend', 35_000)], costs, '2026-12-05');
+    expect(seen).toMatchObject({ unwritten: ['2026-12-01', '2026-12-03', '2026-12-04'], health: 'unwritten' });
+    expect(see({ started_on: '2026-12-01', ads_complete_to: '2026-12-03' }, [], [], costs, '2026-12-05').unwritten).toEqual(['2026-12-04']);
+    expect(see({ started_on: '2026-12-01', ads_complete_to: '2026-12-04' }, times(4, () => order('placed')), [entry('ad_spend', 35_000)], costs, '2026-12-05')).toMatchObject({ unwritten: [], health: 'good' });
+  });
+
+  test('those days can only make worse one that already goes badly', () => {
+    expect(see({}, [], [entry('ad_spend', 140_000)]).health).toBe('bad');
   });
 
   test('each day has what was spent and the orders that came', () => {
@@ -104,8 +119,9 @@ describe('what belongs to a test', () => {
     const both = [entry('ad_spend', 10_000, '2026-12-09'), entry('ad_spend', 20_000, '2026-12-10')];
     const first = newTest({ stopped_on: '2026-12-10' });
     const second = newTest({ id: 'second', started_on: '2026-12-10' });
-    const spent = (it: Test) => testFigures(it, { orders: [], entries: both, costs, tests: [first, second] }).spent;
-    expect([spent(first), spent(second)]).toEqual([10_000, 20_000]);
+    const spent = (it: Test) => testFigures(it, { orders: [], entries: both, costs, today: TODAY, tests: [first, second] });
+    expect([spent(first).spent, spent(second).spent]).toEqual([10_000, 20_000]);
+    expect(spent(first).unwritten).not.toContain('2026-12-10');
   });
 });
 
@@ -140,6 +156,22 @@ describe('the costs nobody wrote down', () => {
     expect(see({}, [back], [entry('refund', 119_900, '2026-12-08', back.id), entry('sale', 119_900, '2026-12-06', back.id)])).toMatchObject({ kept: -14_600 - 9_000, supposed: ['shipping'] });
   });
 
+  test('are not covered by one small payment, like a sample', () => {
+    const twelve = times(12, () => order('delivered'));
+    const dear = { ...costs, cost: 60_000 };
+    const without = see({ stopped_on: '2026-12-07' }, twelve, [entry('ad_spend', 500_000)], dear);
+    const sample = see({ stopped_on: '2026-12-07' }, twelve, [entry('ad_spend', 500_000), entry('product_cost', 60_000)], dear);
+    expect(without).toMatchObject({ outcome: 'lost', supposed: ['product', 'shipping', 'fees'] });
+    expect(sample).toMatchObject({ outcome: 'lost', supposed: ['product', 'shipping', 'fees'], kept: without.kept });
+    expect(sample.parts.product).toBe(12 * 60_000);
+  });
+
+  test('nor by one of a product with no numbers: nobody knows how much it leaves out', () => {
+    const twelve = times(12, () => order('delivered'));
+    const seen = see({ stopped_on: '2026-12-07' }, twelve, [entry('ad_spend', 200_000), entry('product_cost', 1_000), entry('shipping', 1_000), entry('platform_fee', 1_000)], none);
+    expect(seen).toMatchObject({ missing: ['product', 'shipping', 'fees'], outcome: 'inconclusive' });
+  });
+
   test('are said to be missing when the product has no numbers either', () => {
     const seen = see({ stopped_on: '2026-12-07' }, orders, [entry('ad_spend', 110_000)], none);
     expect(seen).toMatchObject({ missing: ['product', 'shipping', 'fees'], supposed: [], outcome: 'inconclusive' });
@@ -172,6 +204,21 @@ describe('after stopping', () => {
     const orders = [...times(10, () => order('delivered')), order('returned'), order('shipped')];
     expect(see(stopped, orders, [entry('ad_spend', 210_000)])).toMatchObject({ kept: 486_800, phase: 'finished', outcome: 'won' });
     expect(see(stopped, orders.slice(1), [entry('ad_spend', 210_000)]).outcome).toBe('inconclusive');
+  });
+
+  test('without the ads it does not win: with the planned ones it may have lost', () => {
+    const orders = times(12, () => order('delivered'));
+    expect(see(stopped, orders, [])).toMatchObject({ spent: 0, outcome: 'inconclusive' });
+    // It kept 612.000 with one day written, and the nine that are missing would be 630.000.
+    const dear = see({ ...stopped, daily: 70_000, loss_limit: 700_000 }, orders, [entry('ad_spend', 270_000)]);
+    expect(dear).toMatchObject({ kept: 612_000, outcome: 'inconclusive' });
+    expect(dear.unwritten).toHaveLength(9);
+    // Forgetting one day changes nothing.
+    expect(see(stopped, orders, times(9, (() => { let day = 0; return () => entry('ad_spend', 20_000, `2026-12-0${String(day += 1)}`); })())).outcome).toBe('won');
+  });
+
+  test('it can win with no ads, once the person says that nothing is missing', () => {
+    expect(see({ ...stopped, ads_complete_to: '2026-12-10' }, times(12, () => order('delivered')), [])).toMatchObject({ unwritten: [], outcome: 'won' });
   });
 
   test('it lost if money went with at least half the limit spent', () => {

@@ -12,6 +12,8 @@ create table public.product_tests (
   started_on date not null check (started_on >= date '2000-01-01'),
   -- The day the person said that the ads are off.
   stopped_on date,
+  -- The person said that, up to this day, all they spent on ads is written. Before it, a day with nothing had no ads; after it, it may be forgotten.
+  ads_complete_to date,
   -- What the app answered that day, and what it was based on. It can't be worked out later, and it says how often the app is right.
   verdict text not null check (verdict in ('test', 'promising', 'wait', 'discard', 'missing')),
   snapshot jsonb not null check (jsonb_typeof(snapshot) = 'object' and char_length(snapshot::text) <= 8000),
@@ -26,7 +28,7 @@ create table public.product_tests (
   foreign key (user_id, product_id) references public.products (user_id, id),
   -- With two on the same day, nobody could tell which one an order is of.
   constraint product_tests_one_a_day unique (user_id, product_id, started_on),
-  constraint product_tests_days check (stopped_on >= started_on),
+  constraint product_tests_days check (stopped_on >= started_on and ads_complete_to >= started_on),
   constraint product_tests_after_stopping check (stopped_on is not null or num_nonnulls(reason, reason_note, own_budget) = 0)
 );
 
@@ -44,7 +46,7 @@ create policy "product_tests_update_own" on public.product_tests
 revoke all on public.product_tests from anon, authenticated;
 grant select,
   insert (id, product_id, loss_limit, daily, started_on, verdict, snapshot),
-  update (loss_limit, stopped_on, reason, reason_note, own_budget)
+  update (loss_limit, stopped_on, ads_complete_to, reason, reason_note, own_budget)
   on public.product_tests to authenticated;
 grant select, insert, update, delete on public.product_tests to service_role;
 

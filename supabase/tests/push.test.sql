@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(37);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -96,6 +96,14 @@ update public.profiles set notify_details = true, quiet_from = '08:00', quiet_to
 select pg_temp.tell('limit', '2026-12-28 07:00-05', 'Lamp', 100);
 select is(pg_temp.sent('09:00', '2026-12-28'), '', 'the quiet hours are the ones the person chose');
 select results_eq($$ select name, spent, loss_limit, details from public.take_pushes('2026-12-28 12:00-05') $$, $$ values ('Lamp', 170000::bigint, 200000::bigint, true) $$, 'asking for them, both');
+
+-- It is written at night, and by the morning the person has raised the limit.
+update public.profiles set notify_limit = true, quiet_from = '21:00', quiet_to = '07:00' where user_id = '11111111-1111-1111-1111-111111111111';
+update public.product_tests set loss_limit = 170000 where id = pg_temp.id('tLamp');
+select private.make_notices('11111111-1111-1111-1111-111111111111', '2026-12-29 22:00-05');
+update public.notices set created_at = '2026-12-29 22:00-05' where pushed_at is null;
+update public.product_tests set loss_limit = 900000 where id = pg_temp.id('tLamp');
+select is(pg_temp.sent('09:00', '2026-12-30'), '', 'a limit that is no longer reached is not sent');
 
 -- Without the owner's keys nothing is asked to anyone.
 delete from vault.secrets where name in ('push_url', 'push_secret');

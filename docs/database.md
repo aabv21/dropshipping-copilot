@@ -17,7 +17,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
 | `observations` | what they saw on each public page, by day and country | read, add and change theirs |
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
-| `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, the reason and the winner's own money |
+| `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, up to which day the ads are written, the reason and the winner's own money |
 | `corrections` | where the person said the app was wrong about a product | read and add theirs |
 | `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
 
@@ -95,9 +95,10 @@ What the functions refuse, as the message of the error:
 
 `read_notices()` first writes what there is to tell the person who asks, and then returns the last 60 days, at most 100. It works with nothing configured.
 
-- The key of each notice says what it is about, so the same thing is told once. A limit that is raised is told again.
-- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one.
-- **A result** follows the same rule as `phase` in `_shared/outcome.ts`. `integration/notices.int.test.ts` compares both.
+- The key of each notice says what it is about, so the same thing is told once.
+- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
+- **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
+- **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
 - Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
 - A kind the person turned off isn't written at all.
 

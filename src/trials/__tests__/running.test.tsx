@@ -60,6 +60,36 @@ test('a day that was forgotten can be written later, but only one of the test', 
   await waitFor(() => { expect(server.entries.at(-1)).toMatchObject({ amount_minor: 9_000, day: '2026-12-21' }); });
 });
 
+test('with days nobody wrote it does not say that it goes well: it asks for them, one by one', async () => {
+  const server = running();
+  server.tests = [testRow({ id: 'now', started_on: '2026-12-14' })];
+  server.orders = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'].map((day) => placed(day));
+  server.entries = ['2026-12-14', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21'].map((day) => spent(5_000, day));
+  open('/radar/p-vacuum');
+  expect(await how()).toContain('Faltan días por anotarNo has anotado la publicidad de 3 días, desde el 15 de diciembre. Sin eso no se sabe cómo va.');
+  expect(await how()).not.toContain('Va bien');
+  expect((await card('¿Cuánto llevas gastado?')).text()).toContain('Con lo anotado, te quedan $ 180.000.');
+  expect(screen.getByLabelText('Qué día')).toHaveValue('2026-12-15');
+  await userEvent.type(screen.getByLabelText('¿Cuánto gastaste ese día?'), '7.000');
+  await press('Guardar');
+  await waitFor(() => { expect(screen.getByLabelText('Qué día')).toHaveValue('2026-12-16'); });
+  expect(server.entries.at(-1)).toMatchObject({ type: 'ad_spend', amount_minor: 7_000, day: '2026-12-15' });
+  // The other two had no ads.
+  await press('Ya está todo anotado');
+  await waitFor(async () => { expect(await how()).toContain('Va bien'); });
+  expect(screen.getByRole('heading', { name: '¿Cómo va la prueba?' })).toHaveFocus();
+  expect(server.tests).toMatchObject([{ ads_complete_to: '2026-12-22' }]);
+  expect((await card('¿Cuánto llevas gastado?')).text()).toContain('unos 4 días más.');
+});
+
+test('it says when the days nobody wrote may have reached the limit, as the notice that leads here', async () => {
+  const server = running();
+  server.tests = [testRow({ id: 'now', started_on: '2026-12-14' })];
+  server.entries = [spent(35_000, '2026-12-14')];
+  open('/radar/p-vacuum');
+  expect(await how()).toContain('Si gastaste lo que planeabas, ya llegaste a tu límite: míralo donde pusiste los anuncios.');
+});
+
 test('on the first day it says what to do, and asks for the numbers if they are missing', async () => {
   withVacuum({ cost: null }).tests = [testRow({ started_on: '2026-12-23' })];
   open('/radar/p-vacuum');
@@ -71,7 +101,7 @@ test('on the first day it says what to do, and asks for the numbers if they are 
 test('it goes badly: stopping comes first, and going on is still possible', async () => {
   const server = running({ price: 69_900, cost: 26_000, fees: 2_800, shipping: 11_000, back: 9_000, arrives: 70 });
   server.orders = [placed('2026-12-20'), placed('2026-12-21')];
-  server.entries = [spent(120_000)];
+  server.entries = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'].map((day) => spent(30_000, day));
   open('/radar/p-vacuum');
   expect(await how()).toContain('Va malLlevas $ 120.000 y 2 pedidos. Cada uno te cuesta $ 60.000, y solo puedes pagar hasta');
   expect(await how()).toContain('Si paras hoy, guardas $ 90.000.');
@@ -127,6 +157,8 @@ test('stopping before the limit goes through the same two steps, and can be left
   await userEvent.click(await screen.findByRole('link', { name: 'Parar la prueba' }));
   const stop = await card('Parar la prueba');
   expect(stop.text()).toContain('Si hoy gastaste algo y no lo has anotado, hazlo antes.');
+  // What is still to be written has a way to do it.
+  expect(stop.getByRole('link', { name: 'Anotar un gasto' })).toHaveAttribute('href', '/ledger?open=ads&product=p-vacuum');
   await userEvent.click(stop.getByRole('link', { name: 'Seguir probando' }));
   expect(await how()).toContain('Va bien');
   expect(server.tests).toMatchObject([{ stopped_on: null }]);

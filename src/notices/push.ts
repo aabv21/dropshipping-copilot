@@ -51,11 +51,12 @@ async function start(): Promise<MessageKey | null> {
 /** How long the server has to forget this device. Without it, it finds out the next time it writes to it. */
 const FORGET_MS = 1_000;
 
-/** Takes the notices off this device. It works without a server: what the browser forgets can't be written to. */
+/** Takes the notices off this device, also those on its screen. It works without a server: what the browser forgets can't be written to. */
 export async function stopPush(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
   // Not `ready`, which waits for ever where nothing was installed.
   const registration = await navigator.serviceWorker.getRegistration();
+  for (const shown of await registration?.getNotifications() ?? []) shown.close();
   const subscription = await registration?.pushManager.getSubscription();
   if (subscription == null) return;
   await Promise.allSettled([subscription.unsubscribe(), devices().delete().eq('endpoint', subscription.endpoint).abortSignal(AbortSignal.timeout(FORGET_MS))]);

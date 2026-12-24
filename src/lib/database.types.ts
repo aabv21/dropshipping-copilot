@@ -225,14 +225,14 @@ isOneToOne: true
                   ]
                 },"product_tests": {
                   Row: {
-                    "created_at": string,"daily": number,"id": string,"loss_limit": number,"own_budget": number | null,"product_id": string,"reason": string | null,"reason_note": string | null,"snapshot": NonNullable<Json>,"started_on": string,"stopped_on": string | null,"updated_at": string,"user_id": string,"verdict": string
+                    "ads_complete_to": string | null,"created_at": string,"daily": number,"id": string,"loss_limit": number,"own_budget": number | null,"product_id": string,"reason": string | null,"reason_note": string | null,"snapshot": NonNullable<Json>,"started_on": string,"stopped_on": string | null,"updated_at": string,"user_id": string,"verdict": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"daily": number,"id": string,"loss_limit": number,"own_budget"?: number | null,"product_id": string,"reason"?: string | null,"reason_note"?: string | null,"snapshot": NonNullable<Json>,"started_on": string,"stopped_on"?: string | null,"updated_at"?: string,"user_id"?: string,"verdict": string
+                    "ads_complete_to"?: string | null,"created_at"?: string,"daily": number,"id": string,"loss_limit": number,"own_budget"?: number | null,"product_id": string,"reason"?: string | null,"reason_note"?: string | null,"snapshot": NonNullable<Json>,"started_on": string,"stopped_on"?: string | null,"updated_at"?: string,"user_id"?: string,"verdict": string
                   }
                   Update: {
-                    "created_at"?: string,"daily"?: number,"id"?: string,"loss_limit"?: number,"own_budget"?: number | null,"product_id"?: string,"reason"?: string | null,"reason_note"?: string | null,"snapshot"?: NonNullable<Json>,"started_on"?: string,"stopped_on"?: string | null,"updated_at"?: string,"user_id"?: string,"verdict"?: string
+                    "ads_complete_to"?: string | null,"created_at"?: string,"daily"?: number,"id"?: string,"loss_limit"?: number,"own_budget"?: number | null,"product_id"?: string,"reason"?: string | null,"reason_note"?: string | null,"snapshot"?: NonNullable<Json>,"started_on"?: string,"stopped_on"?: string | null,"updated_at"?: string,"user_id"?: string,"verdict"?: string
                   }
                   Relationships: [
                     {

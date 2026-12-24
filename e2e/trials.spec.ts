@@ -129,6 +129,11 @@ test('a winner gets money of its own', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Tus pruebas' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Apartado para la prueba en marcha/ })).toContainText('210.000');
   await checkScreen(page, 'Home with a test under way');
-  await page.getByRole('link', { name: 'Anotar lo de hoy: Aspiradora para carro' }).click();
+  // It began yesterday, and nobody wrote what it spent.
+  await page.getByRole('link', { name: 'Anotar los días que faltan: Aspiradora para carro' }).click();
+  await expect(page.getByLabel('Qué día')).toHaveValue(dayAgo(1));
+  await checkScreen(page, 'a test with a day nobody wrote');
+  await page.getByRole('button', { name: 'Ya está todo anotado' }).click();
+  await expect(page.getByRole('heading', { name: '¿Cómo va la prueba?' })).toBeFocused();
   await expect(page.getByLabel('¿Cuánto gastaste hoy?')).toBeVisible();
 });

@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(32);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -58,10 +58,29 @@ select pg_temp.look();
 select is(pg_temp.said('limit'), 'near 80, near 100, over 100, silent 100 guessed', 'reaching it is told after being near');
 update public.product_tests set loss_limit = 240000 where id = pg_temp.id('over2026-12-22');
 select pg_temp.look();
-select is(pg_temp.said('limit'), 'near 80, near 100, over 80, over 100, silent 100 guessed', 'with the limit raised it is told again when it gets near');
+select is(pg_temp.said('limit'), 'near 80, near 100, over 80, silent 100 guessed', 'with the limit raised it is told again when it gets near, and that it reached the old one is no longer said');
 select pg_temp.ads('silent', d::date, 35000) from generate_series(date '2026-12-18', date '2026-12-22', interval '1 day') d;
 select pg_temp.look();
-select is(pg_temp.said('limit'), 'near 80, near 100, over 80, over 100, silent 100, silent 100 guessed', 'a guess does not stop the real one');
+select is(pg_temp.said('limit'), 'near 80, near 100, over 80, silent 100, silent 100 guessed', 'a guess does not stop the real one');
+
+-- What stops being true is told again if it happens again.
+select pg_temp.test_of('forgets', '2026-12-17', null, 210000);
+select pg_temp.look();
+select alike(pg_temp.said('limit'), '%forgets 100 guessed%', 'six days with nothing written may have reached the limit');
+select pg_temp.ads('forgets', d::date, 11000) from generate_series(date '2026-12-17', date '2026-12-22', interval '1 day') d;
+select pg_temp.look();
+select unalike(pg_temp.said('limit'), '%forgets%', 'once they are written, it is not said any more');
+select pg_temp.look('2026-12-28 15:00+00');
+select alike(pg_temp.said('limit'), '%forgets 100 guessed%', 'and five more days with nothing are told again');
+update public.product_tests set ads_complete_to = '2026-12-27' where id = pg_temp.id('forgets2026-12-17');
+select pg_temp.look('2026-12-28 15:00+00');
+select unalike(pg_temp.said('limit'), '%forgets%', 'not if the person says that those days had no ads');
+select pg_temp.ads('forgets', '2026-12-28', 350000);
+select pg_temp.look('2026-12-28 16:00+00');
+insert into public.ledger_entries (id, user_id, type, day, amount_minor, currency, main_minor, product_id, reverses)
+select gen_random_uuid(), user_id, type, day, -amount_minor, currency, -main_minor, product_id, id from public.ledger_entries where product_id = pg_temp.id('forgets') and amount_minor = 350000;
+select pg_temp.look('2026-12-28 17:00+00');
+select unalike(pg_temp.said('limit'), '%forgets%', 'nor after correcting an amount that was wrong');
 
 -- A test whose result is known.
 select pg_temp.test_of('closed', '2026-12-01', '2026-12-10');

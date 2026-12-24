@@ -1,8 +1,13 @@
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import type { CostPart } from '../../supabase/functions/_shared/outcome.ts';
+import { dayName } from '../i18n/dates.ts';
 import type { I18n } from '../i18n/index.ts';
 
 export const sayOrders = (n: number, { t }: I18n) => t(n === 1 ? 'report.orders.one' : 'report.orders.other', { n });
+
+/** The days of a test with no ads written: how many, and the first one. */
+export const sayUnwritten = ([first = '', ...others]: readonly string[], { locale, t }: I18n) =>
+  t(others.length === 0 ? 'test.unwritten.one' : 'test.unwritten.other', { n: others.length + 1, day: dayName(first, locale) });
 
 /** How many tests the budget still allows. "More", when some of it is already held by one. */
 export const sayTests = ({ tests: n, held }: { tests: number; held: number }, { t }: I18n) =>

@@ -4,7 +4,7 @@ import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { pesos } from '../market/words.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { TestLine } from './TestLine.tsx';
-import { type Tested, underWay } from './useTested.ts';
+import { pageOf, type Tested, underWay } from './useTested.ts';
 
 /** With fewer results, one more or one less would change how often the app seems to be right. */
 const ENOUGH = 10;
@@ -28,7 +28,7 @@ function Over({ tested }: { tested: readonly Tested[] }) {
           const { icon, tone, label } = RESULT[outcome];
           return (
             <li key={test.id}>
-              <div className="row"><h3><Link to={`/radar/${test.product_id}?test=${test.id}`}>{name}</Link></h3><span className={`chip ${tone}`}><Icon name={icon} />{t(label)}</span></div>
+              <div className="row"><h3><Link to={pageOf(test)}>{name}</Link></h3><span className={`chip ${tone}`}><Icon name={icon} />{t(label)}</span></div>
               {/* With costs nobody knows, what was kept is less than it says. */}
               {missing.length === 0 && <p className={`num ${outcome === 'lost' ? 'neg' : ''}`}>{pesos(kept, i18n)}</p>}
             </li>

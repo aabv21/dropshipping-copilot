@@ -4,7 +4,11 @@ import type { Entry, Order, OrderState } from './kpis.ts';
 import { type EntryGroup, type EntryType, GROUP } from './ledger.ts';
 
 /** A product being tested with ads: what may be lost, and its days. The columns are named as in the database. */
-export interface Test { id: string; product_id: string; loss_limit: number; daily: number; started_on: string; stopped_on: string | null; own_budget: number | null }
+export interface Test {
+  id: string; product_id: string; loss_limit: number; daily: number; started_on: string; stopped_on: string | null; own_budget: number | null;
+  /** The person said that, up to this day, all they spent on ads is written: a day with nothing had no ads. */
+  ads_complete_to: string | null;
+}
 export type TestEntry = Entry & { product_id: string | null };
 export type TestOrder = Order & { product_id: string; units: number };
 /** The costs that can be taken from the numbers of the product when nobody wrote them down. */
@@ -16,6 +20,8 @@ export interface TestFigures {
   /** Null with no orders. */
   adsPerOrder: number | null;
   days: ReadonlyMap<string, { spent: number; orders: number }>;
+  /** The days with no ads written, up to yesterday or to its last one. It is more often one that was forgotten than one with no ads. */
+  unwritten: string[];
   cameIn: number; parts: Record<Exclude<EntryGroup, 'income'>, number>; kept: number;
   /** Costs taken from the numbers of the product. */
   supposed: CostPart[];
@@ -46,14 +52,17 @@ const SUPPOSED: readonly { part: CostPart; types: readonly EntryType[]; cost: (o
   },
 ];
 
+const DAY = 86_400_000;
+const daysFrom = (from: string, to: string) => Array.from({ length: Math.max(0, (Date.parse(to) - Date.parse(from)) / DAY + 1) }, (_day, index) => new Date(Date.parse(from) + index * DAY).toISOString().slice(0, 10));
+
 const sum = (entries: readonly Entry[]) => entries.reduce((total, { main_minor }) => total + main_minor, 0);
 
 /**
  * What a test has spent and left. An order counts for the test it was placed in, and so does all it costs, whenever it is paid. A cost
  * with no order counts on the days of the test. `tests` are the others of the person: a day shared by two is of the last one that began.
  */
-export function testFigures(test: Test, { entries, orders, costs, tests = [] }: { entries: readonly TestEntry[]; orders: readonly TestOrder[]; costs: Costs; tests?: readonly Test[] }): TestFigures {
-  const { product_id: product, started_on: from, stopped_on: to } = test;
+export function testFigures(test: Test, { entries, orders, costs, today, tests = [] }: { entries: readonly TestEntry[]; orders: readonly TestOrder[]; costs: Costs; today: string; tests?: readonly Test[] }): TestFigures {
+  const { product_id: product, started_on: from, stopped_on: to, ads_complete_to: complete } = test;
   const later = tests.filter((other) => other.product_id === product && other.started_on > from).map((other) => other.started_on);
   const within = (day: string) => day >= from && (to === null || day <= to) && later.every((next) => day < next);
 
@@ -71,19 +80,25 @@ export function testFigures(test: Test, { entries, orders, costs, tests = [] }: 
   }
   for (const { placed_on: day } of placed) days.set(day, { ...onDay(day), orders: onDay(day).orders + 1 });
 
+  const unwritten = daysFrom(from, to ?? today).filter((day) => within(day) && (to !== null || day < today) && (complete === null || day > complete) && onDay(day).spent <= 0);
+
   const supposed = new Set<CostPart>();
   const missing = new Set<CostPart>();
   for (const { part, types, cost } of SUPPOSED) {
     const written = counted.filter(({ type }) => types.includes(type));
-    // One payment for all of them: which order it was for doesn't matter.
-    if (sum(written.filter(({ order_id }) => order_id === null)) > 0) continue;
-    for (const order of placed) {
-      if (sum(written.filter(({ order_id }) => order_id === order.id)) > 0) continue;
-      const amount = cost(order, costs);
-      if (amount === undefined) continue;
-      (amount === null ? missing : supposed).add(part);
-      totals[part] += amount ?? 0;
+    const lacking = placed.filter(({ id }) => sum(written.filter(({ order_id }) => order_id === id)) <= 0).map((order) => cost(order, costs)).filter((amount) => amount !== undefined);
+    if (lacking.length === 0) continue;
+    const known = lacking.filter((amount) => amount !== null);
+    if (known.length < lacking.length) {
+      missing.add(part);
+      continue;
     }
+    // One payment for all of them says more than the numbers of the product. With less than half of what those say, it is of only some: a sample.
+    const paid = Math.max(0, sum(written.filter(({ order_id }) => order_id === null)));
+    const expected = known.reduce((total, amount) => total + amount, 0);
+    if (paid > 0 && paid * 2 >= expected) continue;
+    supposed.add(part);
+    totals[part] += expected - paid;
   }
 
   const { income: cameIn, ...parts } = totals;
@@ -92,7 +107,7 @@ export function testFigures(test: Test, { entries, orders, costs, tests = [] }: 
   return {
     spent: parts.ads, placed: placed.length, arrived, back, onRoad: placed.length - arrived - back,
     adsPerOrder: placed.length === 0 ? null : parts.ads / placed.length,
-    days, cameIn, parts, kept: cameIn - Object.values(parts).reduce((total, part) => total + part, 0),
+    days, unwritten, cameIn, parts, kept: cameIn - Object.values(parts).reduce((total, part) => total + part, 0),
     supposed: [...supposed], missing: [...missing],
   };
 }
@@ -103,13 +118,18 @@ export function mostPerOrder(costs: Costs): number | null {
   return rest === null || costs.cost === null ? null : Math.max(0, unitEconomics({ ...rest, cost: costs.cost }).adRoom);
 }
 
+/** What may have been spent, with the days nobody wrote as the person planned them. The notices of the limit count the same way. */
+export const mayHaveSpent = ({ daily }: Test, { spent, unwritten }: Pick<TestFigures, 'spent' | 'unwritten'>): number => spent + unwritten.length * daily;
+
 /** How a running test goes. `most` is what an order may cost. */
-export function health({ loss_limit: limit }: Test, { spent, placed }: Pick<TestFigures, 'spent' | 'placed'>, most: number | null): 'good' | 'early' | 'bad' | 'limit' | 'unknown' {
+export function health({ loss_limit: limit }: Test, { spent, placed, unwritten }: Pick<TestFigures, 'spent' | 'placed' | 'unwritten'>, most: number | null): 'good' | 'early' | 'bad' | 'limit' | 'unknown' | 'unwritten' {
   if (spent >= limit) return 'limit';
-  if (most === null) return 'unknown';
-  if (spent <= most * placed) return placed >= ENOUGH_PLACED ? 'good' : 'early';
   // What three orders may cost, and never with the first coins of a product that has no room for ads.
-  return spent >= Math.max(ENOUGH_PLACED * most, limit / 4) ? 'bad' : 'early';
+  if (most !== null && spent > most * placed && spent >= Math.max(ENOUGH_PLACED * most, limit / 4)) return 'bad';
+  // More ads can only make it worse, so anything better has to wait for them.
+  if (unwritten.length > 0) return 'unwritten';
+  if (most === null) return 'unknown';
+  return spent <= most * placed && placed >= ENOUGH_PLACED ? 'good' : 'early';
 }
 
 /** How many orders still have to arrive or come back before the test can be judged: nine of every ten. */
@@ -117,16 +137,24 @@ export const stillToClose = ({ placed, arrived, back }: Pick<TestFigures, 'place
 
 export function phase({ stopped_on }: Test, figures: TestFigures, today: string): 'running' | 'waiting' | 'finished' {
   if (stopped_on === null) return 'running';
-  const waited = (Date.parse(today) - Date.parse(stopped_on)) / 86_400_000;
+  const waited = (Date.parse(today) - Date.parse(stopped_on)) / DAY;
   return stillToClose(figures) === 0 || waited >= WAIT_DAYS ? 'finished' : 'waiting';
+}
+
+/** Whether the days with no ads written could change how the test went. */
+export function lacksAds(test: Test, figures: TestFigures): boolean {
+  const { spent, kept, unwritten } = figures;
+  const most = mayHaveSpent(test, figures);
+  if (unwritten.length === 0) return false;
+  return spent === 0 || (kept > 0 ? kept <= most - spent : most * 2 >= test.loss_limit);
 }
 
 /** How a test went. It is never stored: a correction in the accounts changes it. */
 export function outcome(test: Test, figures: TestFigures, today: string): 'won' | 'lost' | 'inconclusive' | 'pending' {
   if (phase(test, figures, today) !== 'finished') return 'pending';
   const { kept, arrived, missing, spent } = figures;
-  if (kept > 0 && arrived >= ENOUGH_DELIVERED && missing.length === 0) return 'won';
-  // A cost nobody knows only makes it worse.
+  if (kept > 0 && arrived >= ENOUGH_DELIVERED && missing.length === 0 && !lacksAds(test, figures)) return 'won';
+  // A cost nobody knows, or wrote, only makes it worse.
   return kept < 0 && spent * 2 >= test.loss_limit ? 'lost' : 'inconclusive';
 }
 

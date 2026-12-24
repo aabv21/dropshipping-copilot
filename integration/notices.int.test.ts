@@ -1,13 +1,15 @@
 import { afterAll, expect, test } from 'vitest';
 
 import type { OrderState } from '../supabase/functions/_shared/kpis.ts';
-import { phase, testFigures, type TestOrder } from '../supabase/functions/_shared/outcome.ts';
+import { mayHaveSpent, phase, type TestEntry, testFigures, type TestOrder } from '../supabase/functions/_shared/outcome.ts';
 import { admin, removeInvited, signedIn } from './stack.ts';
 
 afterAll(removeInvited);
 
 const ago = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(Date.now() - days * 86_400_000));
 const COSTS = { price: null, cost: null, fees: null, shipping: null, back: null, arrives: null, resells: true };
+
+const REST = { own_budget: null, ads_complete_to: null };
 
 test('the database and the app agree on which tests have a result', async () => {
   const { person, id: user_id } = await signedIn();
@@ -44,10 +46,44 @@ test('the database and the app agree on which tests have a result', async () => 
 
   const today = ago(0);
   const known = tests.filter(({ stopped_on }) => stopped_on !== null && stopped_on < today)
-    .filter((one) => phase({ ...one, own_budget: null }, testFigures({ ...one, own_budget: null }, { entries: [], orders, costs: COSTS, tests: tests.map((other) => ({ ...other, own_budget: null })) }), today) === 'finished');
+    .filter((one) => phase({ ...one, ...REST }, testFigures({ ...one, ...REST }, { entries: [], orders, costs: COSTS, today, tests: tests.map((other) => ({ ...other, ...REST })) }), today) === 'finished');
   const { data } = await person.rpc('read_notices').throwOnError();
   const said = data.filter(({ kind }) => kind === 'done').map(({ test_id }) => test_id);
   expect(said.sort()).toEqual(known.map(({ id }) => id).sort());
+  expect(known.length).toBeGreaterThan(4);
+  expect(known.length).toBeLessThan(cases.length);
+});
+
+test('the database and the app agree on how much of its limit a running test may have reached', async () => {
+  const { person, id: user_id } = await signedIn();
+  // How many days ago it began, those with ads written, up to when they said that all is written, and one amount corrected to nothing.
+  const cases: { began: number; days: number[]; complete?: number; undone?: number }[] = [
+    { began: 0, days: [] }, { began: 4, days: [] }, { began: 5, days: [] }, { began: 4, days: [0] }, { began: 6, days: [6, 5] }, { began: 6, days: [6, 5, 4, 3, 2, 1] },
+    { began: 9, days: [9], complete: 3 }, { began: 9, days: [9], complete: 5 }, { began: 9, days: [2], complete: 5 }, { began: 9, days: [9, 1], complete: 1 }, { began: 5, days: [4], undone: 4 }, { began: 6, days: [4, 4, 4, 4] },
+  ];
+  const products = cases.map((_one, index) => ({ id: crypto.randomUUID(), user_id, name: `Product ${String(index)}` }));
+  const tests = cases.map(({ began, complete }, index) => ({
+    id: crypto.randomUUID(), user_id, product_id: products[index]?.id ?? '', loss_limit: 200_000, daily: 40_000, started_on: ago(began), stopped_on: null, own_budget: null,
+    ads_complete_to: complete === undefined ? null : ago(complete), verdict: 'test', snapshot: {},
+  }));
+  const entries = cases.flatMap(({ days, undone }, index) => {
+    const spent = (day: number, main_minor = 40_000, reverses: string | null = null) => ({
+      id: crypto.randomUUID(), user_id, type: 'ad_spend' as const, day: ago(day), amount_minor: main_minor, main_minor, currency: 'COP', product_id: products[index]?.id ?? '', order_id: null, reverses,
+    });
+    const written = days.map((day) => spent(day));
+    return [...written, ...(undone === undefined ? [] : [spent(undone, -40_000, written[0]?.id)])];
+  });
+  await admin.from('products').insert(products).throwOnError();
+  await admin.from('product_tests').insert(tests).throwOnError();
+  await admin.from('ledger_entries').insert(entries).throwOnError();
+
+  const known = tests.flatMap((one) => {
+    const figures = testFigures(one, { entries: entries satisfies TestEntry[], orders: [], costs: COSTS, today: ago(0), tests });
+    const reached = [100, 80].find((level) => mayHaveSpent(one, figures) * 100 >= one.loss_limit * level);
+    return reached === undefined ? [] : [`${one.id} ${String(reached)} ${String(figures.spent * 100 < one.loss_limit * reached)}`];
+  });
+  const { data } = await person.rpc('read_notices').throwOnError();
+  expect(data.map(({ test_id, n, guessed }) => `${test_id ?? ''} ${String(n)} ${String(guessed)}`).sort()).toEqual(known.sort());
   expect(known.length).toBeGreaterThan(4);
   expect(known.length).toBeLessThan(cases.length);
 });

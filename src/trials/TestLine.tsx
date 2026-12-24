@@ -6,7 +6,7 @@ import { pesos } from '../market/words.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { LimitBar } from '../ui/Ruler.tsx';
 import { LOOK } from './Running.tsx';
-import type { Tested } from './useTested.ts';
+import { pageOf, type Tested } from './useTested.ts';
 import { sayOrders } from './words.ts';
 
 /** A test that isn't over, in a line: how it goes and, while its ads are on, what is spent. `act` adds the way to what it needs today. */
@@ -15,12 +15,12 @@ export function TestLine({ tested, act = false }: { tested: Tested; act?: boolea
   const { t } = i18n;
   const { test, name, figures, health, phase } = tested;
   const { spent, placed, arrived, back, adsPerOrder } = figures;
-  const page = `/radar/${test.product_id}`;
+  const page = pageOf(test);
   const isRunning = phase === 'running';
   const { icon, tone } = isRunning ? LOOK[health] : { icon: 'truck', tone: '' } as const;
   const limit = pesos(test.loss_limit, i18n);
   const left = stillToClose(figures);
-  const label = t(health === 'limit' ? 'stop.now' : 'tests.note');
+  const label = t(health === 'limit' ? 'stop.now' : health === 'unwritten' ? 'test.unwritten.write' : 'tests.note');
   return (
     <li>
       <div className="row">

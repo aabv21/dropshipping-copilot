@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { kpis } from '../../supabase/functions/_shared/kpis.ts';
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
+import { mayHaveSpent } from '../../supabase/functions/_shared/outcome.ts';
 import { capital, dayOf, daysName, moveDay, weekdayName } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { address } from '../ledger/place.ts';
@@ -11,7 +12,7 @@ import { pesos } from '../market/words.ts';
 import { isLate } from '../orders/steps.ts';
 import { useOpenOrders } from '../orders/useOrders.ts';
 import { useProfile } from '../profile/useProfile.ts';
-import { type Tested, useTested } from '../trials/useTested.ts';
+import { pageOf, type Tested, useTested } from '../trials/useTested.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { ChooseSheet } from './ChooseSheet.tsx';
@@ -43,12 +44,15 @@ function Limit({ tested: { test, name, figures }, ...of }: Of & { tested: Tested
   const { t } = i18n;
   const { n, guessed } = of.notice;
   const isReached = n === 100;
+  const money = { spent: pesos(figures.spent, i18n), limit: pesos(test.loss_limit, i18n) };
   const text = () => {
     if (test.stopped_on !== null) return t('notices.limit.stopped');
+    // The limit was raised, or an amount corrected, since it was written.
+    if ((guessed ? mayHaveSpent(test, figures) : figures.spent) * 100 < test.loss_limit * (n ?? 0)) return t('notices.limit.past', money);
     if (guessed) return t(isReached ? 'notices.limit.guess.over' : 'notices.limit.guess.near');
-    return `${t('tests.spent', { spent: pesos(figures.spent, i18n), limit: pesos(test.loss_limit, i18n) })} ${t(isReached ? 'notices.limit.stop' : 'notices.limit.decide')}`;
+    return `${t('tests.spent', money)} ${t(isReached ? 'notices.limit.stop' : 'notices.limit.decide')}`;
   };
-  return <Line {...of} icon="bell" to={`/radar/${test.product_id}`} title={t(guessed ? 'notices.limit.guess' : isReached ? 'notices.limit.over' : 'notices.limit.near', { name })}>{text()}</Line>;
+  return <Line {...of} icon="bell" to={pageOf(test)} title={t(guessed ? 'notices.limit.guess' : isReached ? 'notices.limit.over' : 'notices.limit.near', { name })}>{text()}</Line>;
 }
 
 function Done({ tested: { test, name, figures: { kept, missing }, outcome }, ...of }: Of & { tested: Tested }) {
@@ -60,7 +64,7 @@ function Done({ tested: { test, name, figures: { kept, missing }, outcome }, ...
     const money = missing.length > 0 ? '' : ` ${t(kept < 0 ? 'notices.done.lost' : 'notices.done.kept', { amount: pesos(Math.abs(kept), i18n) })}`;
     return `${t(outcome === 'won' ? 'result.won' : 'result.lost')}.${money}`;
   };
-  return <Line {...of} icon="check" to={`/radar/${test.product_id}?test=${test.id}`} title={t('notices.done.title', { name })}>{text()}</Line>;
+  return <Line {...of} icon="check" to={pageOf(test)} title={t('notices.done.title', { name })}>{text()}</Line>;
 }
 
 function Late({ waiting, ...of }: Of & { waiting: number }) {

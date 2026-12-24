@@ -151,6 +151,7 @@ export function LedgerScreen() {
         </div>
       )}
       {open === 'new' && <RecordSheet onClose={close} />}
+      {open === 'ads' && <RecordSheet type="ad_spend" product={params.get('product')} onClose={close} />}
       {opened !== undefined && <EntrySheet key={opened.entry.id} line={opened} product={productOf(opened.entry)} onClose={close} onSaved={saved} />}
     </>
   );
