@@ -21,6 +21,8 @@ function home(saved: Profile = profile) {
   server.products = [BRUSH, CABLES];
   return server;
 }
+/** The amount beside a name of the legend. */
+const part = (scope: { getByText: typeof screen.getByText }, name: string) => plain(scope.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent);
 const row = (scope: { getByRole: typeof screen.getByRole }, name: string | RegExp) => plain(scope.getByRole('rowheader', { name }).nextElementSibling?.textContent);
 
 test('with sales, it says first what was left, and where the rest went', async () => {
@@ -29,12 +31,12 @@ test('with sales, it says first what was left, and where the rest went', async (
   const kept = await card('En diciembre te quedaron');
   expect(kept.text()).toContain('$ 313.000');
   expect(kept.text()).toContain('de $ 1.798.000 que entraron por 20 pedidos entregados');
-  expect(row(kept, 'Producto')).toBe('$ 560.000');
-  expect(row(kept, 'Envíos y devoluciones')).toBe('$ 387.000');
-  expect(row(kept, 'Comisiones')).toBe('$ 72.000');
-  expect(row(kept, 'Publicidad')).toBe('$ 466.000');
-  expect(row(kept, 'Te quedó')).toBe('$ 313.000');
-  expect(kept.queryByRole('rowheader', { name: 'Otros gastos' })).not.toBeInTheDocument();
+  expect(part(kept, 'Producto')).toBe('$ 560.000');
+  expect(part(kept, 'Envíos y devoluciones')).toBe('$ 387.000');
+  expect(part(kept, 'Comisiones')).toBe('$ 72.000');
+  expect(part(kept, 'Publicidad')).toBe('$ 466.000');
+  expect(part(kept, 'Te quedó')).toBe('$ 313.000');
+  expect(kept.queryByText('Otros gastos')).not.toBeInTheDocument();
   expect(kept.text()).toMatch(/Dinero pendiente de 6 pedidos.*\$ 539\.400/);
 });
 
@@ -79,8 +81,11 @@ test('a loss is said and drawn as a loss', async () => {
   open('/');
   const lost = await card('En diciembre perdiste');
   expect(lost.text()).toContain('Entraron $ 100.000 y salieron $ 200.000.');
-  expect(row(lost, 'Otros gastos')).toBe('$ 50.000');
-  expect(row(lost, 'Perdiste')).toBe('$ 100.000');
+  expect(part(lost, 'Otros gastos')).toBe('$ 50.000');
+  expect(part(lost, 'Perdiste')).toBe('$ 100.000');
+  // Gray, as every loss: the strong color is only for what the person keeps.
+  expect(lost.getByText('Perdiste', { selector: 'dt' }).querySelector('[data-part]')).toHaveAttribute('data-part', 'lost');
+  expect(document.querySelector('.split [data-part=kept]')).toBeNull();
   expect(document.querySelector('.loss')).toHaveStyle({ marginInlineStart: '50%' });
   expect((await card('En pocas palabras')).text()).toContain('Por cada $ 100 que entran, pierdes 100.');
 });
