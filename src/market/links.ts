@@ -1,0 +1,32 @@
+import type { Source } from '../../supabase/functions/_shared/decision/facts.ts';
+
+/** The countries a product can be compared with. The table accepts the same ones. */
+export const ORIGINS = ['US', 'MX', 'BR', 'ES'] as const;
+export type Origin = (typeof ORIGINS)[number];
+
+/** The language to look it up in there, when it isn't Spanish. */
+export const LANGUAGE = { US: 'en', BR: 'pt', MX: null, ES: null } as const satisfies Record<Origin, string | null>;
+const AMAZON = { US: 'com', MX: 'com.mx', BR: 'com.br', ES: 'es' } as const satisfies Record<Origin, string>;
+
+export interface Searched { name: string; nameThere: string | null; origin: Origin }
+
+const link = (page: string, search: Record<string, string>) => `${page}?${new URLSearchParams(search).toString()}`;
+/** The search goes in the address itself: words with hyphens between them. */
+const inAddress = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word !== '').join('-');
+
+/** Public, free pages, with the product already searched for. */
+export function searchLinks({ name, nameThere, origin }: Searched): Record<Source, string> {
+  const there = nameThere ?? name;
+  const trends = (geo: string, q: string) => link('https://trends.google.com/trends/explore', { date: 'today 12-m', geo, q });
+  return {
+    trends_origin: trends(origin, there),
+    trends_here: trends('CO', name),
+    amazon: link(`https://www.amazon.${AMAZON[origin]}/s`, { k: there }),
+    tiktok: link('https://www.tiktok.com/search', { q: there }),
+    offers_here: `https://listado.mercadolibre.com.co/${inAddress(name)}`,
+    ads_here: link('https://www.facebook.com/ads/library/', { active_status: 'active', ad_type: 'all', country: 'CO', q: name, search_type: 'keyword_unordered' }),
+  };
+}
+
+export const translateLink = (name: string, origin: Origin): string =>
+  link('https://translate.google.com/', { sl: 'es', tl: LANGUAGE[origin] ?? 'es', text: name, op: 'translate' });

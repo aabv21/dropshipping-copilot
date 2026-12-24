@@ -3,6 +3,8 @@ import { Link, type RouteObject } from 'react-router';
 import { HomeScreen } from '../home/HomeScreen.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { LedgerScreen } from '../ledger/LedgerScreen.tsx';
+import { ProductScreen } from '../market/ProductScreen.tsx';
+import { RadarScreen } from '../market/RadarScreen.tsx';
 import { MoreScreen } from '../more/MoreScreen.tsx';
 import { NumbersScreen } from '../numbers/NumbersScreen.tsx';
 import { OrdersScreen } from '../orders/OrdersScreen.tsx';
@@ -24,8 +26,9 @@ export const routes: RouteObject[] = [
     element: <AppLayout />,
     children: [
       { index: true, element: <HomeScreen /> },
-      { path: 'radar', element: <SoonScreen place="radar" /> },
-      { path: 'camera', element: <SoonScreen place="camera" /> },
+      { path: 'radar', element: <RadarScreen /> },
+      { path: 'radar/:id', element: <ProductScreen /> },
+      { path: 'camera', element: <SoonScreen /> },
       { path: 'ledger', element: <LedgerScreen /> },
       { path: 'ledger/orders', element: <OrdersScreen /> },
       { path: 'ledger/numbers', element: <NumbersScreen /> },

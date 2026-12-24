@@ -30,6 +30,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/auth/`, `src/onboarding/`, `src/home/`, `src/budget/`, `src/more/`, `src/profile/`, `src/account/` | one folder per part of the app: its screens and its data |
 | `src/ledger/`, `src/orders/`, `src/products/` | the Money place: the entries of each month and the panel that records anything, the orders, and what both are about |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
+| `src/market/` | the products a person is thinking of selling: the guided check and its answer |
 | `src/time/` | the time worked: the timer, the panel that records it and its data |
 | `src/reports/` | the `.csv` and `.xlsx` files: what they have, and how each is written |
 | `src/i18n/` | every text on screen, in `en.ts` and `es.ts`; `dates.ts` names and moves days and months |

@@ -1,0 +1,34 @@
+import { expect, test } from 'vitest';
+
+import { searchLinks, translateLink } from '../links.ts';
+
+const roller = { name: 'Rodillo quitapelos', nameThere: 'Pet hair roller', origin: 'US' as const };
+
+test('each link opens the search of its page, with the name already in it', () => {
+  expect(searchLinks(roller)).toEqual({
+    trends_origin: 'https://trends.google.com/trends/explore?date=today+12-m&geo=US&q=Pet+hair+roller',
+    trends_here: 'https://trends.google.com/trends/explore?date=today+12-m&geo=CO&q=Rodillo+quitapelos',
+    amazon: 'https://www.amazon.com/s?k=Pet+hair+roller',
+    tiktok: 'https://www.tiktok.com/search?q=Pet+hair+roller',
+    offers_here: 'https://listado.mercadolibre.com.co/rodillo-quitapelos',
+    ads_here: 'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=CO&q=Rodillo+quitapelos&search_type=keyword_unordered',
+  });
+});
+
+test('the ones abroad follow the country, and use the same name where they speak Spanish', () => {
+  const inMexico = searchLinks({ ...roller, nameThere: null, origin: 'MX' });
+  expect(inMexico.amazon).toBe('https://www.amazon.com.mx/s?k=Rodillo+quitapelos');
+  expect(inMexico.trends_origin).toContain('geo=MX&q=Rodillo+quitapelos');
+  expect(searchLinks({ ...roller, origin: 'BR' }).amazon).toMatch(/^https:\/\/www\.amazon\.com\.br\//);
+  expect(searchLinks({ ...roller, origin: 'ES' }).amazon).toMatch(/^https:\/\/www\.amazon\.es\//);
+});
+
+test('signs, accents and emoji stay inside the search', () => {
+  const name = 'Lámpara 3D & luz #1 niño 🌙';
+  const links = searchLinks({ name, nameThere: null, origin: 'MX' });
+  expect(new URL(links.amazon).searchParams.get('k')).toBe(name);
+  expect(new URL(links.ads_here).searchParams.get('q')).toBe(name);
+  expect(new URL(links.trends_here).searchParams.get('geo')).toBe('CO');
+  expect(links.offers_here).toBe('https://listado.mercadolibre.com.co/lampara-3d-luz-1-nino');
+  expect(new URL(translateLink(name, 'BR')).searchParams.get('text')).toBe(name);
+});

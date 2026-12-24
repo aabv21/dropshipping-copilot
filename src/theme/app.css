@@ -25,7 +25,7 @@ button, input, select { font: inherit; color: inherit; }
 main:focus { outline: none; }
 .icon { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .num { font-variant-numeric: tabular-nums; font-stretch: 88%; white-space: nowrap; }
-:is(.hero, .figure).num { font-stretch: 68%; font-weight: 680; line-height: 1; letter-spacing: -.01em; }
+:is(.hero, .figure).num, .answer { font-stretch: 68%; font-weight: 680; line-height: 1; letter-spacing: -.01em; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--textMuted); }
 .neg { color: var(--danger); }
@@ -37,6 +37,15 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .tag { display: inline-flex; gap: .25rem; align-items: flex-start; font-size: var(--type-caption); color: var(--textMuted); }
 .tag .icon { width: .875rem; height: .875rem; margin-top: .2em; }
 .chip { display: inline-flex; gap: .25rem; align-items: center; padding: .1875rem .5rem; border-radius: .4375rem; background: color-mix(in srgb, currentColor 11%, transparent); font-size: var(--type-caption); font-weight: 560; }
+/* The answer about a product, as tall as the figure of Home. */
+.answer { display: flex; gap: .12em; align-items: center; }
+.answer .icon { width: .7em; height: .7em; stroke-width: 2.6; }
+.marksof { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.level > span { display: inline-flex; align-items: flex-end; gap: 2px; height: 1em; margin: .15em .125rem 0 0; }
+.level i { width: 4px; height: 40%; border-radius: 1px; background: var(--border); }
+.level i:nth-child(2) { height: 70%; }
+.level i:nth-child(3) { height: 100%; }
+.level .on { background: var(--text); }
 .chip .icon { width: .875rem; height: .875rem; stroke-width: 2.4; }
 .figure { font-size: min(var(--type-figure), 15cqw); }
 .figures { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
@@ -84,7 +93,10 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .steps { counter-reset: s; }
 .steps > li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border); }
 .steps > li:last-child { border: 0; }
-.steps > li > p { grid-column: 2; }
+.steps > li > * { grid-column: 2; min-width: 0; }
+.steps > li > h3 { align-self: center; }
+.steps > li > h3:focus { outline: none; }
+.steps > li > .actions, .steps > li > .form { margin-top: .5rem; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
 .steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
 

@@ -17,11 +17,12 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - see the business in figures, by period and by product: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
 - take their entries to a spreadsheet as `.csv`, or with Premium the full report as `.xlsx`: summary, entries, orders, products, and what each figure means;
+- write the name of a product and find out in about ten minutes, for free, whether it is worth testing: the app opens the right search in Google Trends, Amazon, TikTok, Mercado Libre and Meta's ad library, remembers what the person saw and when, and answers with its reasons;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;
 - download everything they have saved, or delete their account.
 
-Next are products and tests.
+Next are the numbers of a product, the radar, the camera and tests.
 
 ## Quick start
 

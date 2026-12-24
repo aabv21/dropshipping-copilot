@@ -94,6 +94,17 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - The `.xlsx` is for Premium, and the app is what decides it: the file only has the person's own data, which they can always take for free.
 - The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas, charts or reading files.
 
+## Checking a product
+
+`/radar/:id` is one product, from its name to the answer. No page is read by the app: the person looks, and says what they saw.
+
+- `links.ts` builds each search, with the name of the product in the language of that country. No link tells the other page where the person came from.
+- `steps.ts` says which of the five steps are done. A step whose pages were seen too long ago counts as undone, and says so.
+- One step is open at a time: the one asked for, or the first undone that wasn't skipped. When it is saved, the focus goes to the next one, or to the answer.
+- Each step can be saved alone, and all of them can be repeated without leaving a second row.
+- `useJudge()` gives the verdict with today's date. The rules are in [`decision.md`](decision.md).
+- The score is hidden while data is missing: a low number would be taken for a bad product.
+
 ## With no connection
 
 Two separate copies live on the device:
