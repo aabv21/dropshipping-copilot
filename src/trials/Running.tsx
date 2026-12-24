@@ -70,12 +70,13 @@ function SpendForm({ tested: { test, figures }, focus }: { tested: Tested; focus
   );
 }
 
-const LOOK = {
-  good: { icon: 'check', tone: 'pos' }, early: { icon: 'clock', tone: '' }, bad: { icon: 'cross', tone: 'neg' }, unknown: { icon: 'ask', tone: '' },
+/** How each state is drawn, here and in the lists. */
+export const LOOK = {
+  good: { icon: 'check', tone: 'pos' }, early: { icon: 'clock', tone: '' }, bad: { icon: 'cross', tone: 'neg' }, unknown: { icon: 'ask', tone: '' }, limit: { icon: 'clock', tone: '' },
 } as const;
 
 /** How the test goes, and what to do about it today. */
-function HowItGoes({ tested, health, moved }: { tested: Tested; health: keyof typeof LOOK; moved: boolean }) {
+function HowItGoes({ tested, health, moved }: { tested: Tested; health: Exclude<keyof typeof LOOK, 'limit'>; moved: boolean }) {
   const i18n = useI18n();
   const { t } = i18n;
   const [goesOn, setGoesOn] = useState(false);

@@ -2,10 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import type { OrderRow } from '../../orders/useOrders.ts';
 import { arrive, card, open, plain } from '../../test/screen.tsx';
-import { entryRow, orderRow, testRow } from '../../test/server.ts';
-import { VACUUM, withVacuum } from '../../test/vacuum.ts';
+import { testRow } from '../../test/server.ts';
+import { placed, running, spent, VACUUM, withVacuum } from '../../test/vacuum.ts';
 
 beforeEach(arrive);
 afterEach(() => {
@@ -14,18 +13,7 @@ afterEach(() => {
 });
 
 const press = async (name: string) => { await userEvent.click(await screen.findByRole('button', { name })); };
-const spent = (amount_minor: number, day = '2026-12-23') => entryRow({ amount_minor, day, product_id: VACUUM.id });
-const placed = (day: string, row: Partial<OrderRow> = {}) => orderRow({ product_id: VACUUM.id, amount_minor: 119_900, placed_on: day, ...row });
 const how = async () => (await card('¿Cómo va la prueba?')).text();
-
-/** The test of the approved screens: 7 orders and $ 126.000 in four days. */
-function running(check = {}) {
-  const server = withVacuum(check);
-  server.tests = [testRow({ id: 'now' })];
-  server.orders = ['2026-12-20', '2026-12-21', '2026-12-21', '2026-12-22', '2026-12-22', '2026-12-23', '2026-12-23'].map((day) => placed(day));
-  server.entries = [spent(35_000, '2026-12-20'), spent(35_000, '2026-12-21'), spent(30_000, '2026-12-22'), spent(26_000)];
-  return server;
-}
 
 test('it says how it goes, what is spent against the limit, and each day', async () => {
   running();

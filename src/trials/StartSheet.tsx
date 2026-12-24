@@ -5,6 +5,7 @@ import { TARGET_MARGIN } from '../../supabase/functions/_shared/decision/money.t
 import type { Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
 import { parseAmount } from '../../supabase/functions/_shared/money.ts';
 import { mostPerOrder } from '../../supabase/functions/_shared/outcome.ts';
+import { useBudget } from '../budget/useBudget.ts';
 import { dayOf } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
@@ -38,6 +39,7 @@ export function StartSheet({ check, verdict, own, profile, onDone, onClose }: { 
   const limit = parseAmount(limitText, 'COP', locale) ?? 0;
   const daily = parseAmount(dailyText, 'COP', locale) ?? 0;
   const days = daily === 0 ? 0 : Math.floor(limit / daily);
+  const left = useBudget();
   const most = mostPerOrder({ ...check.costs, arrives: own.arrives ?? check.costs.arrives });
 
   const problem = (): Problem => {
@@ -62,6 +64,7 @@ export function StartSheet({ check, verdict, own, profile, onDone, onClose }: { 
             <Field label={t('start.limit')} className="big" name="limit" inputMode="decimal" autoComplete="off" value={limitText} error={errorOf('limit')} hint={t('start.limit.what')} onChange={({ target }) => { setLimit(target.value); }} />
             <Field label={t('start.daily')} className="big" name="daily" inputMode="decimal" autoComplete="off" value={dailyText} error={errorOf('daily')}
               hint={days === 0 ? null : t(days === 1 ? 'start.days.one' : 'start.days.other', { n: days })} onChange={({ target }) => { setDaily(target.value); }} />
+            {left && limit > left.free && <p>{t('start.over', { free: pesos(Math.max(0, left.free), i18n) })}</p>}
             <div className="aside said">
               {most === null ? (
                 <>

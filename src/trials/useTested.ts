@@ -19,6 +19,12 @@ export interface Tested {
   ownSpent: number;
 }
 
+/** From the one that needs an answer first to the one that only needs time. */
+const URGENT = ['limit', 'bad', 'unknown', 'early', 'good'];
+const placeOf = ({ phase, health }: Tested) => (phase === 'running' ? URGENT.indexOf(health) : URGENT.length);
+/** The tests that aren't over, the most urgent first. */
+export const underWay = (tested: readonly Tested[]) => tested.filter(({ phase }) => phase !== 'finished').sort((a, b) => placeOf(a) - placeOf(b));
+
 const UNKNOWN: Costs = { price: null, cost: null, fees: null, shipping: null, back: null, arrives: null, resells: true };
 
 /**
@@ -37,15 +43,16 @@ export function useTested(): { tested: Tested[] | undefined; query: UseQueryResu
   const entries = useEntriesOf(products, from);
   const orders = useOrdersOf(products, from);
 
-  const queries: UseQueryResult[] = [tests, checks, ...(products.length > 0 ? [entries, orders] : [])];
+  // With no test nothing else is needed, and nothing else can fail.
+  const queries: UseQueryResult[] = products.length > 0 ? [tests, checks, entries, orders] : [tests];
   const query = queries.find(({ data }) => data === undefined) ?? queries.find(({ isError }) => isError) ?? tests;
-  const isRead = queries.every(({ data }) => data !== undefined) && own !== undefined;
+  const isRead = queries.every(({ data }) => data !== undefined) && (own !== undefined || products.length === 0);
   return {
     query,
     tested: isRead ? rows.map((test) => {
       const check = checks.data?.find(({ id }) => id === test.product_id);
       // What really happens with their orders takes the place of what they supposed.
-      const costs = check === undefined ? UNKNOWN : { ...check.costs, arrives: own.arrives ?? check.costs.arrives };
+      const costs = check === undefined ? UNKNOWN : { ...check.costs, arrives: own?.arrives ?? check.costs.arrives };
       const figures = testFigures(test, { entries: entries.data ?? [], orders: orders.data ?? [], costs, tests: rows });
       const most = mostPerOrder(costs);
       const month = (entries.data ?? []).filter(({ day }) => day.slice(0, 7) === today.slice(0, 7));

@@ -124,10 +124,12 @@ Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is t
 
 ## The radar
 
-`/radar` is the list of those products. `?list=dismissed` shows the ones put aside, and `?open=new` adds one.
+`/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, and `?open=new` adds one.
 
 - The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
-- **For you now** marks as many products as tests fit in this month's budget. `budgetLeft()` does that sum for Home too. While what was spent isn't known, nothing is said about it.
+- **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
+- A product with a test leaves the list: it isn't one more to go for. The tests have their own list, the most urgent first, and Home has the ones that aren't over.
+- How often the app is right counts only the tests it advised, once 10 of them have won or lost.
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
 

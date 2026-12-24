@@ -2,13 +2,13 @@ import { useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { forYou, type Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
-import { kpis } from '../../supabase/functions/_shared/kpis.ts';
-import { budgetLeft } from '../budget/left.ts';
-import { dayName, dayOf, daysOf, moveMonth } from '../i18n/dates.ts';
+import { useBudget } from '../budget/useBudget.ts';
+import { dayName, dayOf, moveMonth } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
-import { useEntries } from '../ledger/useEntries.ts';
-import { aroundMonth } from '../numbers/period.ts';
-import { useProfile } from '../profile/useProfile.ts';
+import { TestsList } from '../trials/TestsList.tsx';
+import { underWay, useTested } from '../trials/useTested.ts';
+import { useTests } from '../trials/useTests.ts';
+import { sayTests } from '../trials/words.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { OutLink } from '../ui/OutLink.tsx';
@@ -20,12 +20,13 @@ import { IDEAS } from './links.ts';
 import { type Step, stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
 import { type Judge, useJudge } from './useJudge.ts';
+import { isSettled } from './useOwnFigures.ts';
 import { countryName, HERE, pesos, sayPlaces } from './words.ts';
 
 /** What to do next with a product, and where. */
 function nextOf(verdict: Verdict, steps: readonly Step[]): { label: MessageKey; open?: string } {
   switch (verdict.key) {
-    case 'test': return { label: 'next.money' };
+    case 'test': return { label: 'start.go', open: 'start' };
     case 'promising': return verdict.maxCost === null ? { label: 'money.fill', open: 'numbers' } : { label: 'next.cost', open: 'message' };
     case 'wait': return { label: verdict.why === 'permit' ? 'next.permit' : verdict.why === 'money' ? 'next.change' : 'next.why' };
     case 'discard': return { label: 'next.why' };
@@ -66,27 +67,25 @@ const CLOSER = ['discard', 'missing', 'wait', 'promising', 'test'];
 /** The best scores first, then those with no answer yet, and at the end what isn't worth it. */
 const placeOf = (verdict: Verdict) => (hasScore(verdict) ? verdict.score.total * CLOSER.length : 0) + CLOSER.indexOf(verdict.key);
 
-function Yours({ checks, judge }: { checks: readonly Check[]; judge: Judge }) {
+function Yours({ checks, judge, hasTests }: { checks: readonly Check[]; judge: Judge; hasTests: boolean }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const month = dayOf(new Date()).slice(0, 7);
-  const { data: profile } = useProfile();
-  const { data: entries } = useEntries(aroundMonth(month));
   // Undefined while what was spent isn't known: then nothing is said about it.
-  const left = profile && entries && budgetLeft(profile, kpis({ entries, orders: [], time: [], period: daysOf(month) }).parts.ads);
+  const left = useBudget();
   const products = checks.map((check) => ({ id: check.id, check, verdict: judge(check) })).sort((a, b) => placeOf(b.verdict) - placeOf(a.verdict));
   const now = forYou(products, left?.tests ?? 0);
   return (
     <section className="card bleed c7">
       <h2>{t('radar.yours')}</h2>
-      {products.length === 0 ? <p>{t('radar.none')}</p> : (
+      {products.length === 0 ? <p>{t(hasTests ? 'radar.none.tests' : 'radar.none')}</p> : (
         <>
           {left === null && <div className="row"><p>{t('budget.missing')}</p><Link className="btn" to="/more?open=budget">{t('budget.set')}</Link></div>}
           {left && (
             <p>
               {left.tests === 0
                 ? `${t('radar.broke', { free: pesos(Math.max(0, left.free), i18n), loss: pesos(left.loss, i18n) })} ${t('radar.broke.when', { day: dayName(`${moveMonth(month, 1)}-01`, locale) })}`
-                : `${t('budget.fits')} ${t(left.tests === 1 ? 'budget.test.one' : 'budget.test.other', { n: left.tests })}.`}
+                : `${t('budget.fits')} ${sayTests(left, i18n)}.`}
             </p>
           )}
           <ul className="list">{products.map(({ id, check, verdict }) => <Product key={id} check={check} verdict={verdict} isNow={now.has(id)} />)}</ul>
@@ -155,10 +154,16 @@ export function RadarScreen() {
   const checks = useChecks();
   const judging = useJudge();
   const { start } = useWriteCheck();
+  const tests = useTests();
+  const { tested = [], query } = useTested();
   const all = checks.data ?? [];
-  const yours = all.filter(({ dismissed }) => dismissed === null);
+  // One that was tested isn't one more to go for: it is in the list of the tests, with how it went.
+  const wasTested = new Set(tests.data?.map(({ product_id }) => product_id));
+  const yours = all.filter(({ id, dismissed }) => dismissed === null && !wasTested.has(id));
   const aside = all.filter(({ dismissed }) => dismissed !== null);
-  const isAside = params.get('list') === 'dismissed';
+  const list = params.get('list');
+  const isAside = list === 'dismissed';
+  const isTests = list === 'tests';
   const isFirst = checks.data?.length === 0;
 
   const form = (
@@ -182,7 +187,7 @@ export function RadarScreen() {
         <h1>{t('nav.radar')}</h1>
         {all.length > 0 && <Link className="btn primary" to="?open=new" preventScrollReset><Icon name="plus" />{t('empty.check')}</Link>}
       </header>
-      <DataNotice query={checks} />
+      <DataNotice query={checks.data !== undefined && wasTested.size > 0 ? query : checks} />
       {isFirst && (
         <>
           <section className="card bleed c7">
@@ -194,13 +199,14 @@ export function RadarScreen() {
           <Answers />
         </>
       )}
-      {!isFirst && (isAside || aside.length > 0) && (
+      {!isFirst && (isAside || aside.length > 0 || tested.length > 0) && (
         <nav className="tabs" aria-label={t('nav.radar')}>
-          {tab('/radar', 'radar.yours', yours.length, !isAside)}
-          {tab('/radar?list=dismissed', 'radar.dismissed', aside.length, isAside)}
+          {tab('/radar', 'radar.yours', yours.length, !isAside && !isTests)}
+          {tested.length > 0 && tab('/radar?list=tests', 'radar.tests', underWay(tested).length, isTests)}
+          {(isAside || aside.length > 0) && tab('/radar?list=dismissed', 'radar.dismissed', aside.length, isAside)}
         </nav>
       )}
-      {all.length > 0 && (isAside ? <PutAside checks={aside} /> : judging !== undefined && <Yours checks={yours} judge={judging.judge} />)}
+      {all.length > 0 && (isTests ? tested.length > 0 && <TestsList tested={tested} /> : isAside ? <PutAside checks={aside} /> : judging !== undefined && isSettled(tests) && <Yours checks={yours} judge={judging.judge} hasTests={wasTested.size > 0} />)}
       <Ideas isFirst={all.length === 0} />
       {params.get('open') === 'new' && all.length > 0 && (
         <Sheet title={t('empty.check')} onClose={() => { setParams({}, { replace: true, preventScrollReset: true }); }}>{form}{camera}</Sheet>

@@ -2,8 +2,8 @@ import { Link, useSearchParams } from 'react-router';
 
 import { type Kpis, kpis, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
-import { budgetLeft } from '../budget/left.ts';
 import { TestBoxes } from '../budget/TestBoxes.tsx';
+import { useBudget } from '../budget/useBudget.ts';
 import { capital, dayOf, daysOf, monthSaid } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { RecordLink } from '../ledger/MoneyTop.tsx';
@@ -18,8 +18,10 @@ import { Compared, isTooSoon, Missing, TooSoon } from '../numbers/Won.tsx';
 import { isLate } from '../orders/steps.ts';
 import { type OrderRow, useOpenOrders, useOrders } from '../orders/useOrders.ts';
 import { useProducts } from '../products/useProducts.ts';
-import { type Profile, useProfile } from '../profile/useProfile.ts';
 import { useTime } from '../time/useTime.ts';
+import { TestLine } from '../trials/TestLine.tsx';
+import { type Tested, underWay, useTested } from '../trials/useTested.ts';
+import { sayTests } from '../trials/words.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { type Part, Ruler } from '../ui/Ruler.tsx';
@@ -30,44 +32,61 @@ function usePesos() {
   return (minor: number) => formatMoney({ minor, currency: 'COP' }, locale);
 }
 
-function BudgetCard({ profile, spent }: { profile: Profile; spent: number }) {
-  const { t } = useI18n();
+/** What is left to test products this month. `half` when it shares the row with the tests under way. */
+function BudgetCard({ half }: { half: boolean }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const pesos = usePesos();
-  const left = budgetLeft(profile, spent);
+  const left = useBudget();
+  const card = `card ${half ? 'c6' : ''}`;
+  if (left === undefined) return null;
   if (left === null) {
     return (
-      <section className="card">
+      <section className={card}>
         <h2>{t('budget.title')}</h2>
         <p>{t('budget.missing')}</p>
         <div className="actions"><Link className="btn" to="/more?open=budget">{t('budget.set')}</Link></div>
       </section>
     );
   }
-  const { monthly, loss, free, tests } = left;
+  const { monthly, loss, spent, held, running, free, grown, tests } = left;
   return (
-    <section className="card">
+    <section className={card}>
       <h2>{t('budget.title')}</h2>
       <div className="pairs">
         <div className="said">
           <p>
-            {tests === 0 ? t('budget.none') : <>{t('budget.fits')} <strong>{t(tests === 1 ? 'budget.test.one' : 'budget.test.other', { n: tests })}</strong>.</>}
+            {tests === 0 ? t('budget.none') : <>{t('budget.fits')} <strong>{sayTests(left, i18n)}</strong>.</>}
           </p>
-          <TestBoxes spent={spent} tests={tests} loss={loss} spare={free - tests * loss} />
-          <p className="muted small">{spent === 0 ? t('budget.detail', { monthly: pesos(monthly), loss: pesos(loss) }) : t('budget.each', { loss: pesos(loss) })}</p>
+          <TestBoxes spent={spent} held={held} tests={tests} loss={loss} spare={free - tests * loss} />
+          <p className="muted small">{spent + held === 0 ? t('budget.detail', { monthly: pesos(monthly), loss: pesos(loss) }) : t('budget.each', { loss: pesos(loss) })}</p>
         </div>
-        {spent > 0 && (
+        {spent + held > 0 && (
           <table className="parts">
             <tbody>
               <tr><th scope="row">{t('budget.month')}</th><td className="num">{pesos(monthly)}</td></tr>
               <tr><th scope="row">{t('budget.spent')}</th><td className="num">{pesos(-spent)}</td></tr>
+              {held > 0 && <tr><th scope="row">{t(running === 1 ? 'budget.held.one' : 'budget.held.other')}</th><td className="num">{pesos(-held)}</td></tr>}
               <tr><th scope="row"><strong>{t(free < 0 ? 'budget.over' : 'budget.free')}</strong></th><td className="num"><strong className={free < 0 ? 'neg' : ''}>{pesos(Math.abs(free))}</strong></td></tr>
             </tbody>
           </table>
         )}
       </div>
+      {grown > 0 && <p className="muted small">{t('budget.grown', { amount: pesos(grown) })}</p>}
       <div className="actions">
         <Link className="btn" to="/more?open=budget">{t('budget.edit')}</Link>
       </div>
+    </section>
+  );
+}
+
+/** The tests that aren't over, each with what it needs today. */
+function YourTests({ tested }: { tested: readonly Tested[] }) {
+  const { t } = useI18n();
+  return (
+    <section className="card c6">
+      <h2>{t('tests.yours')}</h2>
+      <ul className="list">{tested.map((one) => <TestLine key={one.test.id} tested={one} act />)}</ul>
     </section>
   );
 }
@@ -155,20 +174,21 @@ export function HomeScreen() {
   const period = daysOf(month);
   const weeks = weeksUpTo(isNow ? today : period.to);
 
-  const profile = useProfile();
   const entries = useEntries(aroundMonth(month));
   const orders = useOrders(period);
   const waiting = useOpenOrders();
   const time = useTime(period);
   const { data: products = [] } = useProducts();
-  const queries = [entries, orders, waiting, time, profile];
-  const isReady = entries.data !== undefined && orders.data !== undefined && waiting.data !== undefined && time.data !== undefined;
+  const { tested, query } = useTested();
+  const queries = [entries, orders, waiting, time, query];
+  const isReady = entries.data !== undefined && orders.data !== undefined && waiting.data !== undefined && time.data !== undefined && tested !== undefined;
 
   const open = isNow ? waiting.data ?? [] : [];
   const figures = kpis({ entries: entries.data ?? [], orders: orders.data ?? [], time: time.data ?? [], period });
-  const isNew = isNow && entries.data?.length === 0 && orders.data?.length === 0 && open.length === 0;
+  const testing = isNow ? underWay(tested ?? []) : [];
+  const isNew = isNow && tested?.length === 0 && entries.data?.length === 0 && orders.data?.length === 0 && open.length === 0;
   const isQuiet = figures.cameIn === 0 && figures.wentOut === 0 && figures.placed === 0 && figures.finished === 0 && figures.minutes === 0;
-  const budget = isNow && profile.data !== undefined && <BudgetCard profile={profile.data} spent={figures.parts.ads} />;
+  const budget = isNow && <BudgetCard half={testing.length > 0} />;
 
   return (
     <>
@@ -188,6 +208,7 @@ export function HomeScreen() {
         <>
           <Kept month={month} figures={figures} entries={entries.data} waiting={open} />
           <ToDo late={open.filter((order) => isLate(order, today)).length} />
+          {testing.length > 0 && <YourTests tested={testing} />}
           {budget}
           {!isQuiet && (isTooSoon(figures) ? <Missing figures={figures} /> : (
             <div className="pairs three">

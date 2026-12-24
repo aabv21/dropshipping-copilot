@@ -108,4 +108,16 @@ test('a winner gets money of its own', async ({ page }) => {
   await page.reload();
   await expect(page.getByText(/hasta \$\s300\.000 al mes/)).toBeVisible();
   await checkScreen(page, 'a winner with money of its own');
+
+  const second = await checkedProduct(user_id, 'Aspiradora para carro', 27_000);
+  await admin.from('product_tests').insert({ id: crypto.randomUUID(), user_id, product_id: second, loss_limit: 210_000, daily: 35_000, started_on: dayAgo(1), verdict: 'test', snapshot: {} }).throwOnError();
+  await page.goto('/radar?list=tests');
+  await expect(page.getByRole('heading', { name: 'Terminadas' })).toBeVisible();
+  await checkScreen(page, 'the list of the tests');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Tus pruebas' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Apartado para la prueba en marcha/ })).toContainText('210.000');
+  await checkScreen(page, 'Home with a test under way');
+  await page.getByRole('link', { name: 'Anotar lo de hoy: Aspiradora para carro' }).click();
+  await expect(page.getByLabel('¿Cuánto gastaste hoy?')).toBeVisible();
 });
