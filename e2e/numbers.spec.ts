@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+
+import { admin, removeInvited } from '../integration/stack.ts';
+import { arriveSignedIn, checkScreen, goOffline } from './helpers.ts';
+
+test.afterAll(removeInvited);
+
+const daysAgo = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(Date.now() - days * 86_400_000));
+
+/** Two products over the last three weeks: one that sells, and one that only spends. */
+async function sell(user_id: string) {
+  const [brush, cables] = [crypto.randomUUID(), crypto.randomUUID()];
+  await admin.from('products').insert([{ id: brush, user_id, name: 'Cepillo de vapor para ropa' }, { id: cables, user_id, name: 'Organizador de cables' }]).throwOnError();
+  const order = (state: 'delivered' | 'returned' | 'shipped', placed: number, end: number) => ({
+    id: crypto.randomUUID(), user_id, product_id: brush, units: 1, amount_minor: 89_900, state, placed_on: daysAgo(placed), shipped_on: daysAgo(placed),
+    delivered_on: state === 'delivered' ? daysAgo(end) : null, returned_on: state === 'returned' ? daysAgo(end) : null,
+  });
+  const arrived = Array.from({ length: 16 }, (_, index) => order('delivered', index + 4, index));
+  await admin.from('orders').insert([...arrived, ...Array.from({ length: 5 }, (_, index) => order('returned', index + 5, index)), order('shipped', 8, 0), order('shipped', 2, 0)]).throwOnError();
+  const entry = (type: string, day: string, amount_minor: number, rest = {}) => ({ id: crypto.randomUUID(), user_id, type, day, amount_minor, currency: 'COP', main_minor: amount_minor, product_id: brush, ...rest });
+  await admin.from('ledger_entries').insert([
+    ...arrived.map(({ id, delivered_on }) => entry('sale', delivered_on ?? '', 89_900, { order_id: id })),
+    entry('product_cost', daysAgo(9), 448_000), entry('shipping', daysAgo(9), 310_000), entry('payment_fee', daysAgo(5), 57_000),
+    entry('ad_spend', daysAgo(12), 200_000), entry('ad_spend', daysAgo(1), 96_000, { product_id: cables }), entry('tool', daysAgo(3), 59_000, { product_id: null }),
+  ]).throwOnError();
+}
+
+test('Home and Numbers tell the same story, down to the entries behind a bar', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Ana');
+  await sell(id);
+  await page.reload();
+  // Counted over the days chosen, so the test says the same on any day of the month.
+  await page.goto(`/ledger/numbers?from=${daysAgo(20)}&to=${daysAgo(0)}`);
+  const won = page.locator('section', { has: page.getByRole('heading', { name: '¿Gané?' }) });
+  await expect(won).toContainText('268.400');
+  await expect(page.getByText('Llegaron 16 de 21. Volvieron 5.')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Organizador de cables' })).toContainText('96.000');
+  await checkScreen(page, 'numbers');
+
+  const bar = page.getByRole('list', { name: 'Ganancia por semana' }).getByRole('link').last();
+  const said = (await bar.getAttribute('data-tip'))?.replace(/\D/g, '');
+  await bar.click();
+  await expect(page).toHaveURL(/\/ledger\?week=/);
+  const left = await page.getByRole('row', { name: /^Te quedó/ }).textContent();
+  expect(left?.replace(/\D/g, '')).toBe(said);
+  await checkScreen(page, 'a week of entries');
+
+  await page.getByRole('link', { name: 'Inicio' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirma' })).toHaveCount(0);
+  await expect(page.getByText('Confirma 1 pedido')).toBeVisible();
+  await checkScreen(page, 'home with sales');
+});
+
+test('with little data, both say what is missing', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Leo');
+  await admin.from('ledger_entries').insert([{ id: crypto.randomUUID(), user_id: id, type: 'ad_spend', day: daysAgo(0), amount_minor: 124_000, currency: 'COP', main_minor: 124_000 }]).throwOnError();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Has puesto' })).toBeVisible();
+  await checkScreen(page, 'home, too soon');
+  await page.goto('/ledger/numbers');
+  await expect(page.getByRole('heading', { name: 'Qué falta para medir' })).toBeVisible();
+  await checkScreen(page, 'numbers, too soon');
+});
+
+test('Home still says what was left with no connection', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Eva');
+  await sell(id);
+  await page.reload();
+  const title = page.getByRole('heading', { name: /^En .* (te quedaron|perdiste)$/ });
+  await expect(title).toBeVisible();
+  await goOffline(page);
+  await page.reload();
+  await expect(title).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Sin conexión');
+});

@@ -1,23 +1,156 @@
 import { vi } from 'vitest';
 
+import { toMain } from '../../supabase/functions/_shared/ledger.ts';
+import { rateFor } from '../../supabase/functions/_shared/rates.ts';
+import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
+import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
+import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
+import type { TimeRow } from '../time/useTime.ts';
 
 interface Call { method: string; path: string; body: unknown }
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+const done = () => new Response(null, { status: 204 });
+const refused = (message: string) => json({ code: 'P0001', message }, 400);
 
-/** The database as the real client sees it, for one person. `online` cuts the connection, `delay` makes it slow (in ms) and `ratesFail` breaks the dollar rate. */
+/** The most rows the real database gives in one answer. */
+const MAX_ROWS = 1_000;
+
+/** An entry as the database keeps it: 1,000 pesos of ads, unless it says otherwise. */
+export function entryRow(row: Partial<EntryRow> = {}): EntryRow {
+  const amount = row.amount_minor ?? 1_000;
+  return {
+    id: crypto.randomUUID(), type: 'ad_spend', day: '2026-12-23', amount_minor: amount, currency: 'COP', rate: null, rate_day: null, rate_source: null,
+    main_minor: amount, product_id: null, order_id: null, note: null, reverses: null, replaces: null, created_at: new Date().toISOString(), ...row,
+  };
+}
+
+/** An order as the database keeps it: placed today, unless it says otherwise. */
+export const orderRow = (row: Partial<OrderRow> = {}): OrderRow => ({
+  id: crypto.randomUUID(), product_id: 'p-brush', units: 1, amount_minor: 89_900, state: 'placed', placed_on: '2026-12-23',
+  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, ...row,
+});
+
+/** What cancelling an entry adds. */
+export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow =>
+  ({ ...entry, id: crypto.randomUUID(), amount_minor: -entry.amount_minor, main_minor: -entry.main_minor, reverses: entry.id, replaces: null, created_at: new Date().toISOString(), ...row });
+
+/**
+ * The database as the real client sees it, for one person. `online` cuts the connection, `delay` makes it slow (in ms), `ratesFail` breaks
+ * the dollar rate, `loseAnswer` does what the next request asks but cuts the connection before saying so, and `readsHang` leaves every
+ * read waiting, like a wifi with no way out.
+ */
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
-  const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[] };
+  const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
+    entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[], premium: false, loseAnswer: false, readsHang: false };
+
+  const record = (args: EntryArgs, replaces: string | null = null) => {
+    if (args.p_type === 'sale' || (args.p_type === 'refund' && args.p_order !== undefined)) return refused('belongs_to_order');
+    const rate = args.p_currency === 'COP' ? null : args.p_rate === undefined ? rateFor(args.p_day, rates) : { day: args.p_day, rate: args.p_rate };
+    if (args.p_currency === 'USD' && rate === null) return refused('no_rate');
+    const saved = server.entries.find(({ id }) => id === args.p_id);
+    if (saved !== undefined) return saved.amount_minor === args.p_amount && saved.type === args.p_type ? done() : refused('already_saved');
+    server.entries.push(entryRow({
+      id: args.p_id, type: args.p_type as EntryRow['type'], day: args.p_day, amount_minor: args.p_amount, currency: args.p_currency as EntryRow['currency'],
+      rate: rate?.rate ?? null, rate_day: rate?.day ?? null, rate_source: rate === null ? null : args.p_rate === undefined ? 'official' : 'own',
+      main_minor: toMain({ minor: args.p_amount, currency: args.p_currency as EntryRow['currency'] }, rate?.rate ?? 1),
+      product_id: args.p_product ?? null, order_id: args.p_order ?? null, note: args.p_note ?? null, replaces,
+    }));
+    return done();
+  };
+  const correct = ({ p_entry_id: id, ...args }: { p_entry_id: string } & Partial<EntryArgs>) => {
+    const entry = server.entries.find((row) => row.id === id);
+    if (entry === undefined) return refused('not_found');
+    if (entry.order_id !== null && (entry.type === 'sale' || entry.type === 'refund')) return refused('belongs_to_order');
+    if (server.entries.some(({ reverses }) => reverses === id)) {
+      if (server.entries.find(({ replaces }) => replaces === id)?.id !== args.p_id) return refused('already_corrected');
+    } else server.entries.push(reversal(entry));
+    return args.p_id === undefined ? done() : record(args as EntryArgs, id);
+  };
+
+  const syncOrder = (order: OrderRow) => {
+    const days = { sale: order.delivered_on, refund: order.delivered_on === null ? null : order.returned_on };
+    for (const type of ['sale', 'refund'] as const) {
+      const live = server.entries.find((row) => row.type === type && row.order_id === order.id && row.reverses === null && !server.entries.some(({ reverses }) => reverses === row.id));
+      if (live === undefined ? days[type] === null : live.day === days[type] && live.amount_minor === order.amount_minor) continue;
+      if (live !== undefined) server.entries.push(reversal(live));
+      if (days[type] !== null) server.entries.push(entryRow({ type, day: days[type], amount_minor: order.amount_minor, product_id: order.product_id, order_id: order.id, replaces: live?.id ?? null }));
+    }
+  };
+  const moveOrder = (id: string, state: OrderRow['state'], day: string) => {
+    const order = server.orders.find((row) => row.id === id);
+    if (order === undefined) return refused('not_found');
+    Object.assign(order, {
+      state,
+      shipped_on: state === 'placed' ? null : state === 'shipped' ? day : order.shipped_on,
+      delivered_on: state === 'delivered' ? day : state === 'returned' ? order.delivered_on : null,
+      returned_on: state === 'returned' ? day : null,
+      cancelled_on: state === 'cancelled' ? day : null,
+    });
+    syncOrder(order);
+    return done();
+  };
+  const saveOrder = (args: OrderArgs) => {
+    const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null };
+    let order = server.orders.find(({ id }) => id === args.p_id);
+    if (order === undefined) server.orders.push(order = orderRow({ id: args.p_id }));
+    Object.assign(order, said);
+    if (args.p_state !== undefined) return moveOrder(args.p_id, args.p_state as OrderRow['state'], args.p_state_day ?? '');
+    syncOrder(order);
+    return done();
+  };
+  const findOrders = (search: URLSearchParams) => {
+    const [from = '', to = ''] = search.get('or')?.match(/\d{4}-\d\d-\d\d/g) ?? [];
+    return server.orders.filter((order) => (search.has('id') ? search.get('id') === `eq.${order.id}`
+      : search.has('state') ? search.get('state')?.includes(order.state)
+        : [order.placed_on, order.delivered_on, order.returned_on, order.cancelled_on].some((day) => day !== null && day >= from && day <= to)));
+  };
+  const page = (found: readonly unknown[], search: URLSearchParams) => {
+    const start = Number(search.get('offset') ?? 0);
+    const rows = found.slice(start, start + Math.min(MAX_ROWS, Number(search.get('limit') ?? MAX_ROWS)));
+    return json(rows, 200, { 'content-range': `${String(start)}-${String(start + rows.length - 1)}/${String(found.length)}` });
+  };
+
   const answer = (input: string | URL | Request, init?: RequestInit) => {
     if (!server.online) return Promise.reject(new TypeError('Failed to fetch'));
-    const path = new URL(input instanceof Request ? input.url : input).pathname;
+    const { pathname: path, searchParams } = new URL(input instanceof Request ? input.url : input);
     const method = init?.method ?? 'GET';
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
     server.calls.push({ method, path, body });
     if (path === '/rest/v1/profiles') {
       if (method === 'PATCH') Object.assign(server.profile, body);
       return Promise.resolve(json(server.profile));
+    }
+    const [from = '', to = ''] = ['gte', 'lte'].map((test) => searchParams.getAll('day').find((day) => day.startsWith(test))?.slice(4));
+    if (path === '/rest/v1/time_entries') {
+      const one = searchParams.get('id')?.slice(3);
+      if (method === 'DELETE') server.time = server.time.filter(({ id }) => id !== one);
+      if (method !== 'POST') return Promise.resolve(method === 'DELETE' ? done() : page(server.time.filter(({ id, day }) => (one === undefined ? day >= from && day <= to : id === one)), searchParams));
+      const row = body as TimeRow;
+      if (server.time.some(({ id }) => id === row.id)) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
+      server.time.push(row);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/ledger_entries') {
+      const order = searchParams.get('order_id');
+      return Promise.resolve(page(server.entries.filter((row) => (order === null ? row.day >= from && row.day <= to : order === `eq.${row.order_id ?? ''}`)), searchParams));
+    }
+    if (path === '/rest/v1/orders') return Promise.resolve(page(findOrders(searchParams), searchParams));
+    if (path === '/rest/v1/rpc/save_order') return Promise.resolve(saveOrder(body as OrderArgs));
+    if (path === '/rest/v1/rpc/set_order_state') {
+      const move = body as { p_order_id: string; p_state: OrderRow['state']; p_day: string };
+      return Promise.resolve(moveOrder(move.p_order_id, move.p_state, move.p_day));
+    }
+    if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
+    if (path === '/rest/v1/rpc/add_entry') return Promise.resolve(record(body as EntryArgs));
+    if (path === '/rest/v1/rpc/correct_entry') return Promise.resolve(correct(body as { p_entry_id: string }));
+    if (path === '/rest/v1/products') {
+      if (method === 'GET') return Promise.resolve(json(server.products));
+      const product = body as Product;
+      if (server.products.some(({ name }) => name.toLowerCase() === product.name.toLowerCase())) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
+      server.products.push(product);
+      return Promise.resolve(new Response(null, { status: 201 }));
     }
     if (path === '/rest/v1/rpc/complete_onboarding') {
       server.profile.onboarding_completed_at = new Date().toISOString();
@@ -39,8 +172,15 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     return Promise.resolve(json({ message: `not in the fake server: ${path}` }, 404));
   };
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    if (server.readsHang && (init?.method ?? 'GET') === 'GET') {
+      await new Promise((_, reject) => { init?.signal?.addEventListener('abort', () => { reject(new DOMException('Aborted', 'AbortError')); }); });
+    }
     if (server.delay > 0) await new Promise((resolve) => setTimeout(resolve, server.delay));
-    return answer(input, init);
+    const { loseAnswer } = server;
+    const response = await answer(input, init);
+    if (!loseAnswer) return response;
+    server.loseAnswer = false;
+    throw new TypeError('Failed to fetch');
   });
   return server;
 }

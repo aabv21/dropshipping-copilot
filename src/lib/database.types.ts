@@ -65,6 +65,78 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"ledger_entries": {
+                  Row: {
+                    "amount_minor": number,"created_at": string,"currency": string,"day": string,"id": string,"main_minor": number,"note": string | null,"order_id": string | null,"product_id": string | null,"rate": number | null,"rate_day": string | null,"rate_source": string | null,"replaces": string | null,"reverses": string | null,"type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"created_at"?: string,"currency": string,"day": string,"id": string,"main_minor": number,"note"?: string | null,"order_id"?: string | null,"product_id"?: string | null,"rate"?: number | null,"rate_day"?: string | null,"rate_source"?: string | null,"replaces"?: string | null,"reverses"?: string | null,"type": string,"user_id": string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"created_at"?: string,"currency"?: string,"day"?: string,"id"?: string,"main_minor"?: number,"note"?: string | null,"order_id"?: string | null,"product_id"?: string | null,"rate"?: number | null,"rate_day"?: string | null,"rate_source"?: string | null,"replaces"?: string | null,"reverses"?: string | null,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ledger_entries_user_id_order_id_fkey"
+      columns: ["user_id","order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "ledger_entries_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "ledger_entries_user_id_replaces_fkey"
+      columns: ["user_id","replaces"]
+isOneToOne: true
+      referencedRelation: "ledger_entries"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "ledger_entries_user_id_reverses_fkey"
+      columns: ["user_id","reverses"]
+isOneToOne: true
+      referencedRelation: "ledger_entries"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "amount_minor": number,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"state": string,"units": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units": number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"products": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"name": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"onboarding_completed_at": string | null,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
@@ -79,14 +151,40 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"time_entries": {
+                  Row: {
+                    "created_at": string,"day": string,"id": string,"minutes": number,"product_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"id": string,"minutes": number,"product_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"id"?: string,"minutes"?: number,"product_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "time_entries_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "complete_onboarding":
+            "add_entry":
+{ Args: { "p_amount": number,"p_currency": string,"p_day": string,"p_id": string,"p_note"?: string,"p_order"?: string,"p_product"?: string,"p_rate"?: number,"p_type": string }; Returns: undefined
+                           },
+"complete_onboarding":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"correct_entry":
+{ Args: { "p_amount"?: number,"p_currency"?: string,"p_day"?: string,"p_entry_id": string,"p_id"?: string,"p_note"?: string,"p_order"?: string,"p_product"?: string,"p_rate"?: number,"p_type"?: string }; Returns: undefined
                            },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -99,6 +197,12 @@ export type Database = {
                            },
 "hook_invited_only":
 { Args: { "event": Json }; Returns: Json
+                           },
+"save_order":
+{ Args: { "p_amount": number,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
+                           },
+"set_order_state":
+{ Args: { "p_day": string,"p_order_id": string,"p_state": string }; Returns: undefined
                            }
           }
           Enums: {

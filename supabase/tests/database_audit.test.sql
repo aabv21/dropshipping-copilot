@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(11);
 
 -- 1. RLS on every table in public.
 select is_empty(
@@ -112,6 +112,23 @@ select is_empty(
         or has_sequence_privilege(r.rolname, c.oid, 'update'))
   $$,
   'anon and authenticated hold no privilege on a public sequence'
+);
+
+-- 11. `on conflict (…)` watches a single unique index. With a second one over the same columns, two equal writes at the
+-- same instant can meet there instead, and the person is told that something saved could not be saved.
+select is_empty(
+  $$
+    select i.indexrelid::regclass::text || ' repeats ' || j.indexrelid::regclass::text
+    from pg_catalog.pg_index i
+    join pg_catalog.pg_index j on j.indrelid = i.indrelid and j.indexrelid <> i.indexrelid
+    join pg_catalog.pg_class c on c.oid = i.indrelid
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and i.indisunique and i.indpred is null and i.indexprs is null
+      and j.indisunique and j.indpred is null and j.indexprs is null
+      and i.indkey::int2[] @> j.indkey::int2[]
+  $$,
+  'no unique index repeats another'
 );
 
 -- 13. Local wall times are `time` and local days `date`; an instant is always timestamptz.

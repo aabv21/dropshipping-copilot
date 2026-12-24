@@ -8,7 +8,7 @@ A static React app, built with Vite, that talks to a Supabase project of its own
 
 - `src/`: the app. `src/main.tsx` mounts it, `src/app/routes.tsx` lists its screens, and each part has its own folder. See [`app.md`](app.md).
 - `src/sw.ts` and `scripts/offline-files.ts`: the copy of the app's files that opens with no connection.
-- `supabase/functions/_shared/`: money, budget and rate rules, shared by the app and future server functions. They import nothing from outside.
+- `supabase/functions/_shared/`: money, budget, rate and profit rules, shared by the app and future server functions. They import nothing from outside. `kpis.ts` computes every figure the app shows about the business.
 - `supabase/`: the database, its tests and the sign-in email. See [`database.md`](database.md).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.
 
@@ -23,16 +23,24 @@ Two rules shape everything else:
 
 [Interactive page](diagrams/sign-in.html) · [source](diagrams/sign-in.json)
 
+## From a sale to the profit
+
+![From a sale to the profit. The app saves an order: it is pending money, not income. When the order is marked as delivered, Postgres writes one sale in the ledger on that day, and a refund if it comes back later. Costs go straight to the ledger; correcting one adds a reversal and a new entry. To show a month, the app reads the rows of the period and hands them to kpis.ts, which computes every figure of Home, Numbers and the reports.](diagrams/money.svg)
+
+[Interactive page](diagrams/money.html) · [source](diagrams/money.json)
+
+The rules of the ledger are in [`database.md`](database.md#the-ledger), and what the screens do with the figures in [`app.md`](app.md#money).
+
 ## Who decides what
 
 - **The database decides what each person may read and write.** The app only decides what to show. Changing the app in the browser gains nothing.
-- There is no server of our own yet. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`.
+- There is no server of our own yet. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
 - `ui/`, `i18n/`, `theme/` and `lib/` never import from a part of the app; the parts import from them.
 
 ## Regenerating the diagrams
 
 [archify](https://github.com/tt-a1i/archify) turns each JSON file in `docs/diagrams/` into its page. Edit only the JSON. Keep the tool outside this repository, set `ARCHIFY` to its `bin/archify.mjs`, and run, from the root:
 
-1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in` is a `sequence`.
-2. `node "$ARCHIFY" deliver <type> docs/diagrams/<name>.json docs/diagrams/<name>.html --quality showcase --json`.
+1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in` and `money` are a `sequence`.
+2. `node "$ARCHIFY" deliver <type> docs/diagrams/<name>.json docs/diagrams/<name>.html --quality showcase --json`. Delete the `<name>.delivery.json` it leaves: it has the paths of your computer.
 3. Open the page, choose **Export**, then **SVG**, and save it over `docs/diagrams/<name>.svg`.

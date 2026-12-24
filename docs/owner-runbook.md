@@ -23,7 +23,7 @@ pnpm premium grant ana@example.com --note "early supporter" --until 2027-01-01
 pnpm premium revoke ana@example.com
 ```
 
-The person needs an account first. Without `--until` it doesn't end. Nothing in the app is premium yet. The person can read the note in the file they download, so keep it polite.
+The person needs an account first. Without `--until` it doesn't end. It opens the full report in `.xlsx`; the rest of the app is the same for everyone. The person can read the note in the file they download, so keep it polite.
 
 ## Turn off an outside source
 

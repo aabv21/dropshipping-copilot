@@ -28,10 +28,14 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 |---|---|
 | `src/app/` | the root component, the routes, the menu and the update notice |
 | `src/auth/`, `src/onboarding/`, `src/home/`, `src/budget/`, `src/more/`, `src/profile/`, `src/account/` | one folder per part of the app: its screens and its data |
-| `src/i18n/` | every text on screen, in `en.ts` and `es.ts` |
+| `src/ledger/`, `src/orders/`, `src/products/` | the Money place: the entries of each month and the panel that records anything, the orders, and what both are about |
+| `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
+| `src/time/` | the time worked: the timer, the panel that records it and its data |
+| `src/reports/` | the `.csv` and `.xlsx` files: what they have, and how each is written |
+| `src/i18n/` | every text on screen, in `en.ts` and `es.ts`; `dates.ts` names and moves days and months |
 | `src/theme/` | `tokens.css` has every color and size; `app.css` has every style |
 | `src/ui/` | pieces used by more than one part |
-| `src/lib/` | the database client, the saved session and the offline data |
+| `src/lib/` | the database client, reading every page of a list, the saved session and the offline data |
 | `src/sw.ts` | the service worker: the app's own files, offline |
 | `src/test/` | test setup and shared examples |
 | `src/lib/database.types.ts` | generated from the database, never edited by hand |
@@ -40,7 +44,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `e2e/` | tests of the built app in a browser |
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
-| `supabase/functions/_shared/` | money, budget and rate rules used by the app and the server |
+| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |
 
@@ -48,6 +52,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 
 - **Free first.** The app must be complete with no outside service connected. Build the manual path before the integration, and keep the integration off by default.
 - **Money is whole minor units.** Read it with `parseAmount`, write it with `formatMoney`, and never round what a person typed.
+- **The ledger only grows.** A fix is a reversal plus a new entry, through `correct_entry`. Totals add `main_minor` and come from `kpis.ts`.
 - **Never invent a number.** If a value is missing, the screen says so. Every figure shows where it comes from.
 - **Never spend, publish or delete** on a person's behalf without their explicit confirmation.
 - Secrets never enter the repository. Only `VITE_*` values reach the browser, and none of them is a secret.
@@ -83,6 +88,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 ## Branches and pull requests
 
 - `main` and `develop` are protected. Work on a branch and open a pull request into `develop`. The owner merges.
+- **Don't wait for a merge.** If the previous pull request is still open, branch from it and use its branch as the base. When it is merged, move yours: `git rebase --onto origin/develop <last commit of the previous branch>`.
 - Conventional Commits. **No AI attribution** in commits or pull requests: no `Co-Authored-By`, no "Generated with".
 
 ## Definition of done

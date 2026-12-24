@@ -16,7 +16,7 @@ export default defineConfig(
   },
   {
     // Node tooling reads repo paths it builds itself, never a path from outside input.
-    files: ['scripts/**/*.ts', 'integration/**/*.ts', 'e2e/**/*.ts'],
+    files: ['scripts/**/*.ts', 'integration/**/*.ts', 'e2e/**/*.ts', 'src/test/workbook.ts'],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
   },
 );

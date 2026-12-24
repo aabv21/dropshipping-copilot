@@ -11,11 +11,17 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - sign in with a code sent to their email, with no password;
 - answer five short steps: where they sell, their test budget, their channels, what they like to sell, and their experience;
 - see how many product tests that budget allows, and change it at any time;
+- record a sale and follow it until it arrives or comes back: it counts as income only when it is delivered, and what it cost is kept with it;
+- record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;
+- open Home and read what was left of the month and where the rest went, against the same days of the month before, with what needs an answer and what is left of the test budget;
+- see the business in figures, by period and by product: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
+- record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
+- take their entries to a spreadsheet as `.csv`, or with Premium the full report as `.xlsx`: summary, entries, orders, products, and what each figure means;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark;
 - download everything they have saved, or delete their account.
 
-Products, tests and the ledger come next.
+Next are products and tests.
 
 ## Quick start
 

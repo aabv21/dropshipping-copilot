@@ -1,0 +1,155 @@
+import { Link, useSearchParams } from 'react-router';
+
+import { kpis, type Period } from '../../supabase/functions/_shared/kpis.ts';
+import { GROUP } from '../../supabase/functions/_shared/ledger.ts';
+import { formatMoney } from '../../supabase/functions/_shared/money.ts';
+import { dayOf, daysName, daysOf, monthSaid, moveDay, moveMonth } from '../i18n/dates.ts';
+import { useI18n } from '../i18n/index.ts';
+import { MoneyTop } from '../ledger/MoneyTop.tsx';
+import { isPeriod, useMonth, usePanel } from '../ledger/place.ts';
+import { useEntries } from '../ledger/useEntries.ts';
+import { useOpenOrders, useOrders } from '../orders/useOrders.ts';
+import { useProducts } from '../products/useProducts.ts';
+import { ReportSheet } from '../reports/ReportSheet.tsx';
+import { TimeLink } from '../time/TimeLink.tsx';
+import { TimeSheet } from '../time/TimeSheet.tsx';
+import { useTime } from '../time/useTime.ts';
+import { DataNotice } from '../ui/DataNotice.tsx';
+import { Field } from '../ui/Field.tsx';
+import { Icon } from '../ui/Icon.tsx';
+import { Select } from '../ui/Select.tsx';
+import { ByProduct } from './ByProduct.tsx';
+import { AdsPerOrder, AverageSale, Days, Delivered, Margin, PerHour, PerPeso } from './Figures.tsx';
+import { MonthOptions } from './MonthOptions.tsx';
+import { aroundMonth, weeksUpTo } from './period.ts';
+import { WeeksChart } from './WeeksChart.tsx';
+import { Compared, isTooSoon, Missing, TooSoon } from './Won.tsx';
+
+/** `month` is there only when the period is a whole one: the rest isn't compared with anything. */
+interface Chosen { period: Period; month?: string; when: string; product: string | undefined }
+
+function Figures({ period, month, when, product }: Chosen) {
+  const { locale, t } = useI18n();
+  const today = dayOf(new Date());
+  const weeks = weeksUpTo(period.to < today ? period.to : today);
+  const firstWeek = weeks[0]?.from ?? period.from;
+  const entries = useEntries(month === undefined ? { from: firstWeek < period.from ? firstWeek : period.from, to: moveDay(period.to, 6) } : aroundMonth(month));
+  const orders = useOrders(period);
+  const waiting = useOpenOrders();
+  const time = useTime(period);
+  const { data: products = [] } = useProducts();
+
+  const own = <T extends { product_id: string | null }>(rows: readonly T[] = []) => (product === undefined ? rows : rows.filter(({ product_id }) => product_id === product));
+  const shown = own(entries.data);
+  const figures = kpis({ entries: shown, orders: own(orders.data), time: own(time.data), period });
+  const { kept, wentOut } = figures;
+  const pesos = (minor: number) => formatMoney({ minor, currency: 'COP' }, locale);
+  const ofProduct = product !== undefined;
+  /** What the business spent with no product to its name: left out of the figures of one, which look better without it. */
+  const shared = (entries.data ?? []).reduce((sum, { type, day, main_minor, product_id }) => (product_id === null && GROUP[type] !== 'income' && day >= period.from && day <= period.to ? sum + main_minor : sum), 0);
+  const outside = ofProduct && shared > 0 && ` ${t('num.outside', { amount: pesos(shared) })}`;
+  const queries = [entries, orders, waiting, time];
+  if (queries.some(({ data }) => data === undefined)) return <DataNotice query={queries.find(({ data }) => data === undefined) ?? entries} />;
+
+  const isEmpty = wentOut === 0 && figures.cameIn === 0 && figures.placed === 0 && figures.finished === 0 && figures.minutes === 0;
+  return (
+    <>
+      <DataNotice query={queries.find(({ isError }) => isError) ?? entries} />
+      {isEmpty ? <><p>{t(ofProduct ? 'num.quiet.product' : 'home.quiet', { when })}</p><div className="actions"><TimeLink /></div></> : isTooSoon(figures) ? (
+        <>
+          <section className="card bleed">
+            <h2>{t('ask.won')}</h2>
+            <p>{wentOut > 0 && <>{t('early.lead')} <strong className="num">{pesos(wentOut)}</strong> {when}. </>}<TooSoon pending={period.to < today ? 0 : own(waiting.data).length} />{outside}</p>
+          </section>
+          <Missing figures={figures} ofProduct={ofProduct} />
+        </>
+      ) : (
+        <>
+          <section className="card bleed">
+            <h2>{t('ask.won')}</h2>
+            <div className="figures">
+              <div>
+                <h3>{t(kept < 0 ? 'ledger.lost' : 'num.kept')}</h3>
+                <p className={`num figure ${kept < 0 ? 'neg' : ''}`}>{pesos(Math.abs(kept))}</p>
+                {month !== undefined && <Compared month={month} kept={kept} entries={shown} />}
+                <p className="muted small">{t(ofProduct ? 'num.kept.product' : 'num.kept.what')}{outside}</p>
+              </div>
+              <Margin figures={figures} />
+              <PerHour figures={figures} ofProduct={ofProduct} />
+            </div>
+          </section>
+          <section className="card c6">
+            <h2>{t('ask.ads')}</h2>
+            <div className="figures"><AdsPerOrder figures={figures} drawn ofProduct={ofProduct} /><PerPeso figures={figures} /></div>
+          </section>
+          <section className="card c6">
+            <h2>{t('ask.arrive')}</h2>
+            <div className="figures"><Delivered figures={figures} /><Days figures={figures} /><AverageSale figures={figures} /></div>
+          </section>
+        </>
+      )}
+      <div className={!ofProduct && !isEmpty ? 'columns' : ''}>
+        <div className="lists"><WeeksChart weeks={weeks} entries={shown} product={product} /></div>
+        {!isEmpty && !ofProduct && (
+          <div className="side"><ByProduct period={period} entries={shown} orders={orders.data ?? []} names={new Map(products.map(({ id, name }) => [id, name]))} /></div>
+        )}
+      </div>
+    </>
+  );
+}
+
+const QUARTER = '3m';
+const DATES = 'dates';
+
+export function NumbersScreen() {
+  const { locale, t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const { data: products = [] } = useProducts();
+  const month = useMonth();
+  const report = usePanel('report');
+  const today = dayOf(new Date());
+  const kind = params.has('from') ? DATES : params.get('month') === QUARTER ? QUARTER : 'month';
+  const dates = { from: params.get('from') ?? '', to: params.get('to') ?? '' };
+  const product = params.get('product') ?? undefined;
+  const quarter = { from: `${moveMonth(today.slice(0, 7), -2)}-01`, to: daysOf(today.slice(0, 7)).to };
+
+  const change = (next: Record<string, string>) => { setParams({ ...next, ...(product !== undefined && { product }) }, { replace: true, preventScrollReset: true }); };
+  const choose = (value: string) => { change(value !== DATES ? { month: value } : { from: kind === QUARTER ? quarter.from : `${month}-01`, to: today }); };
+  /** Changes one thing of the address, or takes it out when empty. */
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value === '') next.delete(key);
+    else next.set(key, value);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const close = () => { set('open', ''); };
+  const chosen = kind === 'month' ? { period: daysOf(month), month, when: t('when.month', { month: monthSaid(month, locale) }) }
+    : kind === QUARTER ? { period: quarter, when: t('when.quarter') }
+      : isPeriod(dates) ? { period: dates, when: t('when.dates', { days: daysName(dates, locale) }) } : null;
+
+  return (
+    <>
+      <MoneyTop><Link className="btn" to={report} preventScrollReset><Icon name="down" />{t('report.title')}</Link></MoneyTop>
+      <div className="pair">
+        <Select label={t('period')} value={kind === 'month' ? month : kind} onChange={({ target }) => { choose(target.value); }}>
+          <MonthOptions chosen={month} />
+          <option value={QUARTER}>{t('period.quarter')}</option>
+          <option value={DATES}>{t('period.dates')}</option>
+        </Select>
+        {kind === DATES && (['from', 'to'] as const).map((end) => (
+          <Field key={end} label={t(`period.${end}`)} type="date" value={dates[end]} onChange={({ target }) => { change({ ...dates, [end]: target.value }); }} />
+        ))}
+        <Select label={t('num.product')} value={product ?? ''} onChange={({ target }) => { set('product', target.value); }}>
+          <option value="">{t('num.product.all')}</option>
+          {products.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </Select>
+      </div>
+      {chosen === null ? <p className="neg" role="alert">{t('period.wrong')}</p> : <Figures {...chosen} product={product} />}
+      {params.get('open') === 'report' && <ReportSheet start={chosen?.period ?? daysOf(month)} onClose={close} />}
+      {chosen !== null && params.get('open') === 'time' && <TimeSheet period={chosen.period} when={chosen.when} onClose={close} onSaved={(day) => {
+        if (day >= chosen.period.from && day <= chosen.period.to) close();
+        else change({ month: day.slice(0, 7) });
+      }} />}
+    </>
+  );
+}

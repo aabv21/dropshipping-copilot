@@ -1,0 +1,107 @@
+import type { ReactNode } from 'react';
+
+import { ENOUGH_ORDERS, type Kpis } from '../../supabase/functions/_shared/kpis.ts';
+import { REGION } from '../../supabase/functions/_shared/locale.ts';
+import { formatMoney } from '../../supabase/functions/_shared/money.ts';
+import { durationName } from '../i18n/dates.ts';
+import { useI18n } from '../i18n/index.ts';
+import { TimeLink } from '../time/TimeLink.tsx';
+import { LimitBar } from '../ui/Ruler.tsx';
+
+function useFormats() {
+  const { locale } = useI18n();
+  const number = (value: number, options: Intl.NumberFormatOptions) => new Intl.NumberFormat(REGION[locale], options).format(value);
+  return {
+    pesos: (minor: number) => formatMoney({ minor: Math.round(minor), currency: 'COP' }, locale),
+    /** With cents: for what a single peso brings. */
+    fine: (amount: number) => number(amount, { style: 'currency', currency: 'COP', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    percent: (part: number, decimals = 0) => number(part, { style: 'percent', maximumFractionDigits: decimals }),
+    decimal: (value: number) => number(value, { maximumFractionDigits: 1 }),
+  };
+}
+
+/** A figure and what it means. With no value, only what is missing to have it: a zero would be taken for an answer. */
+function Figure({ name, value, children }: { name: string; value: string | null; children: ReactNode }) {
+  return (
+    <div>
+      <h3>{name}</h3>
+      {value !== null && <p className="num figure">{value}</p>}
+      {children}
+    </div>
+  );
+}
+const What = ({ children }: { children: ReactNode }) => <p className="muted small">{children}</p>;
+
+export function Margin({ figures: { margin } }: { figures: Kpis }) {
+  const { t } = useI18n();
+  const { percent } = useFormats();
+  return (
+    <Figure name={t('num.margin')} value={margin === null ? null : percent(margin, 1)}>
+      <What>{margin === null ? t('num.margin.missing') : t(margin < 0 ? 'num.margin.loss' : 'num.margin.what', { n: Math.abs(Math.round(margin * 100)) })}</What>
+    </Figure>
+  );
+}
+
+/** With `ofProduct`, the figures are of one product, and what was recorded for the whole business isn't in them. */
+interface Shown { figures: Kpis; ofProduct?: boolean }
+
+/** With `early`, no order has ended yet: what each hour leaves can't be known, only how many there are. */
+export function PerHour({ figures: { perHour, minutes }, early = false, ofProduct = false }: Shown & { early?: boolean }) {
+  const { locale, t } = useI18n();
+  const { pesos } = useFormats();
+  return (
+    <Figure name={t('num.hour')} value={perHour === null || early ? null : pesos(perHour)}>
+      <What>{minutes === 0 ? t(ofProduct ? 'num.hour.missing.product' : 'num.hour.missing') : t('num.hour.what', { time: durationName(minutes, locale) })}{early && minutes > 0 && ` ${t('num.first')}`}</What>
+      <div className="actions"><TimeLink /></div>
+    </Figure>
+  );
+}
+
+/** With `drawn`, the limit is a bar too. */
+export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, drawn = false, ofProduct = false }: Shown & { drawn?: boolean }) {
+  const { t } = useI18n();
+  const { pesos } = useFormats();
+  if (parts.ads === 0) return <Figure name={t('num.ads')} value={null}><What>{t(ofProduct ? 'num.ads.zero.product' : 'num.ads.zero')}</What></Figure>;
+  if (adsPerOrder === null) return <Figure name={t('num.ads')} value={null}><What>{t('num.ads.missing', { amount: pesos(parts.ads) })}</What></Figure>;
+  const hasLimit = breakEvenAds !== null && breakEvenAds > 0;
+  return (
+    <Figure name={t('num.ads')} value={pesos(adsPerOrder)}>
+      {drawn && hasLimit && <LimitBar value={adsPerOrder} limit={breakEvenAds} label={t('num.ads.limit', { amount: pesos(breakEvenAds) })} />}
+      <What>
+        {breakEvenAds === null ? t('num.ads.unknown') : !hasLimit ? t('num.ads.never') : drawn ? t('num.ads.what') : t('num.ads.above', { amount: pesos(breakEvenAds) })}
+      </What>
+    </Figure>
+  );
+}
+
+export function Delivered({ figures: { deliveryRate, delivered, returned, finished } }: { figures: Kpis }) {
+  const { t } = useI18n();
+  const { percent } = useFormats();
+  return (
+    <Figure name={t('num.delivered')} value={deliveryRate === 'too_few' ? null : percent(deliveryRate)}>
+      <What>
+        {deliveryRate !== 'too_few' ? t('num.delivered.what', { delivered, finished, returned })
+          : finished === 0 ? t('num.delivered.missing', { n: ENOUGH_ORDERS }) : t('num.delivered.few', { n: ENOUGH_ORDERS, delivered, finished })}
+      </What>
+    </Figure>
+  );
+}
+
+export function PerPeso({ figures: { perAd, parts, sales } }: { figures: Kpis }) {
+  const { t } = useI18n();
+  const { fine, pesos } = useFormats();
+  if (perAd === null) return null;
+  return <Figure name={t('num.perad')} value={fine(perAd)}><What>{t('num.perad.what', { ads: pesos(parts.ads), sales: pesos(sales) })}</What></Figure>;
+}
+
+export function Days({ figures: { daysToDeliver } }: { figures: Kpis }) {
+  const { t } = useI18n();
+  const { decimal } = useFormats();
+  return <Figure name={t('num.days')} value={daysToDeliver === null ? null : decimal(daysToDeliver)}><What>{t(daysToDeliver === null ? 'num.first' : 'num.days.what')}</What></Figure>;
+}
+
+export function AverageSale({ figures: { averageOrder } }: { figures: Kpis }) {
+  const { t } = useI18n();
+  const { pesos } = useFormats();
+  return <Figure name={t('num.average')} value={averageOrder === null ? null : pesos(averageOrder)}><What>{t(averageOrder === null ? 'num.first' : 'num.average.what')}</What></Figure>;
+}

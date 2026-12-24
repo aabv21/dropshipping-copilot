@@ -10,6 +10,10 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `invitations` | emails allowed to create an account | nothing |
 | `entitlements` | premium access: a grant by the owner, a purchase, or both | read their row |
 | `exchange_rates` | the official dollar rate of each day | read all |
+| `products` | what a person sells | read, add and rename theirs |
+| `orders` | each sale, from the day it is placed until it arrives or comes back | read theirs; change them with the functions below |
+| `ledger_entries` | every amount in or out, written once | read theirs; add with the functions below |
+| `time_entries` | minutes worked | read, add and delete theirs |
 
 Rules that aren't obvious from the columns:
 
@@ -26,11 +30,48 @@ Rules that aren't obvious from the columns:
 - **Taking the data away.** `export_my_data()` returns every row that belongs to the person. It finds the tables by their `user_id` column, so a new table is included with nothing to add.
 - **Deleting the account.** `delete_my_account()` erases the account, everything of theirs, and the invitation, because it holds their email. It asks for a sign-in less than ten minutes old and refuses with `reauth_required` otherwise, so a phone left unlocked isn't enough.
 
+## The ledger
+
+Nothing in it is changed or erased, not even by the server. Four functions write, and each one can be sent again with the same values: a retry after a lost answer leaves one row.
+
+| Function | What it does |
+|---|---|
+| `save_order` | adds an order, or changes what it says |
+| `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
+| `add_entry` | records any other income or cost |
+| `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
+
+- **A correction adds two rows.** A reversal takes away what the entry added, on the same day, and points at it with `reverses`. The new entry points at it with `replaces`. So the period with the mistake is the one that gets fixed, and the history stays.
+- **A total is a sum of `main_minor`.** That column is the amount in pesos, rounded once, when it was written. `amount_minor` and `currency` are what the person typed. Both are positive except in a reversal; the type says whether it is income or a cost.
+- **An order writes its own income.** The person never records a sale by hand:
+
+  | The order | In the ledger |
+  |---|---|
+  | placed, on its way or cancelled | nothing |
+  | delivered | a `sale`, on the day it arrived |
+  | returned after being delivered | that `sale`, and a `refund` on the day it came back |
+  | returned without being delivered | nothing |
+
+  Going back, or changing the price or the product, corrects those rows the same way. The costs of an order follow its product.
+- **Links include the owner.** Every foreign key between these tables is `(user_id, …)`, so the database itself refuses a row that points at someone else's.
+- **One unique index per rule.** The primary key is `(user_id, id)`, with no other over `id`. `on conflict` watches a single index, so with two, equal writes at the same instant could fail in the other one after being saved.
+
+What the functions refuse, as the message of the error:
+
+| Message | Why |
+|---|---|
+| `already_saved` | that id was already used for something else: the first version is the one stored |
+| `already_corrected` | the entry was corrected before; correct its replacement |
+| `belongs_to_order` | a sale or its refund: change the order instead |
+| `no_rate` | an amount in dollars with no official rate for that day; send the person's own |
+| `day_out_of_range` | before 2000, or later than tomorrow |
+| `not_found` | it doesn't exist, or it isn't theirs |
+
 ## The dollar rate
 
 Every six hours the database reads the official rate (TRM) from Colombia's open data, with no key: `private.sync_exchange_rates()`, scheduled with `pg_cron`. It stores the last ten published rows, one per day, so a few failed runs leave no gap. A failed run stores nothing and shows in `cron.job_run_details`.
 
-An amount in dollars uses the rate of its own day, or the latest of the five days before it. With none, the app says there is no rate. A new database has no rates until the first run; to start one by hand, run `select private.sync_exchange_rates();` in the SQL editor.
+An amount in dollars uses the rate of its own day, or the latest of the five days before it, and remembers which. With none, the app asks for one; the entry then says the rate is the person's own. A new database has no rates until the first run; to start one by hand, run `select private.sync_exchange_rates();` in the SQL editor.
 
 ## Adding a table
 

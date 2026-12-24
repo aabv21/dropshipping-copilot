@@ -23,6 +23,62 @@ After that, `src/app/App.tsx` reads the profile and decides: the first steps if 
 
 **Language and appearance belong to the device**, and work with no connection. The account keeps a copy of the last device used. A device where nobody has chosen takes the account's. The sign-in email keeps the language of the first sign-in.
 
+## Money
+
+Money has three parts: entries (`/ledger`), orders (`/ledger/orders`) and numbers (`/ledger/numbers`). The month and the open panel are in the address: `/ledger?month=2026-11`; with no month, the current one. The database rules behind them are in [`database.md`](database.md#the-ledger).
+
+### Entries
+
+- `readAll()` reads a list 1,000 rows at a time and checks the count: a total made from part of them would be wrong without looking wrong. Entries and orders are read with it.
+- `linesOf()` turns rows into what a person sees: an entry, what it said before, and whether it was cancelled. The rows that cancel others are never shown on their own, but they do count in the totals.
+- `<EntryForm>` records and corrects. Each form makes one id when it opens, so saving again after a lost answer can't leave two entries. If the first try was saved with something else, it says so. After that first try, a correction is always sent, even one that seems to change nothing.
+- An amount like "1.5" is asked again, because it could be 1,500 or 1,500,000.
+- In dollars, the form shows the pesos and the rate before saving. With no official rate for that day it asks for one.
+- The rest of the form waits for the kind: one chosen beforehand would misfile a cost in silence. A sale has a form of its own, because it is an order.
+- A product is added from the same form. Its name is unique, ignoring case, so writing it twice gives the same product.
+
+### Orders
+
+- The ones on their way for more than 5 days come first, with one tap to say whether they arrived or came back. The tap can be undone.
+- An order writes its own sale and refund in the ledger, so those entries lead to the order instead of having a "Correct" button.
+- A sale recorded as already delivered asks for the day it was ordered. Taking today for granted would make up the days it took.
+- When an order comes back, the panel asks what the return cost, unless it is already recorded.
+- Each order waits only for its own answer, so several can be marked in a row. A failure is told at once. When it was done, the message waits up to 3 seconds for the lists, so an order is rarely in two states on screen.
+- A cost of an order can't be a refund: the order writes that one when it comes back. For part of the price given back, change what the customer pays.
+
+### Numbers
+
+Home and Numbers show the same figures, from the same `kpis()`, and nothing is added up anywhere else.
+
+- **A figure without enough behind it isn't shown.** Its place says what is missing. A zero or a percentage from three orders would be taken for an answer.
+- The most that ads can cost per order is what a finished order leaves before ads. It counts sales only, and leaves out the costs of orders still on their way. It needs 20 finished orders, and at most half as many still open: a cost that names no order may be of one of those.
+- A month under way is compared with the same days of the one before. Against the whole month, every month would start by looking bad.
+- `aroundMonth()` is what both read for a month: three months, the same days all month long. The copy on the device is then still the one asked for the day after, with no connection.
+- In the weeks chart, profit and loss share one scale. Every bar is a link to its entries (`/ledger?week=2026-12-14`), and the same data is in a table below.
+- With one product chosen, its figures leave out the costs that belong to no product, and the screen says how much that is. The list of all of them shows those apart, so it adds up to the total.
+
+### Time
+
+The panel is `open=time` on Numbers, over whatever period is being seen.
+
+- The timer is only the moment it started, kept on the device. It goes on with the app closed, starts with no connection, and signing out deletes it.
+- Stopping it fixes its time before saving. If it can't be saved, waiting for the connection doesn't add minutes.
+- It starts with the identifier its record will have, so saving again after a lost answer can't record it twice.
+- One record holds at most 24 hours. A timer past that was forgotten, so it can only be discarded.
+- Time isn't money: a wrong record is deleted, with no history.
+
+### Reports
+
+The panel is `open=report` on Numbers. The file is made on the device, from the same rows and the same `kpis()` as the screen.
+
+- `report.ts` decides what each sheet has. `csv.ts` and `xlsx.ts` only write cells, and each cell says what it holds, so a number stays a number and a day stays a day.
+- The file waits for the latest data: unlike the screen, it can't correct itself a moment later. If the first try fails, it is made with what there is, and the panel says from when that is.
+- Entries are the ones that count, as they are now. What was cancelled or corrected adds up to nothing, so it isn't there; the download of all the data, in More, has the whole history.
+- **No text can run.** In a `.csv`, a text that looks like a formula gets an apostrophe in front, also after a comma or a semicolon inside it: a program that splits by the other one would leave that part alone in a cell. In a `.xlsx`, it is marked as text.
+- The `.csv` follows the language: semicolons and decimal commas in Spanish, or Excel in Colombia would put everything in one column.
+- The `.xlsx` is for Premium, and the app is what decides it: the file only has the person's own data, which they can always take for free.
+- The `.xlsx` has its own writer, of about 150 lines. `exceljs` had no release in two years and brings nine dependencies, and the `xlsx` on npm is an old version. Nothing here needs what they add: formulas, charts or reading files.
+
 ## With no connection
 
 Two separate copies live on the device:
@@ -36,6 +92,7 @@ Two separate copies live on the device:
 - Who is signed in comes from the saved session, without asking the server. That only chooses which copy to open; the database decides what each person may read.
 - `clearCache()` empties the device and the memory, and drops any save still waiting. Signing out and deleting the account call it, and neither waits more than 2 seconds for the server.
 - Opening the app always reads again, even if the saved data looks recent.
+- Every request gives up after 12 seconds, reads included.
 - Writing needs a connection. A form keeps what was typed and says it wasn't saved.
 
 The service worker is written by hand because the usual plugin (`vite-plugin-pwa`) depends on a package that lost its proof of origin, and our dependency policy refuses it. The build writes the list of files and their version at the top of `dist/sw.js`. It only exists in the built app: try it with `pnpm build && pnpm preview`.

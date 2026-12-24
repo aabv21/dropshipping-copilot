@@ -7,11 +7,24 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { dayOf, daysOf } from '../../i18n/dates.ts';
 import { clearCache, createUserCache } from '../../lib/offlineCache.ts';
+import { aroundMonth } from '../../numbers/period.ts';
 import { profile } from '../../test/profile.ts';
 import { signInOnDevice } from '../../test/session.ts';
 import { App } from '../App.tsx';
 import { routes } from '../routes.tsx';
+
+/** What Home read the last time, as it stays on the device. */
+async function leaveCopy(readAt: Date) {
+  const { client, persistOptions } = createUserCache('user-a');
+  const month = dayOf(new Date()).slice(0, 7);
+  const around = aroundMonth(month);
+  const { from, to } = daysOf(month);
+  for (const key of [['entries', around.from, around.to], ['orders', from, to], ['orders', 'open'], ['time', from, to]]) client.setQueryData(key, [], { updatedAt: readAt.getTime() });
+  client.setQueryData(['profile'], profile, { updatedAt: readAt.getTime() });
+  await persistQueryClientSave({ queryClient: client, ...persistOptions });
+}
 
 beforeEach(async () => {
   await clearCache();
@@ -20,9 +33,7 @@ beforeEach(async () => {
   signInOnDevice('user-a');
   // A network that never answers: nothing on screen may depend on it.
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
-  const saved = createUserCache('user-a');
-  saved.client.setQueryData(['profile'], profile, { updatedAt: new Date(2026, 11, 22, 9, 5).getTime() });
-  await persistQueryClientSave({ queryClient: saved.client, ...saved.persistOptions });
+  await leaveCopy(new Date(2026, 11, 22, 9, 5));
 });
 afterEach(() => {
   onlineManager.setOnline(true);
@@ -39,9 +50,7 @@ test('with no connection it opens on the last data read, and says from when', as
 });
 
 test('opened with the connection already gone, it says so even if the data is minutes old', async () => {
-  const saved = createUserCache('user-a');
-  saved.client.setQueryData(['profile'], profile);
-  await persistQueryClientSave({ queryClient: saved.client, ...saved.persistOptions });
+  await leaveCopy(new Date());
   const device = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   open();
   expect(await screen.findByText('3 pruebas')).toBeVisible();
@@ -67,7 +76,7 @@ test('what another person left on this device is not shown', async () => {
 
 test('the menu has the five places and marks where you are', async () => {
   open('/ledger');
-  const menu = await screen.findByRole('navigation');
+  const menu = await screen.findByRole('navigation', { name: 'Secciones' });
   expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual(['Inicio', 'Radar', 'Cámara', 'Cuentas', 'Más']);
   expect(within(menu).getByRole('link', { current: 'page' })).toHaveTextContent('Cuentas');
 });

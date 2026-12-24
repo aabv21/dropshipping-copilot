@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(20);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -14,6 +14,9 @@ insert into auth.sessions (id, user_id) values (gen_random_uuid(), '11111111-111
 insert into public.entitlements (user_id, granted) values ('11111111-1111-1111-1111-111111111111', true), ('22222222-2222-2222-2222-222222222222', true);
 update public.profiles set display_name = 'Ana' where user_id = '11111111-1111-1111-1111-111111111111';
 update public.profiles set display_name = 'Leo' where user_id = '22222222-2222-2222-2222-222222222222';
+
+insert into public.products (id, user_id, name) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Brush'), ('bbbbbbbb-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Lamp');
 
 -- A table from some later day, to prove that nobody has to remember to add it to the download.
 create table public.later_notes (user_id uuid primary key references auth.users on delete cascade, note text check (note <> ''));
@@ -62,7 +65,12 @@ reset role;
 
 set local role authenticated;
 select pg_temp.sign_in('11111111-1111-1111-1111-111111111111', 60);
+-- Rows that point at each other, corrections included: none of them may stop the account from being deleted.
+select public.save_order('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 1000, '2026-12-01', null, 'delivered', '2026-12-02');
+select public.save_order('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 2000, '2026-12-01');
+insert into public.time_entries (id, product_id, day, minutes) values (gen_random_uuid(), 'aaaaaaaa-0000-0000-0000-000000000001', '2026-12-01', 45);
 
+select is(jsonb_array_length(public.export_my_data() #> '{data,ledger_entries}'), 3, 'it has the whole ledger, corrections included');
 select is(public.export_my_data() ->> 'email', 'user-a@example.com', 'the download says whose it is');
 select is(public.export_my_data() #>> '{data,profiles,0,display_name}', 'Ana', 'it has the profile');
 select is(public.export_my_data() #>> '{data,entitlements,0,granted}', 'true', 'it has the premium access');
@@ -85,6 +93,7 @@ reset role;
 select is(
   (select count(*)::int from (
     select user_id from public.profiles union all select user_id from public.entitlements union all select user_id from public.later_notes
+    union all select user_id from public.products union all select user_id from public.orders union all select user_id from public.ledger_entries union all select user_id from public.time_entries
     union all select user_id from auth.sessions union all select id from auth.users
   ) rows (user_id) where user_id = '11111111-1111-1111-1111-111111111111'),
   0, 'nothing of theirs is left, sessions included'
