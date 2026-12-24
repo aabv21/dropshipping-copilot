@@ -66,6 +66,8 @@ test('a test from its first day to its result, with a sale on the way', async ({
   await checkScreen(page, 'a test that lost');
   await page.getByRole('radio', { name: 'El anuncio' }).check();
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  // Reloading before it is saved would cancel it.
+  await expect(page.getByText('Dijiste: El anuncio.')).toBeFocused();
   await page.reload();
   await expect(page.getByText('Dijiste: El anuncio.')).toBeVisible();
 });
