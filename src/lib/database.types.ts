@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "entitlements": {
+            "corrections": {
+                  Row: {
+                    "about": string,"created_at": string,"id": string,"note": string | null,"product_id": string,"snapshot": NonNullable<Json>,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about": string,"created_at"?: string,"id": string,"note"?: string | null,"product_id": string,"snapshot": NonNullable<Json>,"user_id"?: string
+                  }
+                  Update: {
+                    "about"?: string,"created_at"?: string,"id"?: string,"note"?: string | null,"product_id"?: string,"snapshot"?: NonNullable<Json>,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "corrections_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"entitlements": {
                   Row: {
                     "created_at": string,"granted": boolean,"granted_note": string | null,"granted_until": string | null,"purchase_active": boolean,"purchase_expires_at": string | null,"purchase_source": string | null,"updated_at": string,"user_id": string
                   }
@@ -179,6 +199,26 @@ isOneToOne: true
       foreignKeyName: "product_photos_user_id_product_id_fkey"
       columns: ["user_id","product_id"]
 isOneToOne: true
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"product_tests": {
+                  Row: {
+                    "created_at": string,"daily": number,"id": string,"loss_limit": number,"own_budget": number | null,"product_id": string,"reason": string | null,"reason_note": string | null,"snapshot": NonNullable<Json>,"started_on": string,"stopped_on": string | null,"updated_at": string,"user_id": string,"verdict": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"daily": number,"id": string,"loss_limit": number,"own_budget"?: number | null,"product_id": string,"reason"?: string | null,"reason_note"?: string | null,"snapshot": NonNullable<Json>,"started_on": string,"stopped_on"?: string | null,"updated_at"?: string,"user_id"?: string,"verdict": string
+                  }
+                  Update: {
+                    "created_at"?: string,"daily"?: number,"id"?: string,"loss_limit"?: number,"own_budget"?: number | null,"product_id"?: string,"reason"?: string | null,"reason_note"?: string | null,"snapshot"?: NonNullable<Json>,"started_on"?: string,"stopped_on"?: string | null,"updated_at"?: string,"user_id"?: string,"verdict"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_tests_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["user_id","id"]
     }

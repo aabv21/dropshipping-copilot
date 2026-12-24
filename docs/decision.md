@@ -67,3 +67,29 @@ An example: at $ 119.900, with a product of $ 27.000, fees of $ 4.800, shipping 
 ## For this month
 
 Among those to test or promising, the best scores, as many as tests fit in the budget (`budget.ts`). With one or two tests, only those with strong data; from three on, medium is enough.
+
+## A test
+
+`_shared/outcome.ts` says how a test is going and how it went. It adds up what the ledger and the orders say, each time.
+
+**What belongs to it.** The orders placed on its days, with all they cost, whenever it was paid; and the costs of the product that name no order, on those same days. A day shared by two tests of a product is of the one that began last. A cancelled order isn't counted, but what it cost is.
+
+**Costs nobody wrote down** come from the numbers of the product, order by order: the product of each one delivered, the shipping of each one that left, the return of each one that came back, and the fee of each sale. Otherwise every test would seem to win. One payment that names no order covers them all. The screen says which costs were supposed, and which nobody knows.
+
+**While it runs**, each order may cost in ads what the numbers of the product leave for them, after keeping 15%.
+
+| It goes | When |
+|---|---|
+| well | at least 3 orders, at a cost they can pay |
+| badly | they cost more, and what 3 orders may cost was spent, or a quarter of the limit if that is more |
+| too early to say | anything else |
+
+**After stopping**, it waits until 9 of every 10 orders have arrived or come back, or 30 days. Before that, an order on its way could still come back.
+
+| Result | When |
+|---|---|
+| won | money was kept, with at least 10 delivered, and no cost is unknown |
+| lost | money was lost, after spending at least half the limit |
+| not known | anything else |
+
+**The money for tests.** A running test holds what it may still spend. What a winner spends in ads after its test isn't taken from there once it has money of its own.

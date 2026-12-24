@@ -17,6 +17,8 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
 | `observations` | what they saw on each public page, by day and country | read, add and change theirs |
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
+| `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, the reason and the winner's own money |
+| `corrections` | where the person said the app was wrong about a product | read and add theirs |
 
 Rules that aren't obvious from the columns:
 
@@ -78,6 +80,14 @@ What the functions refuse, as the message of the error:
 - Each page answers one thing, and `observations_match_source` refuses anything else: Amazon gives a rank, Mercado Libre a number of offers and two prices.
 - A null cost is one nobody has typed yet. It isn't a zero.
 - A photo is the image itself, a JPEG of at most 120,000 characters as text, and never an address: opening one would tell its owner who is looking. It has its own table so that reading the products doesn't bring the photos along.
+
+## Tests
+
+- **How a test goes and how it went aren't stored.** The app computes them from the ledger and the orders with [`outcome.ts`](decision.md#a-test), so correcting an entry corrects the result.
+- `verdict` and `snapshot` are what the app answered the day the test began, and what it was based on. They can't be worked out later, and no person can change them. They say how often the app is right.
+- One test at a time per product, and two never begin on the same day: nobody could tell which one an order is of.
+- The reason and the winner's own money exist only once it stopped. Starting it again takes them away.
+- A correction is only added. What a person thought on that day stays.
 
 ## The dollar rate
 

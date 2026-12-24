@@ -72,6 +72,8 @@ insert into public.time_entries (id, product_id, day, minutes) values (gen_rando
 insert into public.product_checks (product_id, niche, origin) values ('aaaaaaaa-0000-0000-0000-000000000001', 'pets', 'US');
 insert into public.observations (product_id, source, country, day, ads) values ('aaaaaaaa-0000-0000-0000-000000000001', 'ads_here', 'CO', '2026-12-01', 4);
 insert into public.product_photos (product_id, image) values ('aaaaaaaa-0000-0000-0000-000000000001', 'data:image/jpeg;base64,AAAA');
+insert into public.product_tests (id, product_id, loss_limit, daily, started_on, verdict, snapshot) values (gen_random_uuid(), 'aaaaaaaa-0000-0000-0000-000000000001', 210000, 35000, '2026-12-01', 'test', '{}');
+insert into public.corrections (id, product_id, about, snapshot) values (gen_random_uuid(), 'aaaaaaaa-0000-0000-0000-000000000001', 'price', '{}');
 
 select is(jsonb_array_length(public.export_my_data() #> '{data,ledger_entries}'), 3, 'it has the whole ledger, corrections included');
 select is(public.export_my_data() ->> 'email', 'user-a@example.com', 'the download says whose it is');
@@ -79,8 +81,8 @@ select is(public.export_my_data() #>> '{data,profiles,0,display_name}', 'Ana', '
 select is(public.export_my_data() #>> '{data,entitlements,0,granted}', 'true', 'it has the premium access');
 select is(public.export_my_data() #>> '{data,later_notes,0,note}', 'mine', 'it has the tables that came later');
 select is(
-  (select count(*)::int from unnest(array['product_checks', 'observations', 'product_photos']) as made (name) where jsonb_array_length(public.export_my_data() -> 'data' -> name) = 1),
-  3, 'it has what they found out about their products, photos included'
+  (select count(*)::int from unnest(array['product_checks', 'observations', 'product_photos', 'product_tests', 'corrections']) as made (name) where jsonb_array_length(public.export_my_data() -> 'data' -> name) = 1),
+  5, 'it has what they found out about their products, photos and tests included'
 );
 select unalike(public.export_my_data()::text, '%22222222-%', 'it has nothing of anyone else');
 select is(public.export_my_data() -> 'data' ? 'exchange_rates', false, 'it leaves out what belongs to nobody');
@@ -102,6 +104,7 @@ select is(
     select user_id from public.profiles union all select user_id from public.entitlements union all select user_id from public.later_notes
     union all select user_id from public.products union all select user_id from public.orders union all select user_id from public.ledger_entries union all select user_id from public.time_entries
     union all select user_id from public.product_checks union all select user_id from public.observations union all select user_id from public.product_photos
+    union all select user_id from public.product_tests union all select user_id from public.corrections
     union all select user_id from auth.sessions union all select id from auth.users
   ) rows (user_id) where user_id = '11111111-1111-1111-1111-111111111111'),
   0, 'nothing of theirs is left, sessions included'
