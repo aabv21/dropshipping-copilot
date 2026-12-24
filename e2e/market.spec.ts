@@ -73,7 +73,7 @@ test('from a name to an answer, and it is still there the next day', async ({ pa
   await page.getByRole('link', { name: 'Volver al radar' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Licuadora portátil' })).toContainText('Pruébalo');
 
-  await page.getByRole('link', { name: 'Licuadora portátil' }).click();
+  await page.getByRole('link', { name: 'Licuadora portátil', exact: true }).click();
   await page.getByRole('link', { name: 'Cambiar los datos' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await checkScreen(page, 'the data of the product');
@@ -99,4 +99,48 @@ test('a permit waits for the person, and a price that is too low says what would
   await page.getByRole('button', { name: 'Ya lo confirmé' }).click();
   await expect(page.getByText('Te sirve si lo consigues hasta en')).toContainText('20.500');
   await checkScreen(page, 'what would have to change');
+});
+
+test('with several products, the list says which to go for, and one put aside can come back', async ({ page }) => {
+  const { id: user_id } = await arriveSignedIn(page, 'Sol');
+  await admin.from('profiles').update({ monthly_test_budget: 690_000, max_loss_per_test: 210_000 }).eq('user_id', user_id).throwOnError();
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+  const answers = { q_video: 'yes', q_home: 'yes', q_price: 'yes', q_big: 'no', q_parts: 'no', q_permit: 'no', q_brand: 'no' };
+  const costs = { price: 119_900, cost: 27_000, fees: 4_800, shipping: 14_600, back: 9_000, arrives: 70 };
+  for (const [name, check, offers] of [
+    ['Aspiradora para carro', { ...answers, ...costs }, 14], ['Mini impresora térmica', { ...answers, ...costs, cost: 60_000 }, 60],
+    ['Corrector de postura', { ...answers, q_permit: 'yes' }, 200], ['Rodillo quitapelos para mascotas', {}, null],
+  ] as const) {
+    const product_id = crypto.randomUUID();
+    await admin.from('products').insert({ id: product_id, user_id, name }).throwOnError();
+    await admin.from('product_checks').insert({ user_id, product_id, name_there: name, niche: 'home', origin: 'US', ...check }).throwOnError();
+    if (offers === null) continue;
+    const look = (row: object) => ({ user_id, product_id, day, trend: null, rank: null, found: null, offers: null, low: null, high: null, ads: null, ...row });
+    await admin.from('observations').insert([
+      look({ source: 'trends_origin', country: 'US', trend: 'up' }), look({ source: 'trends_here', country: 'CO', trend: 'up' }), look({ source: 'amazon', country: 'US', rank: 'best' }),
+      look({ source: 'tiktok', country: 'US', found: true }), look({ source: 'offers_here', country: 'CO', offers, low: 79_900, high: 139_900 }), look({ source: 'ads_here', country: 'CO', ads: 9 }),
+    ] as never).throwOnError();
+  }
+
+  await page.goto('/radar');
+  const names = page.getByRole('main').getByRole('listitem').getByRole('heading', { level: 3 });
+  await expect(names).toHaveText(['Aspiradora para carro', 'Mini impresora térmica', 'Corrector de postura', 'Rodillo quitapelos para mascotas']);
+  await expect(page.getByText('Para ti ahora')).toHaveCount(1);
+  await checkScreen(page, 'the radar with several products');
+
+  await page.getByRole('link', { name: 'Corrector de postura', exact: true }).click();
+  await page.getByRole('link', { name: 'No me interesa' }).click();
+  await page.getByRole('radio', { name: 'No consigo proveedor' }).check();
+  await checkScreen(page, 'why it is not for the person');
+  await page.getByRole('button', { name: 'Pasarlo a Descartados' }).click();
+  await expect(names).toHaveCount(3);
+
+  // Read again from the database, the reason is still there.
+  await page.goto('/radar?list=dismissed');
+  await expect(page.getByText(/No consigo proveedor/)).toBeVisible();
+  await checkScreen(page, 'the dismissed products');
+  await page.getByRole('button', { name: 'Traer de vuelta: Corrector de postura' }).click();
+  await expect(page.getByRole('heading', { name: 'Descartados' })).toBeFocused();
+  await page.getByRole('link', { name: 'Tus productos (4)' }).click();
+  await expect(names).toHaveCount(4);
 });

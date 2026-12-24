@@ -110,6 +110,15 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - A doubt about a permit stops the answer until the person settles it, and they can take that back.
 - The score is hidden while data is missing: a low number would be taken for a bad product.
 
+## The radar
+
+`/radar` is the list of those products. `?list=dismissed` shows the ones put aside, and `?open=new` adds one.
+
+- The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
+- **For you now** marks as many products as tests fit in this month's budget. `budgetLeft()` does that sum for Home too. While what was spent isn't known, nothing is said about it.
+- Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
+- With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
+
 ## With no connection
 
 Two separate copies live on the device:

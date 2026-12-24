@@ -38,6 +38,13 @@ export function supplierLinks({ name, nameThere }: Searched) {
   };
 }
 
+/** What is starting to sell in the United States, on public, free pages. */
+export const IDEAS = [
+  { id: 'tiktok', name: 'TikTok', to: 'https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?region=US' },
+  { id: 'amazon', name: 'Amazon', to: 'https://www.amazon.com/gp/movers-and-shakers' },
+  { id: 'trends', name: 'Google Trends', to: 'https://trends.google.com/trending?geo=US' },
+] as const;
+
 /** Where Colombia lists what health, beauty and food products are allowed. */
 export const INVIMA = 'https://www.invima.gov.co/consulta-registros-sanitarios';
 

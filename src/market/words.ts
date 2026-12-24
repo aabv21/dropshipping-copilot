@@ -1,4 +1,4 @@
-import { latest } from '../../supabase/functions/_shared/decision/facts.ts';
+import { FRESH_DAYS, latest } from '../../supabase/functions/_shared/decision/facts.ts';
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import type { I18n } from '../i18n/index.ts';
@@ -28,4 +28,15 @@ export function sayStep(id: StepId, { observations, origin }: Check, today: stri
   }
   if (id === 'ads') return ads === undefined ? '' : t(ads.ads === 0 ? 'ads.none' : ads.ads === 1 ? 'ads.one' : 'ads.other', { n: wholeNumber(ads.ads, i18n), country });
   return t('about.done');
+}
+
+/** What is known today of a product there and here, short enough for a list. */
+export function sayPlaces(check: Check, today: string, i18n: I18n): { there: string; here: string } {
+  const { t } = i18n;
+  const { trends_origin: there, trends_here: here, amazon, tiktok } = latest(check.observations, today);
+  const say = (...parts: string[]) => parts.filter((part) => part !== '').join(' ') || t('seen.nothing', { n: FRESH_DAYS });
+  return {
+    there: say(there === undefined ? '' : t(`seen.${there.trend}`), amazon === undefined ? '' : t(`amazon.${amazon.rank}`), tiktok === undefined ? '' : t(tiktok.found ? 'tiktok.yes' : 'tiktok.no')),
+    here: say(here === undefined ? '' : t(`seen.${here.trend}`), sayStep('offers', check, today, i18n) || sayStep('ads', check, today, i18n)),
+  };
 }

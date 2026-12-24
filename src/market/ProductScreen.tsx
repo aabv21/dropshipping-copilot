@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { dayOf } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
@@ -8,6 +8,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { Answer, hasScore, ScoreCard } from './Answer.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
+import { Dismissed, DismissSheet } from './Dismiss.tsx';
 import { Guide } from './Guide.tsx';
 import { MessageSheet } from './MessageSheet.tsx';
 import { isMoney, MoneyCard } from './Money.tsx';
@@ -21,6 +22,7 @@ import type { Own } from './useOwnFigures.ts';
 function Checked({ check, last, judge, own }: { check: Check; last: Check | undefined; judge: Judge; own: Own }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const { describe } = useWriteCheck();
   const answer = useRef<HTMLHeadingElement>(null);
   const verdict = judge(check);
@@ -31,8 +33,12 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
     <>
       <header className="top">
         <h1>{check.name}</h1>
-        <Link className="btn quiet" to="?open=details" preventScrollReset><Icon name="edit" />{t('add.edit')}</Link>
+        <div className="actions">
+          <Link className="btn quiet" to="?open=details" preventScrollReset><Icon name="edit" />{t('add.edit')}</Link>
+          {check.dismissed === null && <Link className="btn quiet" to="?open=dismiss" preventScrollReset><Icon name="cross" />{t('dismiss.go')}</Link>}
+        </div>
       </header>
+      {check.dismissed !== null && <section className="card"><Dismissed check={check} onBack={() => { answer.current?.focus(); }} /></section>}
       <Answer check={check} verdict={verdict} steps={steps} title={answer} />
       {isMoney(verdict) && <MoneyCard check={check} verdict={verdict} own={own} />}
       {verdict.key === 'wait' && verdict.why === 'permit' && <PermitCard check={check} answer={answer} />}
@@ -40,6 +46,7 @@ function Checked({ check, last, judge, own }: { check: Check; last: Check | unde
       {hasScore(verdict) && <ScoreCard check={check} score={verdict.score} />}
       {panel === 'numbers' && <NumbersSheet check={check} last={last} judge={judge} own={own} onClose={close} />}
       {panel === 'message' && <MessageSheet check={check} onClose={close} />}
+      {panel === 'dismiss' && check.dismissed === null && <DismissSheet check={check} onDone={() => { void navigate('/radar'); }} onClose={close} />}
       {panel === 'details' && (
         <Sheet title={t('add.edit.title')} onClose={close}>
           <DescribeForm now={check} submit="order.save" onSave={async (described) => {

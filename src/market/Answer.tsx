@@ -19,7 +19,7 @@ const LOOK: Record<Verdict['key'], { icon: IconName; tone: string }> = {
 export const hasScore = ({ key }: Verdict) => key !== 'missing' && key !== 'discard';
 
 /** The answer in a word, for a list. */
-export function VerdictChip({ verdict: { key } }: { verdict: Verdict }) {
+export function VerdictChip({ verdict: { key } }: { verdict: Pick<Verdict, 'key'> }) {
   const { t } = useI18n();
   return <span className={`chip ${LOOK[key].tone}`}><Icon name={LOOK[key].icon} />{t(`verdict.${key}`)}</span>;
 }

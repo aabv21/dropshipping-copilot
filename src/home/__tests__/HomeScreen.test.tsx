@@ -160,6 +160,7 @@ test('the first time, it says where to start and how many tests the budget allow
   home();
   open('/');
   expect(await screen.findByRole('heading', { name: 'Empieza por un producto' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Revisar un producto' })).toHaveAttribute('href', '/radar');
   expect(screen.getByText('3 pruebas')).toBeVisible();
   expect(screen.getByText(/690\.000 al mes.*210\.000/)).toBeVisible();
   expect(screen.queryByRole('heading', { name: 'Ganancia por semana' })).not.toBeInTheDocument();
