@@ -122,6 +122,14 @@ Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is t
 - **The result** says which costs nobody wrote down. A winner gets money of its own only if the person says so.
 - "This isn't right" (`?open=wrong`) keeps what the person says, with what the app was saying.
 
+## Notices
+
+`/notices` is the list of what needs attention, and Home says how many are new. The database decides what to tell ([`database.md`](database.md#notices)); the screen adds the names and the figures of today, so an old notice never says something that has stopped being true.
+
+- Each one leads to where it is solved. One that was already solved says so.
+- What was new on arriving stays in bold until the next visit.
+- `?open=choose` is where each person turns a kind on or off.
+
 ## The radar
 
 `/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, and `?open=new` adds one.

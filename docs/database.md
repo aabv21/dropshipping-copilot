@@ -19,6 +19,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
 | `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, the reason and the winner's own money |
 | `corrections` | where the person said the app was wrong about a product | read and add theirs |
+| `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
 
 Rules that aren't obvious from the columns:
 
@@ -88,6 +89,16 @@ What the functions refuse, as the message of the error:
 - One test at a time per product, and two never begin on the same day: nobody could tell which one an order is of.
 - The reason and the winner's own money exist only once it stopped. Starting it again takes them away.
 - A correction is only added. What a person thought on that day stays.
+
+## Notices
+
+`read_notices()` first writes what there is to tell the person who asks, and then returns the last 60 days, at most 100. It works with nothing configured.
+
+- The key of each notice says what it is about, so the same thing is told once. A limit that is raised is told again.
+- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one.
+- **A result** follows the same rule as `phase` in `_shared/outcome.ts`. `integration/notices.int.test.ts` compares both.
+- Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
+- A kind the person turned off isn't written at all.
 
 ## The dollar rate
 

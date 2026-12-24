@@ -9,6 +9,7 @@ import { amountProblem, digits } from '../ledger/amounts.ts';
 import { address } from '../ledger/place.ts';
 import { Ask, CheckForm } from '../market/CheckForm.tsx';
 import { pesos } from '../market/words.ts';
+import { useProfile } from '../profile/useProfile.ts';
 import { Area } from '../ui/Area.tsx';
 import { Field } from '../ui/Field.tsx';
 import { focusHere } from '../ui/focusHere.ts';
@@ -63,6 +64,7 @@ function Orders({ figures: { placed, arrived, back, onRoad }, children }: { figu
 export function Waiting({ tested, canUndo, moved, onMoved }: { tested: Tested; canUndo: boolean; moved: boolean; onMoved: () => void }) {
   const { locale, t } = useI18n();
   const { test, figures } = tested;
+  const tells = useProfile().data?.notify_done === true;
   const left = stillToClose(figures);
   const { placed, arrived, back } = figures;
   return (
@@ -75,7 +77,7 @@ export function Waiting({ tested, canUndo, moved, onMoved }: { tested: Tested; c
         </div>
       </Question>
       <Orders figures={figures}>
-        <p className="muted small">{t('test.when', { n: arrived + back + left, total: placed, day: dayName(moveDay(test.stopped_on ?? '', WAIT_DAYS), locale) })}</p>
+        <p className="muted small">{t('test.when', { n: arrived + back + left, total: placed, day: dayName(moveDay(test.stopped_on ?? '', WAIT_DAYS), locale) })}{tells && ` ${t('test.tell')}`}</p>
       </Orders>
     </>
   );

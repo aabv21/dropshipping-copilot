@@ -7,6 +7,7 @@ import { CameraScreen } from '../market/CameraScreen.tsx';
 import { ProductScreen } from '../market/ProductScreen.tsx';
 import { RadarScreen } from '../market/RadarScreen.tsx';
 import { MoreScreen } from '../more/MoreScreen.tsx';
+import { NoticesScreen } from '../notices/NoticesScreen.tsx';
 import { NumbersScreen } from '../numbers/NumbersScreen.tsx';
 import { OrdersScreen } from '../orders/OrdersScreen.tsx';
 import { AppLayout } from './AppLayout.tsx';
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
       { path: 'ledger', element: <LedgerScreen /> },
       { path: 'ledger/orders', element: <OrdersScreen /> },
       { path: 'ledger/numbers', element: <NumbersScreen /> },
+      { path: 'notices', element: <NoticesScreen /> },
       { path: 'more', element: <MoreScreen /> },
       { path: '*', element: <LostScreen /> },
     ],

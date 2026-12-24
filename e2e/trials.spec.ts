@@ -52,6 +52,17 @@ test('a test from its first day to its result, with a sale on the way', async ({
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Llegaste a tu límite' })).toBeVisible();
   await checkScreen(page, 'the limit of a test');
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Avisos 1 nuevo' }).click();
+  await expect(page.getByText(/Es hora de apagar los anuncios/)).toBeVisible();
+  await checkScreen(page, 'the notices');
+  await page.getByRole('link', { name: 'Elegir qué me avisa' }).click();
+  await page.getByLabel('Cómo me fue en la semana').check();
+  await checkScreen(page, 'choosing what to be told');
+  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('link', { name: 'Aspiradora para carro: llegó a su límite' }).click();
   await page.getByRole('button', { name: 'Ya los apagué' }).click();
   await expect(page.getByText('Falta 1 pedido por llegar o volver.')).toBeVisible();
   await checkScreen(page, 'a test waiting for its orders');

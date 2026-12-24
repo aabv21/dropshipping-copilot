@@ -22,6 +22,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - see all their products by score, with the next step of each one and which to go for with this month's budget, less what the running tests hold, and put aside those they don't want, saying why;
 - work out what a product would leave, the most to pay for it and to spend on ads per order, and send the supplier a message that is already written;
 - test a product with a limit on what they can lose: write what was spent each day, see whether it goes well, be told when to turn the ads off, and learn how it went once the orders arrive or come back; and see all of them in one list, with how often the app was right;
+- be told, inside the app, when a test gets close to its limit, when an order takes long and when a result is known, and choose which of those they want;
 - say where the app was wrong about a product, and what they think explains each result;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;

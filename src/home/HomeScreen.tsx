@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/index.ts';
 import { RecordLink } from '../ledger/MoneyTop.tsx';
 import { address, useMonth } from '../ledger/place.ts';
 import { type EntryRow, useEntries } from '../ledger/useEntries.ts';
+import { NoticesLink } from '../notices/NoticesLink.tsx';
 import { ByProduct } from '../numbers/ByProduct.tsx';
 import { AdsPerOrder, Delivered, PerHour } from '../numbers/Figures.tsx';
 import { MonthOptions } from '../numbers/MonthOptions.tsx';
@@ -194,6 +195,7 @@ export function HomeScreen() {
     <>
       <header className="top">
         <h1>{t('home.title')}</h1>
+        {!isNew && <NoticesLink />}
         {!isNew && (
           <div className="actions">
             <div className="field">

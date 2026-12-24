@@ -123,6 +123,26 @@ isOneToOne: true
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"notices": {
+                  Row: {
+                    "created_at": string,"day": string,"guessed": boolean,"key": string,"kind": string,"n": number | null,"seen_at": string | null,"test_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"guessed"?: boolean,"key": string,"kind": string,"n"?: number | null,"seen_at"?: string | null,"test_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"guessed"?: boolean,"key"?: string,"kind"?: string,"n"?: number | null,"seen_at"?: string | null,"test_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notices_user_id_test_id_fkey"
+      columns: ["user_id","test_id"]
+isOneToOne: false
+      referencedRelation: "product_tests"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"observations": {
                   Row: {
                     "ads": number | null,"country": string,"created_at": string,"day": string,"found": boolean | null,"high": number | null,"low": number | null,"offers": number | null,"product_id": string,"rank": string | null,"source": string,"trend": string | null,"user_id": string
@@ -239,14 +259,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"onboarding_completed_at": string | null,"palette": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
+                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"notify_done": boolean,"notify_late": boolean,"notify_limit": boolean,"notify_week": boolean,"onboarding_completed_at": string | null,"palette": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"onboarding_completed_at"?: string | null,"palette"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"onboarding_completed_at"?: string | null,"palette"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -298,6 +318,24 @@ isOneToOne: false
 "hook_invited_only":
 { Args: { "event": Json }; Returns: Json
                            },
+"read_notices":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,
+"day": string,
+"guessed": boolean,
+"key": string,
+"kind": string,
+"n": number | null,
+"seen_at": string | null,
+"test_id": string | null,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "notices"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "save_order":
 { Args: { "p_amount": number,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
                            },

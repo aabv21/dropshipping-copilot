@@ -5,6 +5,7 @@ import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
 import type { PhotoRow } from '../market/usePhoto.ts';
+import type { NoticeRow } from '../notices/useNotices.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
@@ -52,6 +53,11 @@ export const testRow = (row: Partial<TestRow> = {}): TestRow => ({
   reason: null, reason_note: null, own_budget: null, ...row,
 });
 
+/** A notice of today that nobody has seen. */
+export const noticeRow = (row: Partial<NoticeRow> = {}): NoticeRow => ({
+  key: crypto.randomUUID(), kind: 'late', test_id: null, day: '2026-12-23', n: null, guessed: false, created_at: '2026-12-23T08:00:00', seen_at: null, ...row,
+});
+
 /** What cancelling an entry adds. */
 export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow =>
   ({ ...entry, id: crypto.randomUUID(), amount_minor: -entry.amount_minor, main_minor: -entry.main_minor, reverses: entry.id, replaces: null, created_at: new Date().toISOString(), ...row });
@@ -64,7 +70,7 @@ export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], notices: [] as NoticeRow[], photosFail: false, premium: false, loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
     if (args.p_type === 'sale' || (args.p_type === 'refund' && args.p_order !== undefined)) return refused('belongs_to_order');
@@ -201,6 +207,12 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       if (server.tests.some((other) => other.product_id === started.product_id && (other.stopped_on === null || other.started_on === started.started_on))) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
       server.tests.unshift(testRow(started));
       return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/rpc/read_notices') return Promise.resolve(json(server.notices));
+    if (path === '/rest/v1/notices') {
+      const last = searchParams.get('created_at')?.slice(4) ?? '';
+      server.notices = server.notices.map((row) => (row.seen_at === null && row.created_at <= last ? { ...row, ...(body as Partial<NoticeRow>) } : row));
+      return Promise.resolve(done());
     }
     if (path === '/rest/v1/corrections') {
       const row = body as CorrectionRow;

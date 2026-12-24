@@ -1,0 +1,136 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+
+import { kpis } from '../../supabase/functions/_shared/kpis.ts';
+import { REGION } from '../../supabase/functions/_shared/locale.ts';
+import { capital, dayOf, daysName, moveDay, weekdayName } from '../i18n/dates.ts';
+import { useI18n } from '../i18n/index.ts';
+import { address } from '../ledger/place.ts';
+import { useEntries } from '../ledger/useEntries.ts';
+import { pesos } from '../market/words.ts';
+import { isLate } from '../orders/steps.ts';
+import { useOpenOrders } from '../orders/useOrders.ts';
+import { useProfile } from '../profile/useProfile.ts';
+import { type Tested, useTested } from '../trials/useTested.ts';
+import { DataNotice } from '../ui/DataNotice.tsx';
+import { Icon, type IconName } from '../ui/Icon.tsx';
+import { ChooseSheet } from './ChooseSheet.tsx';
+import { type NoticeRow, useNotices, useSeen } from './useNotices.ts';
+
+/** One notice: what it is about, as the way there, and what is true of it now. */
+function Line({ notice, isNew, icon, to, title, children }: { notice: NoticeRow; isNew: boolean; icon: IconName; to: string; title: string; children: ReactNode }) {
+  const { locale, t } = useI18n();
+  const day = dayOf(notice.created_at);
+  const time = new Intl.DateTimeFormat(REGION[locale], { hour: 'numeric', minute: '2-digit' });
+  const link = <Link to={to}>{title}</Link>;
+  return (
+    <li className="alert">
+      <Icon name={icon} />
+      <div>
+        <p>{isNew ? <strong>{link}</strong> : link}</p>
+        {children !== null && <p>{children}</p>}
+        <p className="muted small">{day === dayOf(new Date()) ? t('day.today', { day: time.format(new Date(notice.created_at)) }) : capital(weekdayName(day, locale))}</p>
+      </div>
+    </li>
+  );
+}
+
+type Of = { notice: NoticeRow; isNew: boolean };
+
+function Limit({ tested: { test, name, figures }, ...of }: Of & { tested: Tested }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { n, guessed } = of.notice;
+  const isReached = n === 100;
+  const text = () => {
+    if (test.stopped_on !== null) return t('notices.limit.stopped');
+    if (guessed) return t(isReached ? 'notices.limit.guess.over' : 'notices.limit.guess.near');
+    return `${t('tests.spent', { spent: pesos(figures.spent, i18n), limit: pesos(test.loss_limit, i18n) })} ${t(isReached ? 'notices.limit.stop' : 'notices.limit.decide')}`;
+  };
+  return <Line {...of} icon="bell" to={`/radar/${test.product_id}`} title={t(guessed ? 'notices.limit.guess' : isReached ? 'notices.limit.over' : 'notices.limit.near', { name })}>{text()}</Line>;
+}
+
+function Done({ tested: { test, name, figures: { kept, missing }, outcome }, ...of }: Of & { tested: Tested }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const text = () => {
+    if (outcome === 'pending') return `${t('test.waiting')}.`;
+    if (outcome === 'inconclusive') return t('notices.done.unsure');
+    const money = missing.length > 0 ? '' : ` ${t(kept < 0 ? 'notices.done.lost' : 'notices.done.kept', { amount: pesos(Math.abs(kept), i18n) })}`;
+    return `${t(outcome === 'won' ? 'result.won' : 'result.lost')}.${money}`;
+  };
+  return <Line {...of} icon="check" to={`/radar/${test.product_id}?test=${test.id}`} title={t('notices.done.title', { name })}>{text()}</Line>;
+}
+
+function Late({ waiting, ...of }: Of & { waiting: number }) {
+  const { t } = useI18n();
+  const n = of.notice.n ?? 0;
+  return (
+    <Line {...of} icon="truck" to={address('/ledger/orders')} title={t(n === 1 ? 'todo.late.one' : 'todo.late.other', { n })}>
+      {waiting === 0 ? t('notices.late.none') : t(n === 1 ? 'todo.late.why.one' : 'todo.late.why.other')}
+    </Line>
+  );
+}
+
+function Week(of: Of) {
+  const i18n = useI18n();
+  const { locale, t } = i18n;
+  const from = of.notice.day;
+  const week = { from, to: moveDay(from, 6) };
+  const { data: entries } = useEntries(week);
+  const kept = entries === undefined ? null : kpis({ entries, orders: [], time: [], period: week }).kept;
+  return (
+    <Line {...of} icon="chart" to={address('/ledger', { week: from })} title={t('week.title', { days: daysName(week, locale) })}>
+      {kept !== null && `${capital(kept === 0 ? t('week.even') : t(kept > 0 ? 'week.won' : 'week.lost', { amount: pesos(Math.abs(kept), i18n) }))}.`}
+    </Line>
+  );
+}
+
+export function NoticesScreen() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { data: profile } = useProfile();
+  const notices = useNotices();
+  const orders = useOpenOrders();
+  const { tested, query } = useTested();
+  const seen = useSeen();
+  // What was new on arriving stays so until the next visit.
+  const [arrived] = useState(() => Date.now());
+  const isNew = ({ seen_at }: NoticeRow) => seen_at === null || Date.parse(seen_at) >= arrived;
+
+  const last = notices.data?.[0]?.created_at;
+  const hasNew = notices.data?.some(({ seen_at }) => seen_at === null) === true;
+  const isReady = notices.data !== undefined && tested !== undefined && orders.data !== undefined;
+  useEffect(() => {
+    if (isReady && hasNew && last !== undefined) void seen(last);
+  }, [isReady, hasNew, last, seen]);
+
+  const today = dayOf(new Date());
+  const waiting = (orders.data ?? []).filter((order) => isLate(order, today)).length;
+  const line = (notice: NoticeRow) => {
+    const { key } = notice;
+    const of = { notice, isNew: isNew(notice) };
+    if (notice.kind === 'late') return <Late key={key} {...of} waiting={waiting} />;
+    if (notice.kind === 'week') return <Week key={key} {...of} />;
+    const about = tested?.find(({ test }) => test.id === notice.test_id);
+    if (about === undefined) return null;
+    return notice.kind === 'limit' ? <Limit key={key} {...of} tested={about} /> : <Done key={key} {...of} tested={about} />;
+  };
+  const queries = [notices, orders, query];
+  return (
+    <>
+      <header className="top">
+        <h1>{t('notices.title')}</h1>
+        <div className="actions"><Link className="btn" to="?open=choose" preventScrollReset><Icon name="edit" />{t('notices.choose')}</Link></div>
+      </header>
+      <DataNotice query={queries.find(({ data }) => data === undefined) ?? queries.find(({ isError }) => isError) ?? notices} />
+      {isReady && (
+        <section className="card bleed">
+          {notices.data.length === 0 ? <p>{t('notices.none')}</p> : <ul className="list" aria-label={t('notices.title')}>{notices.data.map(line)}</ul>}
+        </section>
+      )}
+      {params.get('open') === 'choose' && profile !== undefined && <ChooseSheet profile={profile} onClose={() => { void navigate('/notices', { replace: true, preventScrollReset: true }); }} />}
+    </>
+  );
+}
