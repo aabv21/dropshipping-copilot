@@ -121,7 +121,11 @@ Any host of static files works, if its free plan allows a business. Build with `
 
 For the notices of the phone, follow the section above.
 
-### 5. Check it on real devices
+### 5. Compare the names of Meta
+
+Meta changes the names of its options, and nobody has compared these with its page yet. Open Meta's ads in Spanish, press "Crear", and follow **Ponlos en Meta** in the app with any product, without publishing. If a name is different, change it in `src/i18n/es.ts`: the ones that are picked start with `camp.meta.`, and the labels with `camp.put.`.
+
+### 6. Check it on real devices
 
 Invite yourself (`pnpm invite add`), and do this on an iPhone and on an Android phone. The automatic tests only cover Chrome.
 

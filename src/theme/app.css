@@ -103,7 +103,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .steps > li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border); }
 .steps > li:last-child { border: 0; }
 .steps > li > * { grid-column: 2; min-width: 0; }
-.steps > li > :is(h3, h4) { align-self: center; }
+.steps > li > :is(h2, h3, h4) { align-self: center; }
 .steps > li > .actions, .steps > li > .form { margin-top: .5rem; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
 .steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
@@ -264,6 +264,15 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .list > .scene { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
 .scene > .num { flex: none; width: 4.75rem; }
 .scene > .said { flex: 1 1 9rem; min-width: 0; }
+/* What to put in each part of another page. */
+.copies { display: grid; grid-template-columns: minmax(0, 1fr); }
+.copies > div { padding: .625rem 0; border-bottom: 1px solid var(--border); }
+.copies > div:last-child { border-bottom: 0; }
+.copies dt { font-size: var(--type-caption); color: var(--textMuted); }
+.copies dd { margin: 0; display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; }
+.copies dd > span:first-child { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.copies .btn { min-width: 2.75rem; }
+.steps details > summary { font-weight: 600; }
 /* Lists and what they add up to: one under the other, or side by side. */
 .columns, .lists, .side, .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 

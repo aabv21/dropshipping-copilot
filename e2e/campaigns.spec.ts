@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-import { removeInvited } from '../integration/stack.ts';
-import { arriveSignedIn, checkedProduct, checkScreen } from './helpers.ts';
+import { admin, removeInvited } from '../integration/stack.ts';
+import { arriveSignedIn, checkedProduct, checkScreen, dayAgo } from './helpers.ts';
 
 test.afterAll(removeInvited);
 
-test('the ads of a product, from what it does to when to stop them', async ({ page }) => {
+test('the ads of a product, from what it does to the first day of its test', async ({ page }) => {
   const { id } = await arriveSignedIn(page, 'Ana');
   const product_id = await checkedProduct(id, 'Lámpara de luna', 27_000);
   await page.goto(`/radar/${product_id}`);
@@ -35,4 +35,20 @@ test('the ads of a product, from what it does to when to stop them', async ({ pa
   await expect(page.getByLabel('¿Cuánto puedes perder, como máximo?')).toHaveValue('210.000');
   await expect(page.getByRole('heading', { name: /y menos de tres pedidos/ })).toBeVisible();
   await checkScreen(page, 'when to stop the ads');
+  await page.getByRole('button', { name: 'Seguir' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Ponlos en Meta' })).toBeFocused();
+  await expect(page.getByText('Hola, me interesa: Lámpara de luna (anuncio 1)')).toBeVisible();
+  await checkScreen(page, 'what to put in Meta');
+  await page.getByRole('link', { name: 'Ya los publiqué' }).click();
+  await expect(page.getByLabel('¿Qué día empezaron a salir?')).toHaveValue(dayAgo(0));
+  await checkScreen(page, 'the test of the ads begins');
+  await page.getByRole('button', { name: 'Empezar la prueba' }).click();
+  await expect(page.getByRole('heading', { name: '¿Cómo va la prueba?' })).toBeVisible();
+  // What was published is what the campaign keeps, with the id of its test.
+  const { data: [campaign] } = await admin.from('campaigns').select('id, ads(number, text)').eq('user_id', id).order('number', { referencedTable: 'ads' }).throwOnError();
+  const { data: tests } = await admin.from('product_tests').select('id').eq('user_id', id).throwOnError();
+  expect(tests).toEqual([{ id: campaign?.id }]);
+  expect(campaign?.ads.map(({ text }) => text)[0]).toBe('Cura el insomnio, solo hoy.');
+  expect(campaign?.ads).toHaveLength(3);
 });

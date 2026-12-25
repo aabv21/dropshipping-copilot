@@ -37,7 +37,7 @@ test('the app asks for what the ads need and says what is missing, one thing at 
   const server = withLamp();
   open('/radar/p-lamp/ads');
   await title('Cuéntale a la app de tu producto');
-  expect(screen.getByText('Paso 1 de 3')).toBeVisible();
+  expect(screen.getByText('Paso 1 de 4')).toBeVisible();
   await press('Ver los tres anuncios');
   expect(screen.getByRole('alert')).toHaveTextContent('Di qué hace el producto.');
   expect(screen.getByLabelText(DOES)).toHaveFocus();

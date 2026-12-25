@@ -135,6 +135,8 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - **Leaving is what saves** (`useLeaving.ts`): going on, going back or opening another part. If it can't be saved, the screen stays and says so, and the second time it lets go. An empty text is never saved.
 - **The warnings** (`review.ts`) are known words and phrases that Meta or the law may not allow. They warn and never stop anyone: the final decision about an ad is Meta's.
 - **When to stop** uses the same figures that later look at the test (`stopTestAt`, `stopAdAt`), so what is said before is what happens after. Without the numbers of the product there is only the limit.
+- **Publishing is by hand** (`guide.ts`, `PublishStep.tsx`): what is typed in Meta can be copied, and what is picked there is only said. The names of Meta's options are in the catalogs, under `camp.meta.*`, because Meta changes them. The budget is a total with an end date: Meta doesn't charge more than a total.
+- **"I published them"** saves the three ads as they are and starts the test with the id of the campaign. From then on they are what was published, whatever the answers or the price say later, and the next ads of that product start clean.
 - The texts of the ads are always in Spanish, whatever the language of the app: they are for the customers.
 
 ## Testing a product

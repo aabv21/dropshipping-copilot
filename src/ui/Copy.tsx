@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/index.ts';
 import { Icon } from './Icon.tsx';
 
 /** Copies a text and says whether it did. With no words of its own, the button is only the drawing and `label` is what is read out. */
-export function Copy({ text, label, primary = false, children }: { text: string; label?: string; primary?: boolean; children?: ReactNode }) {
+export function Copy({ text, label, primary = false, onRefused, children }: { text: string; label?: string; primary?: boolean; /** The browser didn't let it. */ onRefused?: () => void; children?: ReactNode }) {
   const { t } = useI18n();
   // What was copied, or what couldn't be: when the text changes, neither is true any longer.
   const [last, setLast] = useState<{ text: string; done: boolean } | null>(null);
@@ -15,6 +15,7 @@ export function Copy({ text, label, primary = false, children }: { text: string;
       setLast({ text, done: true });
     } catch {
       setLast({ text, done: false });
+      onRefused?.();
     }
   };
   return (

@@ -18,7 +18,7 @@ export type TestRow = Omit<Tables['product_tests']['Row'], 'user_id' | 'snapshot
 };
 export type CorrectionRow = Omit<Tables['corrections']['Row'], 'user_id' | 'created_at'>;
 type TestChange = Pick<Tables['product_tests']['Update'], 'loss_limit' | 'stopped_on' | 'ads_complete_to' | 'reason' | 'reason_note' | 'own_budget'>;
-type NewTest = Pick<TestRow, 'id' | 'product_id' | 'loss_limit' | 'daily'>;
+type NewTest = Pick<TestRow, 'id' | 'product_id' | 'loss_limit' | 'daily' | 'started_on'>;
 type NewCorrection = Pick<CorrectionRow, 'id' | 'product_id' | 'about' | 'note'>;
 
 const TESTS = ['tests'];
@@ -50,7 +50,7 @@ export function useWriteTest() {
     return {
       start: async (test: NewTest, check: Check, verdict: Verdict): Promise<MessageKey | null> => {
         if (isOffline()) return 'save.offline';
-        const started = { ...test, started_on: dayOf(new Date()), verdict: verdict.key };
+        const started = { ...test, verdict: verdict.key };
         const { error, status } = await supabase.from('product_tests').upsert({ ...started, snapshot: snapshotOf(check, verdict) }, { onConflict: 'user_id,id', ignoreDuplicates: true });
         if (error?.code === '23505') {
           // One began on another device. The page changes to it as soon as it is read.
