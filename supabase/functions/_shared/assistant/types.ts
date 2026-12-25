@@ -29,11 +29,26 @@ export type Draft =
 /** A figure the app worked out, and the product it was asked of. */
 export interface Told { fact: Fact; about: string | null }
 
+/** Why there is no answer. */
+export interface Unavailable { kind: 'unavailable'; why: 'off' | 'cap' | 'month' | 'today' | 'failed' }
+
 export type Reply =
   /** `text` is empty when what the assistant wrote can't be shown: the figures go alone. */
   | { kind: 'answer'; text: string; facts: Told[]; draft: Draft | null }
   | { kind: 'refused' }
-  | { kind: 'unavailable'; why: 'off' | 'cap' | 'month' | 'today' | 'failed' };
+  | Unavailable;
+
+/** How the ads should sound. */
+export const TONES = ['close', 'direct', 'funny'] as const;
+export const MOST_NOTE = 200;
+/** What the app sends to have the ads of a product written. The rest is read from the database, as the person. */
+export interface DraftAsked { campaign: string; tone: (typeof TONES)[number]; note: string }
+export interface DraftAd { text: string; title: string }
+export type DraftReply =
+  /** The three, in the order of the app. One that said something the person didn't is null. */
+  | { kind: 'drafts'; ads: (DraftAd | null)[] }
+  | { kind: 'refused' }
+  | Unavailable;
 
 /** The part of `fetch` this needs. */
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;

@@ -1,7 +1,8 @@
 import type { Fetch } from './types.ts';
 
-/** What the database sets aside for each message, in millionths of a dollar: `private.assistant_reserve()`. */
+/** What the database sets aside for each message and each time the ads are written, in millionths of a dollar: `private.assistant_reserve()`. */
 export const RESERVE_MICROS = 10_000;
+export const DRAFT_RESERVE_MICROS = 50_000;
 
 /** Something that went wrong, in words that can be written down: never what was sent or received. */
 export class Failure extends Error {}
@@ -12,12 +13,12 @@ export interface Meter {
   total: () => number;
 }
 
-/** What one message has cost so far. */
-export function meter(): Meter {
+/** What one request of a person has cost so far, and the `most` it can. */
+export function meter(most = RESERVE_MICROS): Meter {
   let sum = 0;
   return {
     hold: (worst) => {
-      if (sum + worst > RESERVE_MICROS) throw new Failure('too expensive');
+      if (sum + worst > most) throw new Failure('too expensive');
       sum += worst;
       return (cost) => { sum += cost - worst; };
     },

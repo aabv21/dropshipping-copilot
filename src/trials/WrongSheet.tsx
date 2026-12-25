@@ -11,7 +11,7 @@ import { useProfile } from '../profile/useProfile.ts';
 import { Area } from '../ui/Area.tsx';
 import { focusHere } from '../ui/focusHere.ts';
 import { Sheet } from '../ui/Sheet.tsx';
-import { useWriteTest } from './useTests.ts';
+import { snapshotOf, useWriteTest } from './useTests.ts';
 
 /** The same ones the table accepts. */
 const ABOUT = [['answer', 'wrong.answer'], ['price', 'wrong.price'], ['costs', 'wrong.costs'], ['not_here', 'wrong.not_here'], ['other', 'wrong.other']] as const;
@@ -40,7 +40,7 @@ export function WrongSheet({ check, verdict, onClose }: { check: Check; verdict:
         <>
           <p>{t('wrong.tell', { name: check.name })}</p>
           <CheckForm problem={() => (about === undefined ? { text: t('wrong.missing') } : null)} onDone={() => { setIsKept(true); }}
-            save={() => correct({ id, product_id: check.id, about: about ?? 'other', note: typed === '' ? null : typed }, check, verdict)}
+            save={() => correct({ id, product_id: check.id, about: about ?? 'other', note: typed === '' ? null : typed }, snapshotOf(check, verdict))}
             buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('guide.save.one')}</button>}>
             {() => (
               <>

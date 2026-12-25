@@ -34,11 +34,11 @@ where p.premium_interest_at is not null order by p.premium_interest_at;
 
 ## Turn the assistant on or off
 
-The assistant answers any question, and each answer costs money. It is off until you say how much it may cost in a month, for everyone together:
+The assistant answers any question and writes ads, and each time costs money. It is off until you say how much it may cost in a month, for everyone together:
 
 ```bash
 pnpm assistant on --cap 5      # at most 5 dollars a month
-pnpm assistant status          # how many messages this month, and about how much they cost
+pnpm assistant status          # how many messages and sets of ads this month, and about how much they cost
 pnpm assistant off             # nobody can write to it from this moment; the limit stays saved
 ```
 
@@ -46,12 +46,12 @@ The first time, before turning it on:
 
 1. Make a key in TypeSafe and one in Anthropic, and set in both pages the most they may charge.
 2. Put the keys and the address of the app, with no slash at the end, in `.env.ask`, which git ignores: `TYPESAFE_API_KEY`, `ANTHROPIC_API_KEY` and `APP_ORIGIN`.
-3. Try it with the real providers: `node --env-file=.env.ask scripts/assistant-check.ts --spend`. It asks 230 messages about a made-up business, and passes if it answers what it should and nothing else. With no `--spend` it only says what it may cost.
-4. Read what `/privacy` says about it (`privacy.assistant` in `src/i18n/`), with whoever helps you with the law: from here on, two companies outside the country read those messages.
-5. Publish it: `pnpm supabase secrets set --env-file .env.ask` and `pnpm supabase functions deploy ask`. Then delete the file.
+3. Try it with the real providers: `node --env-file=.env.ask scripts/assistant-check.ts --spend`. It asks 230 messages about a made-up business, and passes if it answers what it should and nothing else. With no `--spend` it only says what it may cost. Then the same with `--drafts --spend`: it has the ads of ten made-up products written, and shows them. The command checks what they may not say; whether they are good ads, you have to read.
+4. Read what `/privacy` says about it (`privacy.assistant` in `src/i18n/`), with whoever helps you with the law: from here on, two companies outside the country read those messages, and what each person says of their product.
+5. Publish it: `pnpm supabase secrets set --env-file .env.ask` and `pnpm supabase functions deploy ask draft`. Then delete the file.
 
 - Near the limit it stops by itself, and starts again the next month. The app goes on with the questions it answers for free.
-- Each person has 100 messages a month, 500 with premium, and at most 60 tries a day.
+- Each person has 100 messages a month, 500 with premium, and at most 60 tries a day. It writes ads 2 times a month, 20 with premium, and at most 10 tries a day.
 - The cost comes from what the providers say they used. When one doesn't answer, it counts the most it could be. Compare it with their bill from time to time, and set a limit in their pages too.
 
 ## Turn off an outside source

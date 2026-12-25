@@ -29,11 +29,6 @@ export const useCampaigns = () => useQuery({
   queryFn: ({ signal }) => readAll<CampaignRow>((first, last) => supabase.from('campaigns').select(COLUMNS, { count: 'exact' }).order('created_at', { ascending: false }).order('id').range(first, last).abortSignal(signal).throwOnError()),
 });
 
-/** What the ads need, or null while something of it wasn't said. */
-export function answersOf({ problem, does, seen, brings, channel, on_delivery: onDelivery, arrives }: CampaignRow): Answers | null {
-  return does === '' || channel === null || onDelivery === null || arrives === null ? null : { problem, does, seen, brings, channel, onDelivery, arrives };
-}
-
 /** The three ads before they are published: those of the app follow the answers and the price, and those of the person stay as they wrote them. */
 export function adsOf({ ads }: CampaignRow, answers: Answers, { name, costs: { price } }: Pick<Check, 'name' | 'costs'>): ShownAd[] {
   return adsFrom(answers, { name, price }).map(({ number, angle, text, title }) => {

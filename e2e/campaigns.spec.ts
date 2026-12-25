@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 import { admin, removeInvited } from '../integration/stack.ts';
-import { arriveSignedIn, checkedProduct, checkScreen, dayAgo } from './helpers.ts';
+import { claudeSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
+import { arriveSignedIn, checkedProduct, checkScreen, dayAgo, withAssistant } from './helpers.ts';
 
 test.afterAll(removeInvited);
 
@@ -93,4 +94,60 @@ test('the ads of a product, from what it does to turning off the one that doesn�
   await expect(page.getByRole('heading', { name: 'Listo: se anotó 1 día de publicidad' })).toBeFocused();
   await page.getByRole('link', { name: 'Ver los anuncios' }).click();
   await expect(page.getByText('$ 80.000, 9 conversaciones, 6 pedidos.')).toBeVisible();
+});
+
+test('the assistant writes the ads, and they are used only when the person says so', async ({ page }) => {
+  const { id: user_id } = await arriveSignedIn(page, 'Ana');
+  const product_id = await checkedProduct(user_id, 'Lámpara de luna', 27_000);
+  const id = crypto.randomUUID();
+  await admin.from('campaigns').insert({ id, user_id, product_id, problem: 'A los niños les cuesta dormir con la luz apagada', does: 'Da una luz suave para la noche', seen: 'Con un toque pasa de blanco a naranja', channel: 'whatsapp', on_delivery: true, arrives: '3-5' }).throwOnError();
+  const kept = async () => (await admin.from('ads').select('number, text, written_by').eq('campaign_id', id).order('number').throwOnError()).data;
+  const [moon, touch] = ['A la hora de dormir, una luna de luz suave en la mesa de noche.', 'Un toque y es blanca. Otro toque y es naranja.'];
+  await withAssistant(page, [claudeSays({ type: 'text', text: JSON.stringify({
+    problem: { text: moon, title: 'Una luna en la mesa de noche' }, seen: { text: touch, title: 'Tócala y cambia de color' }, trust: { text: 'Resiste el agua. La pagas cuando te llega.', title: 'Lámpara de luna' },
+  }) })], { judge: { added_problem: 0.02, added_seen: 0.03, added_trust: 0.93 } });
+
+  await page.goto(`/radar/${product_id}/ads?step=2`);
+  await page.getByRole('link', { name: 'Que los escriba el asistente' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Que los escriba el asistente' });
+  await expect(sheet).toContainText('Te quedan 2 de 2 este mes.');
+  await checkScreen(page, 'what is sent to have the ads written');
+  await sheet.getByRole('button', { name: 'Escribirlos' }).click();
+  await expect(page.getByRole('heading', { name: 'Esto escribió el asistente' })).toBeFocused();
+  await expect(page.getByText(moon)).toBeVisible();
+  await expect(page.getByText('Resiste el agua')).toHaveCount(0);
+  await checkScreen(page, 'what the assistant wrote');
+  expect(await kept()).toEqual([]);
+
+  // There are few a month: closing the app doesn't lose them.
+  await page.waitForTimeout(1_500);
+  await page.reload();
+  await expect(page.getByText(moon)).toBeVisible();
+  await page.getByRole('link', { name: 'Cambiarlo: El problema' }).click();
+  await page.getByRole('dialog').getByLabel('Lo que dice').fill('Una luna para dormir.');
+  await checkScreen(page, 'changing an ad before using it');
+  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('link', { name: 'Esto no me cuadra: Verlo en acción' }).click();
+  await checkScreen(page, 'what the assistant got wrong');
+  await page.getByRole('dialog').getByLabel('¿Qué debería saber? (opcional)').fill('Es amarilla');
+  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Quedó guardado, y ese no se usa. Sigue el tuyo.')).toBeFocused();
+  expect((await admin.from('corrections').select('about, note').eq('user_id', user_id).throwOnError()).data).toEqual([{ about: 'ad', note: 'Es amarilla' }]);
+  await page.getByRole('button', { name: 'Usar este' }).click();
+  await expect(page.getByText('Listo: ya son tus anuncios.')).toBeFocused();
+  expect(await kept()).toEqual([{ number: 1, text: 'Una luna para dormir.', written_by: 'person' }]);
+});
+
+test('with no ads left this month it says until when, and theirs are still there', async ({ page }) => {
+  const { id: user_id } = await arriveSignedIn(page, 'Ana');
+  const product_id = await checkedProduct(user_id, 'Lámpara de luna', 27_000);
+  await admin.from('campaigns').insert({ id: crypto.randomUUID(), user_id, product_id, does: 'Da una luz suave para la noche', channel: 'whatsapp', on_delivery: true, arrives: '3-5' }).throwOnError();
+  await withAssistant(page, [], { status: { drafts_used: 2, drafts_again_on: '2099-01-01' } });
+  await page.goto(`/radar/${product_id}/ads?step=2`);
+  await page.getByRole('link', { name: 'Que los escriba el asistente' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Ya lo usaste 2 veces');
+  await checkScreen(page, 'no ads left');
+  await page.getByRole('link', { name: 'Seguir con los míos' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'La confianza' })).toBeVisible();
 });

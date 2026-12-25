@@ -24,15 +24,15 @@ function project(row: object) {
 }
 
 test('says how it is, and what it spent', async () => {
-  const { calls, client } = project({ enabled: true, monthly_cap_micros: 5_000_000, spent_micros: 1_234_567, messages: 640 });
-  expect(await runAssistant({ action: 'on', cap: 5_000_000 }, client)).toBe('On. This month: 640 messages, about 1.23 of 5.00 USD.');
+  const { calls, client } = project({ enabled: true, monthly_cap_micros: 5_000_000, spent_micros: 1_234_567, messages: 640, drafts: 12 });
+  expect(await runAssistant({ action: 'on', cap: 5_000_000 }, client)).toBe('On. This month: 640 messages and 12 sets of ads, about 1.23 of 5.00 USD.');
   expect(await runAssistant({ action: 'status' }, client)).toContain('On.');
   expect(calls).toEqual([['manage_assistant', { p_enabled: true, p_cap_micros: 5_000_000 }], ['manage_assistant', {}]]);
 });
 
 test('off says so, and keeps the limit', async () => {
-  const { calls, client } = project({ enabled: false, monthly_cap_micros: 5_000_000, spent_micros: 0, messages: 0 });
-  expect(await runAssistant({ action: 'off' }, client)).toBe('Off. This month: 0 messages, about 0.00 of 5.00 USD.');
+  const { calls, client } = project({ enabled: false, monthly_cap_micros: 5_000_000, spent_micros: 0, messages: 0, drafts: 0 });
+  expect(await runAssistant({ action: 'off' }, client)).toBe('Off. This month: 0 messages and 0 sets of ads, about 0.00 of 5.00 USD.');
   expect(calls).toEqual([['manage_assistant', { p_enabled: false }]]);
 });
 

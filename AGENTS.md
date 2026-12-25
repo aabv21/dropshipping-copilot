@@ -23,7 +23,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `pnpm push:keys <contact>` | makes the keys of the notices on the phone, once, in `.env.push` |
 | `pnpm premium grant\|revoke <email>` | premium access given by the owner |
 | `pnpm assistant on\|off\|status` | turns the assistant on, with the most it may cost in a month, or off |
-| `pnpm assistant:check` | tries the assistant with the real providers; it costs money, so it asks for `--spend` |
+| `pnpm assistant:check` | tries the assistant with the real providers, or the ads it writes with `--drafts`; it costs money, so it asks for `--spend` |
 
 ## Where things live
 
@@ -37,7 +37,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
 | `src/market/` | the products a person is thinking of selling: the radar that lists them, the guided check and its answer |
 | `src/lessons/` | what the app learned from the person: what it offers to learn, where it counted, and the list to change it |
-| `src/campaigns/` | the ads of a product: what they are made of, the three texts, the video, when to stop, and which one sells |
+| `src/campaigns/` | the ads of a product: what they are made of, the three texts and those of the assistant, the video, when to stop, and which one sells |
 | `src/trials/` | the tests of those products with ads: starting one, how it goes, stopping it and how it went |
 | `src/notices/` | what needs attention: the list, how many are new, and choosing what to be told |
 | `src/time/` | the time worked: the timer, the panel that records it and its data |
@@ -54,9 +54,9 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `e2e/` | tests of the built app in a browser |
 | `docs/diagrams/` | the diagrams; edit only the `.json` |
 | `supabase/migrations/` | the database, one file per change |
-| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them; `known.ts` joins the rows of a person into what those rules need; `readAll.ts` reads every page of a list |
+| `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them; `campaign/` writes, checks and compares ads; `known.ts` joins the rows of a person into what those rules need; `readAll.ts` reads every page of a list |
 | `supabase/functions/_shared/assistant/` | the assistant: who may ask, what it may do, and what it may say |
-| `supabase/functions/ask/` | the server that starts it |
+| `supabase/functions/ask/`, `supabase/functions/draft/` | the servers that start it: for a message, and for the ads of a product |
 | `supabase/functions/send-push/` | the server that sends the notices to the phones |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |

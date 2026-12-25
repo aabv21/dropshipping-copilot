@@ -1,15 +1,14 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { admin, local, removeInvited } from '../integration/stack.ts';
-import { claudeSays, jevSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
-import { handle } from '../supabase/functions/_shared/assistant/handle.ts';
-import { arriveSignedIn, checkScreen, goOffline } from './helpers.ts';
+import { admin, removeInvited } from '../integration/stack.ts';
+import { claudeSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
+import { arriveSignedIn, checkScreen, goOffline, withAssistant } from './helpers.ts';
 
 test.afterAll(removeInvited);
 
 test('from any screen the app answers with the person’s own figures, also with no connection', async ({ page, context }) => {
   // Other tests turn the assistant on, and its switch is one for the whole database.
-  await page.route('**/rest/v1/rpc/assistant_status', (route) => route.fulfill({ json: { is_on: false, used: 0, most: 100, again_on: null }, headers: { 'access-control-allow-origin': '*' } }));
+  await page.route('**/rest/v1/rpc/assistant_status', (route) => route.fulfill({ json: { is_on: false, used: 0, most: 100, again_on: null, drafts_used: 0, drafts_most: 2, drafts_again_on: null }, headers: { 'access-control-allow-origin': '*' } }));
   const { id: user_id } = await arriveSignedIn(page, 'Ana');
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
   const spent = { id: crypto.randomUUID(), user_id, type: 'ad_spend', day, currency: 'COP', amount_minor: 45_000, main_minor: 45_000 };
@@ -97,27 +96,6 @@ test('it can be told out loud, and what it hears can be corrected before asking'
   await expect(panel.getByRole('log')).toContainText('Este mes no has anotado nada todavía.');
 });
 
-/**
- * Turns the assistant on for this page only: its switch is one for the whole database, and other tests share it. The messages go to the code of
- * the server, here, with the figures of this person; the two providers and the count of the messages are made up.
- */
-async function withAssistant(page: Page, says: Response[], status: object = {}) {
-  await page.route('**/rest/v1/rpc/assistant_status', (route) => route.fulfill({ json: { is_on: true, used: 3, most: 100, again_on: null, ...status }, headers: { 'access-control-allow-origin': '*' } }));
-  await page.route('**/functions/v1/ask', async (route) => {
-    const sent = route.request(), headers = await sent.allHeaders();
-    const settings = new Map(Object.entries({ APP_ORIGIN: headers['origin'] ?? '', SUPABASE_URL: local.url, SUPABASE_ANON_KEY: local.anon, SUPABASE_SERVICE_ROLE_KEY: 'none', TYPESAFE_API_KEY: 'none', ANTHROPIC_API_KEY: 'none' }));
-    const request = new Request(sent.url(), { method: sent.method(), headers: { origin: headers['origin'] ?? '', authorization: headers['authorization'] ?? '', 'content-type': 'application/json' }, body: sent.postData() });
-    const answer = await handle(request, (name) => settings.get(name) ?? '', (url, init) => {
-      if (url.includes('typesafe')) return Promise.resolve(jevSays());
-      if (url.includes('anthropic')) return Promise.resolve(says.shift() ?? claudeSays({ type: 'text', text: 'No sé.' }));
-      if (url.endsWith('take_message')) return Promise.resolve(Response.json('ok'));
-      if (url.endsWith('close_message')) return Promise.resolve(new Response(null, { status: 204 }));
-      return fetch(url, init);
-    });
-    await route.fulfill({ status: answer.status, headers: Object.fromEntries(answer.headers), body: await answer.text() });
-  });
-}
-
 test('talking with the assistant: an answer with the figures of the app, and an expense saved only when the person says so', async ({ page }) => {
   const { id: user_id } = await arriveSignedIn(page, 'Ana');
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
@@ -160,7 +138,7 @@ test('talking with the assistant: an answer with the figures of the app, and an 
 
 test('with no messages left it says until when, and the app still answers', async ({ page }) => {
   await arriveSignedIn(page, 'Ana');
-  await withAssistant(page, [], { used: 100, again_on: '2099-01-01' });
+  await withAssistant(page, [], { status: { used: 100, again_on: '2099-01-01' } });
   await page.goto('/');
   await page.getByRole('link', { name: 'Preguntar' }).click();
   const panel = page.getByRole('dialog', { name: 'Pregúntale a la app' });

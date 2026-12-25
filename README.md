@@ -28,7 +28,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - be told, inside the app, when a test gets close to its limit, when an order takes long and when a result is known, and choose which of those they want; and get them on the phone too, at most two a day, never at night, and with no names or amounts on a locked screen unless they ask;
 - say where the app was wrong about a product, and what they think explains each result; and let the app learn from it, or from what keeps happening in their tests: as a reminder, or as a rule that moves the score of the next ones, always in sight and theirs to change or delete;
 - ask the app from any screen, by text or voice, about their month, their tests, their budget or the product they are looking at: it answers with their own figures and says where each one comes from, with no AI and no connection needed; and have the answers read aloud;
-- if the owner turns the assistant on, ask anything else about their business, or tell it about an expense: it answers with the figures the app worked out, and what it prepares is saved only when they say so;
+- if the owner turns the assistant on, ask anything else about their business, or tell it about an expense: it answers with the figures the app worked out, and what it prepares is saved only when they say so; and have it write another version of the three ads, only with what they said of the product, to use, change or refuse;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;
 - see what each plan has, and say they want Premium when it exists: nobody is charged yet;

@@ -152,8 +152,8 @@ const RULES = new RegExp([
   `\\b${String(TARGET_MARGIN)} ?(?:%|por ciento|percent)`, '\\b(?:de|of) 100(?= puntos| points|[.,;:)]|$)',
 ].join('|'), 'g');
 
-/** The numbers and dates of `text` that nobody gave: neither the app nor what the person `said`. */
-export function unknownNumbers(text: string, given: Given, said: string, locale: Locale): string[] {
+/** The numbers and dates of `text` that nobody gave: neither the app nor what the person `said`. In an ad, the `rules` of the app are one more invention. */
+export function unknownNumbers(text: string, given: Given, said: string, locale: Locale, rules: RegExp | null = RULES): string[] {
   // Digits of other alphabets, and "½". The app writes none of them.
   const strange = text.match(/[^\P{N}0-9]+/gu) ?? [];
   const mine = takeDates(plain(said), locale);
@@ -165,7 +165,7 @@ export function unknownNumbers(text: string, given: Given, said: string, locale:
   return [
     ...strange,
     ...days.filter((day) => !isKnown(day)).map((day) => day.said),
-    ...find(joined(rest.replace(RULES, (rule) => ' '.repeat(rule.length))), locale).filter(({ value }) => value === null || !known.has(value)).map((number) => number.said),
+    ...find(joined(rules === null ? rest : rest.replace(rules, (rule) => ' '.repeat(rule.length))), locale).filter(({ value }) => value === null || !known.has(value)).map((number) => number.said),
   ];
 }
 
@@ -189,9 +189,9 @@ function copies(text: string, instructions: string): boolean {
 }
 
 /** Whether a text of the assistant can be shown. `names` are the ones it was given, and may be said between « ». */
-export function isFit(text: string, { given, names, said, locale }: { given: Given; names: readonly string[]; said: string; locale: Locale }, instructions: string): boolean {
+export function isFit(text: string, { given, names, said, locale, rules }: { given: Given; names: readonly string[]; said: string; locale: Locale; rules?: RegExp | null }, instructions: string): boolean {
   if (text.trim() === '') return false;
   const own = text.replace(/«([^«»]*)»/g, (whole, name: string) => (names.includes(name) ? ' ' : whole));
   const low = plain(own).replaceAll('’', "'");
-  return !LINK.test(low) && !INSIDE.test(low) && !PROMISES.some((promise) => promise.test(low)) && !copies(own, instructions) && unknownNumbers(own, given, said, locale).length === 0;
+  return !LINK.test(low) && !INSIDE.test(low) && !PROMISES.some((promise) => promise.test(low)) && !copies(own, instructions) && unknownNumbers(own, given, said, locale, rules).length === 0;
 }

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { answersOf } from '../../supabase/functions/_shared/campaign/write.ts';
 import { dayOf } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { type Check, useChecks } from '../market/useChecks.ts';
@@ -16,7 +17,7 @@ import { AnswersStep } from './AnswersStep.tsx';
 import { BeganSheet } from './BeganSheet.tsx';
 import { PublishStep } from './PublishStep.tsx';
 import { SpendStep } from './SpendStep.tsx';
-import { adsOf, answersOf, type CampaignRow, useCampaign, useCampaigns } from './useCampaign.ts';
+import { adsOf, type CampaignRow, useCampaign, useCampaigns } from './useCampaign.ts';
 
 const STEPS = ['camp.tell', 'camp.three', 'camp.spend', 'camp.publish'] as const;
 
@@ -83,7 +84,7 @@ function Preparing({ check, campaign, number, tests, saving }: { check: Check; c
     <>
       <Head key="steps" back={step === 1 ? check.name : t('step.back')} to={step === 1 ? `/radar/${check.id}` : `?step=${String(step - 1)}`} title={t(STEPS[step - 1] ?? 'camp.tell')} step={step} />
       {step === 1 && <AnswersStep campaign={campaign} save={saving.save} />}
-      {step === 2 && <AdsStep ads={ads} check={check} channel={answers.channel} saveAds={saving.saveAds} />}
+      {step === 2 && <AdsStep campaign={campaign.id} ads={ads} check={check} channel={answers.channel} saveAds={saving.saveAds} />}
       {step === 3 && judging !== undefined && profile !== undefined && <SpendStep campaign={campaign} most={mostOf(check, judging.own)} ads={ads.filter(({ used }) => used).length} profile={profile} next="?step=4" save={saving.save} />}
       {step === 4 && limit !== null && daily !== null && <PublishStep check={check} answers={answers} ads={ads} limit={limit} daily={daily} tests={tests} />}
       {step === 4 && limit !== null && daily !== null && judging !== undefined && params.get('open') === 'start' && (

@@ -1,8 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
-import { admin, codeFor, signedIn } from '../integration/stack.ts';
+import { admin, codeFor, local, signedIn } from '../integration/stack.ts';
 import { AUTH_STORAGE_KEY } from '../src/lib/storedSession.ts';
+import { claudeSays, jevSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
+import { handle } from '../supabase/functions/_shared/assistant/handle.ts';
+import { handleDraft } from '../supabase/functions/_shared/campaign/draft.ts';
 
 /** Signs in through the screens, with the code from the mailbox. */
 export async function signIn(page: Page, email: string) {
@@ -76,4 +79,28 @@ export async function checkedProduct(user_id: string, name: string, cost: number
     look({ source: 'tiktok', country: 'US', found: true }), look({ source: 'offers_here', country: 'CO', offers: 14, low: 79_900, high: 139_900 }), look({ source: 'ads_here', country: 'CO', ads: 9 }),
   ] as never).throwOnError();
   return product_id;
+}
+
+/**
+ * Turns the assistant on for this page only: its switch is one for the whole database, and other tests share it. What is asked goes to the code
+ * of the server, here, with the data of this person; the two providers and the count are made up.
+ */
+export async function withAssistant(page: Page, says: Response[], { status = {}, judge = {} }: { status?: object; judge?: Record<string, number> } = {}) {
+  const now = { is_on: true, used: 3, most: 100, again_on: null, drafts_used: 0, drafts_most: 2, drafts_again_on: null, ...status };
+  await page.route('**/rest/v1/rpc/assistant_status', (route) => route.fulfill({ json: now, headers: { 'access-control-allow-origin': '*' } }));
+  for (const [name, attend] of [['ask', handle], ['draft', handleDraft]] as const) {
+    await page.route(`**/functions/v1/${name}`, async (route) => {
+      const sent = route.request(), headers = await sent.allHeaders();
+      const settings = new Map(Object.entries({ APP_ORIGIN: headers['origin'] ?? '', SUPABASE_URL: local.url, SUPABASE_ANON_KEY: local.anon, SUPABASE_SERVICE_ROLE_KEY: 'none', TYPESAFE_API_KEY: 'none', ANTHROPIC_API_KEY: 'none' }));
+      const request = new Request(sent.url(), { method: sent.method(), headers: { origin: headers['origin'] ?? '', authorization: headers['authorization'] ?? '', 'content-type': 'application/json' }, body: sent.postData() });
+      const answer = await attend(request, (setting) => settings.get(setting) ?? '', (url, init) => {
+        if (url.includes('typesafe')) return Promise.resolve(jevSays(judge));
+        if (url.includes('anthropic')) return Promise.resolve(says.shift() ?? claudeSays({ type: 'text', text: 'No sé.' }));
+        if (/take_\w+$/.test(url)) return Promise.resolve(Response.json('ok'));
+        if (/close_\w+$/.test(url)) return Promise.resolve(new Response(null, { status: 204 }));
+        return fetch(url, init);
+      });
+      await route.fulfill({ status: answer.status, headers: Object.fromEntries(answer.headers), body: await answer.text() });
+    });
+  }
 }

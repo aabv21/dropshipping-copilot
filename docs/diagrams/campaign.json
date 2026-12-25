@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Dropshipping Copilot: the ads of a product",
+    "locale": "en",
+    "output": "docs/diagrams/campaign.html",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1300,
+      838
+    ]
+  },
+  "participants": [
+    {
+      "id": "person",
+      "type": "frontend",
+      "label": "The person"
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "The app"
+    },
+    {
+      "id": "rules",
+      "type": "backend",
+      "label": "_shared/campaign"
+    },
+    {
+      "id": "draft",
+      "type": "security",
+      "label": "draft, our server"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "Postgres"
+    },
+    {
+      "id": "meta",
+      "type": "external",
+      "label": "Meta"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 288,
+      "label": "Three ads"
+    },
+    {
+      "from": 300,
+      "to": 428,
+      "label": "Only if they ask"
+    },
+    {
+      "from": 440,
+      "to": 568,
+      "label": "Publishing, by hand"
+    },
+    {
+      "from": 580,
+      "to": 740,
+      "label": "Which one sells"
+    }
+  ],
+  "messages": [
+    {
+      "from": "person",
+      "to": "app",
+      "y": 190,
+      "label": "a few answers",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "rules",
+      "y": 226,
+      "label": "answers, price"
+    },
+    {
+      "from": "rules",
+      "to": "app",
+      "y": 262,
+      "label": "ads, warnings, when to stop",
+      "variant": "return"
+    },
+    {
+      "from": "app",
+      "to": "draft",
+      "y": 330,
+      "label": "campaign, how it sounds",
+      "variant": "emphasis"
+    },
+    {
+      "from": "draft",
+      "to": "pg",
+      "y": 366,
+      "label": "take_draft()",
+      "variant": "security"
+    },
+    {
+      "from": "draft",
+      "to": "app",
+      "y": 402,
+      "label": "drafts, checked",
+      "variant": "return"
+    },
+    {
+      "from": "app",
+      "to": "person",
+      "y": 470,
+      "label": "what to type",
+      "variant": "return"
+    },
+    {
+      "from": "person",
+      "to": "meta",
+      "y": 506,
+      "label": "publishes, and pays",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "pg",
+      "y": 542,
+      "label": "the test, with its three ads"
+    },
+    {
+      "from": "meta",
+      "to": "person",
+      "y": 610,
+      "label": "what each ad spent",
+      "variant": "return"
+    },
+    {
+      "from": "person",
+      "to": "app",
+      "y": 646,
+      "label": "that, and each order",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "rules",
+      "y": 682,
+      "label": "spent, orders, limit"
+    },
+    {
+      "from": "rules",
+      "to": "app",
+      "y": 718,
+      "label": "the best, the ones to turn off",
+      "variant": "return"
+    }
+  ]
+}

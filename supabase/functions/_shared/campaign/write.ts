@@ -9,6 +9,8 @@ export interface Answers {
   problem: string; does: string; seen: string; brings: string;
   channel: 'whatsapp' | 'shop'; onDelivery: boolean; arrives: '1-2' | '3-5' | '6-10' | '10+';
 }
+/** What the person has said so far, as the database keeps it. */
+export type SaidSoFar = Pick<Answers, 'problem' | 'does' | 'seen' | 'brings'> & { channel: Answers['channel'] | null; on_delivery: boolean | null; arrives: Answers['arrives'] | null };
 export interface Ad { number: 1 | 2 | 3; angle: Angle; text: string; title: string }
 
 /** The most letters of each answer, of an ad and of its title. The table has the same. */
@@ -27,6 +29,11 @@ function sentence(typed: string): string {
   return `${text.charAt(0).toLocaleUpperCase('es')}${text.slice(1)}${ends ? '' : '.'}`;
 }
 const join = (...parts: string[]) => parts.map(sentence).filter((part) => part !== '').join(' ');
+
+/** What the ads need, or null while something of it wasn't said. */
+export function answersOf({ problem, does, seen, brings, channel, on_delivery: onDelivery, arrives }: SaidSoFar): Answers | null {
+  return does === '' || channel === null || onDelivery === null || arrives === null ? null : { problem, does, seen, brings, channel, onDelivery, arrives };
+}
 
 /** The start of a text, up to the last word that fits whole. A word longer than that is cut between two letters, never inside an emoji. */
 function cut(text: string, most: number): string {

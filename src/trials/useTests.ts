@@ -6,7 +6,7 @@ import type { Verdict } from '../../supabase/functions/_shared/decision/verdict.
 import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 import { dayOf } from '../i18n/dates.ts';
 import type { MessageKey } from '../i18n/index.ts';
-import type { Database } from '../lib/database.types.ts';
+import type { Database, Json } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
 import { supabase } from '../lib/supabase.ts';
 import { type Check, failed } from '../market/useChecks.ts';
@@ -31,7 +31,7 @@ export const useTests = () => useQuery({
 });
 
 /** What the app was saying of a product, and what it was based on: it can't be worked out again later. */
-function snapshotOf({ observations, answers, costs, permit }: Check, verdict: Verdict) {
+export function snapshotOf({ observations, answers, costs, permit }: Check, verdict: Verdict) {
   const { key, evidence, score } = verdict;
   const seen = Object.values(latest(observations, dayOf(new Date()))).map((look) => Object.fromEntries(Object.entries(look).filter(([name, value]) => name !== 'product_id' && value !== null)) as Record<string, string | number | boolean>);
   return { verdict: key, why: 'why' in verdict ? verdict.why : null, evidence, score: score.total, parts: { ...score.parts }, learned: score.learned, answers: { ...answers }, costs: { ...costs }, permit, seen };
@@ -69,9 +69,9 @@ export function useWriteTest() {
         return null;
       },
       /** "This isn't right": kept with what the app was saying. */
-      correct: async (correction: NewCorrection, check: Check, verdict: Verdict): Promise<MessageKey | null> => {
+      correct: async (correction: NewCorrection, snapshot: NonNullable<Json>): Promise<MessageKey | null> => {
         if (isOffline()) return 'save.offline';
-        const { error, status } = await supabase.from('corrections').upsert({ ...correction, snapshot: snapshotOf(check, verdict) }, { onConflict: 'user_id,id', ignoreDuplicates: true });
+        const { error, status } = await supabase.from('corrections').upsert({ ...correction, snapshot }, { onConflict: 'user_id,id', ignoreDuplicates: true });
         return error === null ? null : failed(status);
       },
     };

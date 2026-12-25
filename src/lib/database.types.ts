@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"assistant_days": {
                   Row: {
-                    "cost_micros": number,"day": string,"messages": number,"refused": number,"user_id": string
+                    "cost_micros": number,"day": string,"kind": string,"messages": number,"refused": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_micros"?: number,"day": string,"messages"?: number,"refused"?: number,"user_id": string
+                    "cost_micros"?: number,"day": string,"kind"?: string,"messages"?: number,"refused"?: number,"user_id": string
                   }
                   Update: {
-                    "cost_micros"?: number,"day"?: string,"messages"?: number,"refused"?: number,"user_id"?: string
+                    "cost_micros"?: number,"day"?: string,"kind"?: string,"messages"?: number,"refused"?: number,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -390,8 +390,11 @@ isOneToOne: false
                            },
 "assistant_status":
 { Args: Record<PropertyKey, never>; Returns: {
-              "again_on": string,"is_on": boolean,"most": number,"used": number
+              "again_on": string,"drafts_again_on": string,"drafts_most": number,"drafts_used": number,"is_on": boolean,"most": number,"used": number
             }[]
+                           },
+"close_draft":
+{ Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
                            },
 "close_message":
 { Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
@@ -421,7 +424,7 @@ isOneToOne: false
                            },
 "manage_assistant":
 { Args: { "p_cap_micros"?: number,"p_enabled"?: boolean }; Returns: {
-              "enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
+              "drafts": number,"enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
             }[]
                            },
 "read_notices":
@@ -451,6 +454,9 @@ isOneToOne: false
                            },
 "set_order_state":
 { Args: { "p_day": string,"p_order_id": string,"p_state": string }; Returns: undefined
+                           },
+"take_draft":
+{ Args: { "p_user": string }; Returns: string
                            },
 "take_message":
 { Args: { "p_user": string }; Returns: string

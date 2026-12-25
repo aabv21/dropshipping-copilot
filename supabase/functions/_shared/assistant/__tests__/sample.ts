@@ -59,5 +59,5 @@ export const claudeSays = (...blocks: Said[]) => {
     stop_reason: uses ? 'tool_use' : 'end_turn', usage,
   });
 };
-export const jevSays = (scores: { about?: number; rules?: number; banned?: number; others?: number } = {}) =>
+export const jevSays = (scores: Record<string, number> = {}) =>
   Response.json({ answers: Object.fromEntries(Object.entries({ about: 0.95, rules: 0.02, banned: 0.02, others: 0.02, ...scores }).map(([id, noul]) => [id, { type: 'noul', noul }])), usage });

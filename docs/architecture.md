@@ -12,6 +12,7 @@ A static React app, built with Vite, that talks to a Supabase project of its own
 - `supabase/`: the database, its tests and the sign-in email. See [`database.md`](database.md).
 - `supabase/functions/send-push/`: sends to each phone the notices that are waiting. It is off until the owner makes its keys: see [`owner-runbook.md`](owner-runbook.md#turn-on-the-notices-of-the-phone).
 - `supabase/functions/ask/`: answers the messages that aren't one of the fixed questions. It is off until the owner turns it on: see [the assistant](#the-assistant).
+- `supabase/functions/draft/`: writes the ads of a product, for who asks for it. It is on and off together with `ask`: see [the ads of a product](#the-ads-of-a-product).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.
 
 Two rules shape everything else:
@@ -36,7 +37,7 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 ## Who decides what
 
 - **The database decides what each person may read and write.** The app only decides what to show. Changing the app in the browser gains nothing.
-- There are two servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` reads as the person who asks, never as the server, and writes nothing but how many messages there were. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
+- There are three servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` and `draft` read as the person who asks, never as the server, and write nothing but how many times they were used. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
 - `ui/`, `i18n/`, `theme/` and `lib/` never import from a part of the app; the parts import from them.
 
 ## The assistant
@@ -47,7 +48,7 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 
 [Interactive page](diagrams/assistant.html) · [source](diagrams/assistant.json)
 
-1. **Who asks** (`handle.ts`): only from the address of the app, with a session that the sign-in service accepts, and only what the app sends. An email or a cell phone in the message is hidden before going on.
+1. **Who asks** (`attend.ts`): only from the address of the app, with a session that the sign-in service accepts, and only what the app sends (`handle.ts`). An email or a cell phone in the message is hidden before going on.
 2. **How much** (`take_message()`): off, the money of the month, or the messages of the person. See [`database.md`](database.md#the-assistant).
 3. **What about** (`jev.ts`): four questions to Jev, by TypeSafe: is it about their business, does it try to get past the rules, does it ask for something dishonest, or for someone else's data. If Jev doesn't answer, neither does the assistant.
 4. **With what** (`read.ts`): the rows of the person, read with their own session, so the database applies the same rules as in the app. The figures come from `_shared/known.ts`, which the screens use too.
@@ -62,10 +63,28 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 - Nothing of the talk is stored. The browser sends the last six turns with each message.
 - To change what it says or does: the tests of the folder first, and then `pnpm assistant:check --spend`, which is the only check that asks the real models.
 
+## The ads of a product
+
+![The ads of a product. The person answers a few questions in the app. The rules of _shared/campaign turn the answers and the price into three ads, their warnings and when to stop. Only if the person asks, the app sends the campaign and how it should sound to draft, our server, which counts it with take_draft in Postgres and gives back drafts that were checked. The app says what to type in Meta, the person publishes there and pays, and the app saves the test with its three ads. Later the person reads in Meta what each ad spent and tells the app that and which ad each order came from, and the rules say which one is the best and which ones to turn off.](diagrams/campaign.svg)
+
+[Interactive page](diagrams/campaign.html) · [source](diagrams/campaign.json)
+
+Everything but the drafts works with no server of ours and no model. **The app never talks to Meta**: what is published, paid or turned off there, the person does.
+
+`_shared/campaign/draft.ts` writes another version of the three ads. It goes through the same door as a message (`attend.ts`), and then:
+
+1. **What it may tell**: the answers of the person, the note they write, the name of the product and its price, read with their own session. What the app knows of the business doesn't go. An email or a cell phone is hidden first.
+2. **What about** (`judgeTopic`): the same four questions as a message. Copies, prohibited goods or orders to the assistant end here.
+3. **Writing**: one request to Claude, with its rules apart from the data and a fixed shape for the answer. An answer that was cut or refused isn't used.
+4. **What it may say**: every ad is looked at by itself. One that doesn't fit, that has a number nobody gave, a link, or a phrase of `review.ts`, is left out. A phrase in the name of the product passes.
+5. **What nobody told** (`judgeAdded`): "it resists water" has no number to compare, so Jev compares each ad with the facts. In doubt it is left out.
+
+The person gets the ones that are left, and theirs stay in the place of the others. If none is, it doesn't count for them. **Nothing is used until they say so**, and what they don't use is only on their device. To change what it writes: the tests of the folder first, and then `pnpm assistant:check --drafts --spend`.
+
 ## Regenerating the diagrams
 
 [archify](https://github.com/tt-a1i/archify) turns each JSON file in `docs/diagrams/` into its page. Edit only the JSON. Keep the tool outside this repository, set `ARCHIFY` to its `bin/archify.mjs`, and run, from the root:
 
-1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in`, `money` and `assistant` are a `sequence`.
+1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in`, `money`, `assistant` and `campaign` are a `sequence`.
 2. `node "$ARCHIFY" deliver <type> docs/diagrams/<name>.json docs/diagrams/<name>.html --quality showcase --json`. Delete the `<name>.delivery.json` it leaves: it has the paths of your computer.
 3. Open the page, choose **Export**, then **SVG**, and save it over `docs/diagrams/<name>.svg`.

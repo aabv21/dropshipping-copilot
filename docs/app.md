@@ -131,11 +131,13 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 
 ## Preparing the ads
 
-`/radar/:id/ads` prepares the ads of a product before its test, in steps. `?step=` opens one of them, and `/radar/:id/ads/:number` one of the three ads. The rules are in `_shared/campaign/`, and no model takes part.
+`/radar/:id/ads` prepares the ads of a product before its test, in steps. `?step=` opens one of them, and `/radar/:id/ads/:number` one of the three ads. The rules are in `_shared/campaign/`. No model takes part, unless the person asks the assistant to write them.
 
 - **What was said decides how far it goes**, so there is no step to keep: without the answers it is the first one, whatever the address says.
-- **The three ads** come from the answers and the price (`write.ts`), each one starting from something different. They only say what the person wrote. While nobody changes them they follow the answers; one that the person wrote stays as it is, and the screen shows what the app would write now.
+- **The three ads** come from the answers and the price (`write.ts`), each one starting from something different. They only say what the person wrote. While nobody changes them they follow the answers; one that the person or the assistant wrote stays as it is, and the screen shows what the app would write now.
 - **Leaving is what saves** (`useLeaving.ts`): going on, going back or opening another part. If it can't be saved, the screen stays and says so, and the second time it lets go. An empty text is never saved.
+- **The assistant can write another version** (`DraftSheet.tsx`, `Drafts.tsx`), if the owner turned it on. The sheet says what is sent, to whom, and how many times are left. What comes is shown apart from theirs, with a dotted border, until they use it, change it or refuse it. It is kept on the device (`useDrafts.ts`), because there are few a month: leaving the page or closing the app loses nothing. How it is checked is in [`architecture.md`](architecture.md#the-ads-of-a-product).
+- "This isn't right" on one of those keeps what it said in `corrections`, and that one isn't used.
 - **The warnings** (`review.ts`) are known words and phrases that Meta or the law may not allow. They warn and never stop anyone: the final decision about an ad is Meta's.
 - **When to stop** uses the same figures that later look at the test (`stopTestAt`, `stopAdAt`), so what is said before is what happens after. Without the numbers of the product there is only the limit.
 - **Publishing is by hand** (`guide.ts`, `PublishStep.tsx`): what is typed in Meta can be copied, and what is picked there is only said. The names of Meta's options are in the catalogs, under `camp.meta.*`, because Meta changes them. The budget is a total with an end date: Meta doesn't charge more than a total.
