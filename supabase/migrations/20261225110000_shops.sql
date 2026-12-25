@@ -306,34 +306,45 @@ as $$
 $$;
 
 -- Shopify numbers the orders one after another, so a hole is a sale that never came. It is the only sign: it doesn't tell when it stops
--- sending. It tries again for four hours, so only then it is missing.
-create function public.missing_orders()
-returns setof integer
+-- sending. Of each number, from the first order made with the shop connected, says if it is `here`, if it was `no_sale`, or if it is `missing`.
+-- Shopify tries again for four hours, so until then it may come `soon`.
+create function private.shop_row(p_user uuid, p_now timestamptz default now())
+returns table (number integer, name text, state text)
 language sql
 stable
-security invoker
 set search_path = ''
 as $$
   with heard as (
     select o.number, o.name, o.is_new, o.heard_at, s.not_sales
-    from public.shops s join public.shop_orders o on o.user_id = s.user_id and o.heard_at >= s.since
-    where s.user_id = (select auth.uid())
-  ), row_of as (
-    select min(h.number) filter (where h.is_new) as low, max(h.number) filter (where h.heard_at <= pg_catalog.now() - interval '4 hours') as high from heard h
+    from public.shops s join public.shop_orders o on o.user_id = s.user_id and o.heard_at >= s.since and o.heard_at <= p_now
+    where s.user_id = p_user
+  ), ends as (
+    select min(h.number) filter (where h.is_new) as low, max(h.number) as high, max(h.number) filter (where h.heard_at <= p_now - interval '4 hours') as due from heard h
   ), last as (
     select h.* from heard h order by h.number desc limit 1
   )
-  select n.number
-  from row_of r cross join last l cross join lateral pg_catalog.generate_series(greatest(r.low, r.high - 500), r.high) as n (number)
-  where n.number <> all (l.not_sales)
-    and not exists (select from public.shop_orders o where o.user_id = (select auth.uid()) and o.number = n.number)
-    -- Brought with a file, which only has the name. Each shop writes its numbers its own way.
-    and not exists (
-      select from public.orders o
-      where o.user_id = (select auth.uid()) and o.shop_number = pg_catalog.replace(l.name, l.number::text, n.number::text)
-    )
-  order by n.number
-  limit 50;
+  select n.number, coalesce(h.name, w.name), case
+    when h.number is not null then 'here'
+    -- Brought with a file, which only has the name.
+    when exists (select from public.orders o where o.user_id = p_user and o.shop_number = w.name) then 'here'
+    when n.number = any (l.not_sales) then 'no_sale'
+    when n.number < e.due then 'missing' else 'soon' end
+  from ends e cross join last l
+  cross join lateral pg_catalog.generate_series(greatest(e.low, e.high - 500), e.high) as n (number)
+  -- Each shop writes its numbers its own way.
+  cross join lateral (select pg_catalog.replace(l.name, l.number::text, n.number::text) as name) w
+  left join lateral (select k.number, k.name from heard k where k.number = n.number limit 1) h on true
+  order by n.number;
+$$;
+
+create function public.shop_row()
+returns table (number integer, name text, state text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.number, r.name, r.state from private.shop_row(private.require_user()) r;
 $$;
 
 -- Only for the function that listens. -------------------------------------------------------------------------------------------------------
@@ -422,8 +433,8 @@ begin
 end;
 $$;
 
-revoke execute on function private.forget_shop_key(), private.take_turn(uuid), private.settle_shop_order(uuid, text, boolean), private.settle_waiting(uuid, text), private.keep_not_sales(integer[], integer[]) from public, anon, authenticated;
-revoke execute on function public.open_shop(), public.save_shop_key(text), public.close_shop(), public.tell_product(text, uuid), public.tell_same(text, boolean), public.not_sales(integer[]), public.missing_orders() from public, anon;
-grant execute on function public.open_shop(), public.save_shop_key(text), public.close_shop(), public.tell_product(text, uuid), public.tell_same(text, boolean), public.not_sales(integer[]), public.missing_orders() to authenticated;
+revoke execute on function private.forget_shop_key(), private.take_turn(uuid), private.settle_shop_order(uuid, text, boolean), private.settle_waiting(uuid, text), private.keep_not_sales(integer[], integer[]), private.shop_row(uuid, timestamptz) from public, anon, authenticated;
+revoke execute on function public.open_shop(), public.save_shop_key(text), public.close_shop(), public.tell_product(text, uuid), public.tell_same(text, boolean), public.not_sales(integer[]), public.shop_row() from public, anon;
+grant execute on function public.open_shop(), public.save_shop_key(text), public.close_shop(), public.tell_product(text, uuid), public.tell_same(text, boolean), public.not_sales(integer[]), public.shop_row() to authenticated;
 revoke execute on function public.shop_key(text), public.refuse_shop(text), public.take_shop_order(text, text, text, integer, jsonb) from public, anon, authenticated;
 grant execute on function public.shop_key(text), public.refuse_shop(text), public.take_shop_order(text, text, text, integer, jsonb) to service_role;

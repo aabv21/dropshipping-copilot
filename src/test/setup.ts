@@ -1,8 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 afterEach(cleanup);
+// How long a test waits for something to appear. With every check running at once, a list of 250 rows can take more than the second there is by default.
+configure({ asyncUtilTimeout: 3_000 });
 
 // jsdom has no layout, so nothing scrolls.
 window.scrollTo = () => undefined;

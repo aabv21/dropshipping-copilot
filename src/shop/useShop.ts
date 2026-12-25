@@ -9,7 +9,8 @@ import { failed } from '../market/useChecks.ts';
 
 export type ShopRow = Omit<Database['public']['Tables']['shops']['Row'], 'user_id' | 'not_sales'>;
 
-const SHOP = ['shop'];
+/** Everything about the shop is kept under it. */
+export const SHOP = ['shop'];
 const COLUMNS = 'address, domain, since, created_told_at, updated_told_at, last_at, refused_at, has_key';
 /** Whoever is in the last step is looking at the screen, waiting for it to change. */
 const WATCH_MS = 3_000;

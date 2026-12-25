@@ -43,6 +43,10 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 
 ## A shop
 
+![The way of a sale. By hand, the app saves the order with save_order. With a file, the app sends the rows to import_orders, which brings each one with bring_sale. Told by the shop, the order comes signed to shopify, our server, which gives it to take_shop_order without anything of the customer; it is kept in shop_orders and goes to the accounts with bring_sale if all is known. If it isn't, the app asks the person which product it is or whether it is the same sale they wrote, and the answer goes to tell_product or tell_same, which brings it. When the person says that it arrived, set_order_state writes the sale in the ledger.](diagrams/sale.svg)
+
+[Interactive page](diagrams/sale.html) · [source](diagrams/sale.json)
+
 A sale reaches the accounts by hand, by a file, or told by the shop. `private.bring_sale` is the way in for the last two, so what comes twice is one sale: [`database.md`](database.md#the-ledger) has its rules.
 
 The person makes two notices ("webhooks") by hand in their own Shopify, for an order that is made and for one that changes. So any shop can be connected with no app to install and no review to wait for, and the app has no way into the shop. The price is that only new sales come, and those from before are brought with the file.
@@ -58,6 +62,7 @@ The log says how each one ended, `taken`, `test`, `refused`, `ignored` or `faile
 
 - **"Paid" isn't "arrived".** With cash on delivery an order is pending all the way. Only what the carrier says counts, and it almost never says it to Shopify, so the person or the file of the supplier does.
 - **An order with two products is two orders here,** because the app follows each product: what sells, its test and its costs. So a parcel with two counts as two in "Orders", and the ads per order look a little lower than they are.
+- **What the shop can't say, the person does:** which product it is when it has another name, whether it is a sale they had written, and what became of one that never came. Until then it is in no figure, and the app says so.
 - **Without premium** a notice is answered and thrown away. If it weren't answered, Shopify would remove it, and coming back would be starting over.
 
 ## The assistant
@@ -105,6 +110,6 @@ The person gets the ones that are left, and theirs stay in the place of the othe
 
 [archify](https://github.com/tt-a1i/archify) turns each JSON file in `docs/diagrams/` into its page. Edit only the JSON. Keep the tool outside this repository, set `ARCHIFY` to its `bin/archify.mjs`, and run, from the root:
 
-1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in`, `money`, `assistant` and `campaign` are a `sequence`.
+1. `node "$ARCHIFY" validate <type> docs/diagrams/<name>.json --quality showcase --json`, until there are no errors or warnings. `system-context` is an `architecture`; `sign-in`, `money`, `assistant`, `campaign` and `sale` are a `sequence`.
 2. `node "$ARCHIFY" deliver <type> docs/diagrams/<name>.json docs/diagrams/<name>.html --quality showcase --json`. Delete the `<name>.delivery.json` it leaves: it has the paths of your computer.
 3. Open the page, choose **Export**, then **SVG**, and save it over `docs/diagrams/<name>.svg`.

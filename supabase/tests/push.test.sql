@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(43);
+select plan(45);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -63,7 +63,7 @@ delete from public.push_devices;
 
 -- What is sent, and when. Only what is written here: nothing is made up on the way.
 select set_config('request.jwt.claims', '{}', true);
-update public.profiles set notify_limit = false, notify_late = false, notify_done = false where user_id = '11111111-1111-1111-1111-111111111111';
+update public.profiles set notify_limit = false, notify_late = false, notify_done = false, notify_shop = false where user_id = '11111111-1111-1111-1111-111111111111';
 insert into public.push_devices (endpoint, user_id, p256dh, auth) select 'https://web.push.apple.com/a', '11111111-1111-1111-1111-111111111111', rpad('B', 87, 'x'), rpad('', 22, 'y');
 
 select pg_temp.tell('limit', '2026-12-23 08:00-05', 'Lamp', 80), pg_temp.tell('limit', '2026-12-23 08:01-05', 'Lamp', 100), pg_temp.tell('limit', '2026-12-23 08:01-05', 'Lamp', 100, true);
@@ -86,6 +86,12 @@ select pg_temp.tell('late', '2026-12-26 08:00-05', p_n => 2);
 select is(pg_temp.sent('09:00', '2026-12-26'), '', 'nor orders that were already confirmed');
 insert into public.orders (id, user_id, product_id, units, amount_minor, state, placed_on, shipped_on) values (gen_random_uuid(), '11111111-1111-1111-1111-111111111111', pg_temp.id('Lamp'), 1, 1000, 'shipped', '2026-12-10', '2026-12-20');
 select is(pg_temp.sent('09:00', '2026-12-26'), 'late 2', 'while one waits, they are');
+
+select pg_temp.tell('shop', '2026-12-26 08:00-05', p_n => 1);
+select is(pg_temp.sent('09:00', '2026-12-26'), '', 'nor a sale of the shop that was already answered');
+insert into public.shop_orders (user_id, shop_order, number, name, day, updated_at, currency, state, state_day, lines, waits)
+values ('11111111-1111-1111-1111-111111111111', '1', 1001, '1001', '2026-12-25', now(), 'COP', 'placed', '2026-12-25', '[]', 'product');
+select is(pg_temp.sent('09:00', '2026-12-26'), 'shop 1', 'while it waits, it is');
 
 -- Names and amounts leave the database only for who asked to see them.
 update public.product_tests set stopped_on = null where id = pg_temp.id('tLamp');

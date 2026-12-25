@@ -147,6 +147,42 @@ test('expenses: what each one was, and in which product', async () => {
   expect(screen.getByRole('link', { name: 'Ver las cuentas' })).toHaveAttribute('href', '/ledger');
 });
 
+/** The products take their time to be read, until what it gives is called. */
+function slowProducts() {
+  const { fetch: real } = globalThis;
+  let arrive = () => undefined as unknown;
+  const wait = new Promise((resolve) => { arrive = () => { resolve(null); }; });
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    if (String(input instanceof Request ? input.url : input).includes('/products?')) await wait;
+    return real(input, init);
+  });
+  return () => { arrive(); };
+}
+
+test('going on before the products were read waits for them, instead of saying that they failed', async () => {
+  fakeServer(profile).products = [{ id: 'p-brush', name: 'Cepillo' }];
+  const arrived = slowProducts();
+  open('/ledger/import');
+  await choose(csv(line(1, { day: '2026-12-03', product: 'Cepillo' })));
+  await press('Seguir');
+  expect(screen.queryByRole('alert')).toBeNull();
+  arrived();
+  expect(await screen.findByRole('button', { name: 'Traer 1 pedido' })).toBeInTheDocument();
+});
+
+test('and stops at a product that has to be asked about', async () => {
+  fakeServer(profile).products = [{ id: 'p-brush', name: 'Cepillo para gatos' }];
+  const arrived = slowProducts();
+  open('/ledger/import');
+  await choose(csv(line(1, { day: '2026-12-03', product: 'Cepillo gatos' })));
+  await press('Seguir');
+  arrived();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Di de qué producto son.');
+  expect(screen.queryByRole('button', { name: 'Traer 1 pedido' })).toBeNull();
+  await press('Seguir');
+  expect(await screen.findByRole('button', { name: 'Traer 1 pedido' })).toBeInTheDocument();
+});
+
 test('when the connection drops halfway it says how many entered, and the rest can follow', async () => {
   const server = fakeServer(profile);
   open('/ledger/import');

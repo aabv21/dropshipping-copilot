@@ -9,6 +9,10 @@ export const NEXT: Record<OrderState, readonly ('shipped' | 'delivered' | 'retur
   placed: ['shipped', 'delivered'], shipped: ['delivered', 'returned'], delivered: ['returned'], returned: [], cancelled: [],
 };
 
+/** If two orders are products of one parcel: the same sale of a shop, in the same place on the same days. `set_order_state` moves them together by this rule. */
+export const isSameParcel = (one: OrderRow, other: OrderRow) => one.id !== other.id && one.shop_number !== null
+  && (['shop_number', 'state', 'placed_on', 'shipped_on', 'delivered_on', 'returned_on', 'cancelled_on'] as const).every((key) => one[key] === other[key]);
+
 /** Where it was before the last change, for undoing a mistake. */
 export function stepBack({ state, placed_on, shipped_on, delivered_on }: OrderRow): { state: 'placed' | 'shipped' | 'delivered'; day: string } | null {
   if (state === 'placed') return null;

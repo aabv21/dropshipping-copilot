@@ -2,17 +2,22 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { usePremium } from '../account/usePremium.ts';
-import { dayName, dayOf } from '../i18n/dates.ts';
+import { dayName, dayOf, monthSaid } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
+import { address } from '../ledger/place.ts';
 import { SHOP_STEP_KEY } from '../lib/offlineCache.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { Sheet } from '../ui/Sheet.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { CloseSheet } from './CloseSheet.tsx';
-import { Connected, FileLinks, stepTo, Told } from './parts.tsx';
+import { FileLinks, stepTo, Told } from './parts.tsx';
+import { ShopState } from './ShopState.tsx';
+import { useReceived, useShopNeeds, useWaiting } from './useSales.ts';
 import { isConnected, type ShopRow, useShop, useWriteShop } from './useShop.ts';
 
 const CLOSE = '?open=close';
+const OTHERS = '?open=others';
 const KEPT = ['shop.in.order', 'shop.in.products', 'shop.in.total', 'shop.in.state'] as const;
 const NOT_KEPT = ['shop.out.name', 'shop.out.phone', 'shop.out.address', 'shop.out.notes'] as const;
 
@@ -102,14 +107,57 @@ function Unfinished({ shop }: { shop: ShopRow }) {
   );
 }
 
+/** How many sales came, and what became of them. */
+function Sales() {
+  const { locale, t } = useI18n();
+  const month = dayOf(new Date()).slice(0, 7);
+  const { data: received } = useReceived(`${month}-01`);
+  const { waiting } = useShopNeeds();
+  const others = (useWaiting().data ?? []).filter(({ waits }) => waits === 'currency').length;
+  return (
+    <section className="card c5">
+      <h2>{t('shop.sales')}</h2>
+      <table className="parts">
+        <tbody>
+          {received !== undefined && <tr><th scope="row">{t('shop.sales.came', { month: monthSaid(month, locale) })}</th><td className="num">{received}</td></tr>}
+          <tr><th scope="row">{t('shop.sales.wait')}</th><td className="num">{waiting.length}</td></tr>
+          {others > 0 && <tr><th scope="row">{t('shop.sales.others')}</th><td className="num">{others}</td></tr>}
+        </tbody>
+      </table>
+      {others > 0 && <div className="actions"><Link className="btn quiet" to={OTHERS} preventScrollReset>{t('shop.others.see')}</Link></div>}
+    </section>
+  );
+}
+
+/** The ones in another currency aren't added up, so which they are has to be said. */
+function OthersSheet({ onClose }: { onClose: () => void }) {
+  const { locale, t } = useI18n();
+  const others = (useWaiting().data ?? []).filter(({ waits }) => waits === 'currency');
+  return (
+    <Sheet title={t('shop.others')} onClose={onClose}>
+      <p>{t('shop.others.why')}</p>
+      <ul className="list">
+        {others.map(({ shop_order: id, name, currency, day }) => <li key={id}><strong>Shopify #{name}</strong><p className="muted small">{t('shop.others.one', { currency, day: dayName(day, locale) })}</p></li>)}
+      </ul>
+      <div className="actions"><Link className="btn" to={address('/ledger/orders', { open: 'new' })}>{t('shop.others.write')}</Link></div>
+    </Sheet>
+  );
+}
+
 function Working({ shop }: { shop: ShopRow }) {
   const { locale, t } = useI18n();
   return (
     <>
-      <Connected shop={shop} />
+      <ShopState shop={shop} />
+      <Sales />
       <section className="card c7">
         <h2>{t('shop.yours')}</h2>
-        <table className="parts"><tbody><tr><th scope="row">{t('shop.since')}</th><td>{dayName(dayOf(shop.since), locale)}</td></tr></tbody></table>
+        <table className="parts">
+          <tbody>
+            {shop.domain !== null && <tr><th scope="row">{t('shop.domain')}</th><td className="long">{shop.domain}</td></tr>}
+            <tr><th scope="row">{t('shop.since')}</th><td>{dayName(dayOf(shop.since), locale)}</td></tr>
+          </tbody>
+        </table>
         <div className="actions"><Link className="btn" to={stepTo(2)}>{t('shop.key.change')}</Link><Link className="btn quiet" to={CLOSE} preventScrollReset>{t('shop.close')}</Link></div>
       </section>
     </>
@@ -124,6 +172,7 @@ export function ShopScreen() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { data: shop } = query;
+  const leave = () => { void navigate('/more/shop', { replace: true, preventScrollReset: true }); };
   const isKnown = premium.data !== undefined && shop !== undefined;
   return (
     <>
@@ -131,7 +180,8 @@ export function ShopScreen() {
       <h1>{t('shop.title')}</h1>
       <DataNotice query={premium.data === undefined ? premium : query} />
       {isKnown && (!premium.data ? <Free shop={shop} /> : shop === null ? <Ways /> : isConnected(shop) ? <Working shop={shop} /> : <Unfinished shop={shop} />)}
-      {shop !== undefined && shop !== null && params.get('open') === 'close' && <CloseSheet onClose={() => { void navigate('/more/shop', { replace: true, preventScrollReset: true }); }} />}
+      {shop !== undefined && shop !== null && params.get('open') === 'close' && <CloseSheet onClose={leave} />}
+      {params.get('open') === 'others' && <OthersSheet onClose={leave} />}
     </>
   );
 }

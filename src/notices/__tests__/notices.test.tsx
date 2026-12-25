@@ -118,7 +118,7 @@ test('each person chooses what they are told', async () => {
   await userEvent.click(await screen.findByRole('link', { name: 'Elegir qué me avisa' }));
   const panel = within(await screen.findByRole('dialog', { name: 'Qué me avisa' }));
   expect(panel.getAllByRole('checkbox').map((one) => [plain(one.closest('label')?.textContent), (one as HTMLInputElement).checked])).toEqual([
-    ['Una prueba cerca de su límite', true], ['Pedidos que se demoran', true], ['Ya se puede ver cómo salió una prueba', true], ['Cómo me fue en la semana', false],
+    ['Una prueba cerca de su límite', true], ['Pedidos que se demoran', true], ['Ventas de mi tienda que no están en mis cuentas', true], ['Ya se puede ver cómo salió una prueba', true], ['Cómo me fue en la semana', false],
   ]);
   await userEvent.click(panel.getByLabelText('Pedidos que se demoran'));
   await userEvent.click(panel.getByLabelText('Cómo me fue en la semana'));

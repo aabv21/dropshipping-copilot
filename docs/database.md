@@ -22,7 +22,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `ads` | the three ads of a campaign: what they say, who wrote them, what the app proposed then, and what each one spent | read, add and change theirs |
 | `corrections` | where the person said the app was wrong about a product, or the assistant about an ad | read and add theirs |
 | `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
-| `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
+| `notices` | what they were told: a test near its limit, orders that take long, a result, a week, sales of the shop that aren't in the accounts. No amounts and no names | read theirs, and say that they saw them |
 | `shops` | the shop that tells its sales: the address where it writes, and when each notice came. The key it signs with isn't here | read theirs; change it with the functions of [the shop](#the-shop) |
 | `shop_products` | which product of theirs is each one of the shop | read theirs; `tell_product` says it |
 | `shop_orders` | what the shop said last of each order, and what it waits for. Nothing about who bought it | read theirs; `tell_same` answers |
@@ -53,7 +53,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 | Function | What it does |
 |---|---|
 | `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product |
-| `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
+| `set_order_state` | moves it, and the rest of its parcel: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
 | `import_orders` | adds up to 200 orders that come from a file, or moves ahead the ones it already had. With `p_look` it only says what it would do |
@@ -73,6 +73,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 - **An order from a file never undoes what the person did.** The app gives the same order the same id each time. `import_orders` answers what it did with each one: `saved` if it is new, `moved` if the file has it further ahead, `kept` if it was already like that, and `stays` if the app says something else, which is left as it is. One that arrived can only come back, and nothing else goes back or changes its price or its product. Its shipping is written when it leaves, once. One order it refuses stops them all.
 - **The same sale told three times is one sale.** A shop, the file of a supplier and the person can each tell it, in any order. `private.bring_sale` is the only way in for what a file or a shop tells, and it knows an order by `shop_number`, the number the shop gave it, less than 30 days apart.
   - An order of the shop with two products is two rows with that number, and their amounts add up to what the customer pays. The supplier tells one parcel, so its row is about all of them, or about one if what it charges is closer to that one.
+  - What a person says of one of them goes for the others that have been in the same place on the same days, because they are one parcel. `isSameParcel` in `src/orders/steps.ts` follows the same rule, to say it first. One that left or came back alone goes on alone.
   - The amounts are the ones of the shop. The supplier says how it went and what the shipping cost, never the price.
   - `told_minor` and `told_product` are what was last told. While the order still says that amount, a newer one takes its place; if it says another, the person corrected it, and it stays. One moved to another product is still the same sale.
   - `told_live` is for what the shop told as it happened. A file knows less, for example not which product was given back, so it doesn't write over it.
@@ -117,6 +118,7 @@ What the functions refuse, as the message of the error:
 - **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
 - **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
 - **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
+- **The shop** (`private.make_shop_notice`) is told once a day at most, when a sale waits for an answer or never came, and only if there is something new since the last time: nobody is told twice about what they haven't answered. A phone gets it only while something is still pending.
 - Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
 - A kind the person turned off isn't written at all.
 
@@ -160,7 +162,7 @@ What it may cost is decided here, before anything that costs. The functions of t
 - The whole order waits, not only one of its products, because its total is shared among all of them. What waits isn't in any figure, and the screen says so.
 - Each order written by hand can be only one of the shop.
 - A file that brings a waiting order answers for it, so `import_orders` looks at them again.
-- **`missing_orders()`** finds the sales that never came. Shopify numbers its orders one after another, so a hole is one that is missing. It is the only sign, because Shopify doesn't tell when it stops sending. A number counts four hours after a later one came, which is how long Shopify insists. What isn't a sale is in `not_sales`: the tests, and what the person says.
+- **`shop_row()`** is the row of numbers of the shop, since it was connected. Shopify numbers its orders one after another, so a hole is a sale that never came. It is the only sign, because Shopify doesn't tell when it stops sending. Each number is `here`, also when a file brought it; `no_sale`, a test or what the person says with `not_sales()`; `missing`; or `soon`, for the four hours that Shopify insists after a later one came. It goes 500 numbers back.
 - Connecting another shop with the same address starts the count again, because its numbers are others.
 - 5,000 new orders a day at most for each person.
 

@@ -7,7 +7,7 @@ const base = { endpoint: '', p256dh: '', auth: '', product_id: 'p1', test_id: 't
 const row = (more: Partial<PushRow>): PushRow => ({ ...base, language: 'es', details: false, kind: 'limit', n: 80, ...more });
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
-const KINDS: Partial<PushRow>[] = [{ n: 80 }, { n: 100 }, { n: 80, guessed: true }, { n: 100, guessed: true }, { kind: 'late', n: 14 }, { kind: 'done', n: null }, { kind: 'week', n: null }];
+const KINDS: Partial<PushRow>[] = [{ n: 80 }, { n: 100 }, { n: 80, guessed: true }, { n: 100, guessed: true }, { kind: 'late', n: 14 }, { kind: 'done', n: null }, { kind: 'week', n: null }, { kind: 'shop', n: 14 }];
 
 test('a locked phone shows no name and no amount unless the person asked for it', () => {
   for (const language of ['es', 'en']) {
@@ -25,11 +25,14 @@ test('with details, it says which and how much', () => {
   expect(plain(said.body)).toBe('$ 176.000 de $ 210.000. Decide si sigues o paras.');
   expect(say(row({ details: true, kind: 'late', n: 4 })).title).toBe('Confirma 4 pedidos');
   expect(say(row({ details: true, kind: 'late', n: 1, language: 'en' })).title).toBe('Confirm 1 order');
+  expect(say(row({ details: true, kind: 'shop', n: 3 })).title).toBe('3 ventas de tu tienda no están en tus cuentas');
+  expect(say(row({ details: true, kind: 'shop', n: 1, language: 'en' })).title).toBe('1 sale from your store isn’t in your accounts');
   expect(say(row({ details: true, kind: 'done' })).title).toBe('Luz solar: ya puedes ver cómo salió');
 });
 
 test('each one opens where it is solved, and takes the place of the one before about the same', () => {
-  expect(KINDS.slice(0, 1).concat(KINDS.slice(4)).map((kind) => say(row(kind)).url)).toEqual(['/radar/p1', '/ledger/orders', '/radar/p1?test=t1', '/ledger?week=2026-12-14']);
+  expect(KINDS.slice(0, 1).concat(KINDS.slice(4)).map((kind) => say(row(kind)).url)).toEqual(['/radar/p1', '/ledger/orders', '/radar/p1?test=t1', '/ledger?week=2026-12-14', '/ledger/orders']);
   expect(say(row({ n: 80 })).tag).toBe(say(row({ n: 100 })).tag);
+  expect(say(row({ kind: 'late' })).tag).not.toBe(say(row({ kind: 'shop' })).tag);
   expect(say(row({ kind: 'late' })).tag).not.toBe(say(row({ kind: 'week' })).tag);
 });

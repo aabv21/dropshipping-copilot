@@ -114,6 +114,15 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .sorts ul { display: grid; gap: .25rem; }
 .sorts li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .5rem; }
 .sorts li .icon { margin-top: .125rem; }
+/* The orders of a shop by their number: a hole in the row is one that never came. */
+.tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 3rem), 1fr)); gap: .375rem; }
+.tickets > li { display: grid; place-items: center; min-height: 2.5rem; border-radius: .375rem; background: var(--chart4); font-size: var(--type-caption); font-weight: 560; font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.tickets > .new { background: var(--accent); color: var(--onAccent); }
+.tickets > :is(.missing, .soon, .no_sale) { background: none; border: 1px solid var(--border); }
+.tickets > .soon { border-style: dashed; }
+.tickets > .missing { border: 2px dashed var(--text); }
+.twins { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; }
+.twins > div { display: grid; gap: .25rem; align-content: start; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-control); }
 
 /* The money ruler: the strong color is what the person keeps, the lighter ones where the rest went. */
 [data-part] { background: var(--over, none), var(--c); }

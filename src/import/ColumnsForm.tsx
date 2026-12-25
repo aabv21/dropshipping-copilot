@@ -81,12 +81,15 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
   };
 
   const save = async (): Promise<MessageKey | null> => {
-    if (products === undefined) return 'load.failed';
+    // They may still be on their way. What they leave to ask wasn't on the screen yet.
+    const all = products ?? (await query.refetch({ cancelRefetch: false })).data;
+    if (all === undefined) return 'load.failed';
+    if (products === undefined && productsAsked.some(([, text]) => productLike(text, all)?.isSame !== true)) return 'import.missing.product';
     const answers: Answers = {
       order: typeof asked.day === 'string' ? asked.day : order ?? 'dmy', today: dayOf(new Date()),
       kinds: new Map(asked.kinds.flatMap(([word]) => { const meaning = meaningOf(word); return meaning === '' ? [] : [[word, meaning] as const]; })),
     };
-    const picks = new Map(productsAsked.map(([word, text]) => [word, pickOf(word, text, products)] as const));
+    const picks = new Map(productsAsked.map(([word, text]) => [word, pickOf(word, text, all)] as const));
     const total = table.rows.length;
     if (isShop) {
       const { orders, ...rest } = readShopify(table, answers.today);

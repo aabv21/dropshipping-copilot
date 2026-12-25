@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(87);
+select plan(90);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -137,18 +137,22 @@ select is(pg_temp.tell(1049, pg_temp.lamp(2500), p_currency => 'USD'), 'taken', 
 select is(coalesce(pg_temp.sales('1049'), pg_temp.waits(1049)), 'currency', 'is not added to pesos');
 
 -- Which ones never came.
-select is_empty($$ select public.missing_orders() $$, 'none is missing');
+create function pg_temp.numbers(p_state text) returns text language sql as $$ select string_agg(name, ' ' order by number) from public.shop_row() where state = p_state; $$;
+select is(pg_temp.numbers('missing'), null, 'none is missing');
 select is(pg_temp.tell(1053, pg_temp.lamp()), 'taken', 'four numbers later');
-select is_empty($$ select public.missing_orders() $$, 'the ones between may still be on their way');
+select is(pg_temp.numbers('missing'), null, 'none is missing yet');
+select is(pg_temp.numbers('soon'), '1050 1051 1052', 'the ones between may still be on their way');
 reset role;
 update public.shop_orders set heard_at = now() - interval '4 hours 1 minute';
 update public.shops set since = now() - interval '1 day';
 select is(public.take_shop_order(pg_temp.address(), 'orders/updated', null, 1050, null), 'test', 'a test of the shop is not a sale');
 set local role authenticated;
-select results_eq($$ select public.missing_orders() $$, $$ values (1051), (1052) $$, 'four hours later they are missing, but not the test');
+select is(pg_temp.numbers('missing'), '1051 1052', 'four hours later they are missing, but not the test');
 select lives_ok($$ select public.not_sales(array[1051]) $$, 'the person says that one was not a sale');
 select lives_ok($$ select public.import_orders(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'number', '1052', 'product', 'aaaaaaaa-0000-0000-0000-000000000001', 'units', 1, 'amount', 5000, 'day', '2025-12-05', 'state', 'placed', 'state_day', '2025-12-05')), true) $$, 'and brings the other with the file');
-select is_empty($$ select public.missing_orders() $$, 'none is missing');
+select results_eq($$ select number, state from public.shop_row() where number between 1049 and 1053 $$, $$ values (1049, 'here'), (1050, 'no_sale'), (1051, 'no_sale'), (1052, 'here'), (1053, 'here') $$, 'each number says what is known of it');
+select is((select min(number) || ' ' || max(number) from public.shop_row()), '1041 1053', 'from the first new one to the last');
+select throws_ok($$ select private.shop_row('11111111-1111-1111-1111-111111111111') $$, '42501', null, 'nobody asks for the row of someone else');
 
 -- The file answers what was waiting.
 select is(pg_temp.tell(1054, jsonb_build_array(pg_temp.line('92', 'Masajeador', 80000))), 'taken', 'one that waits');

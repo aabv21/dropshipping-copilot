@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(54);
+select plan(65);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -126,6 +126,25 @@ select is((select string_agg(i.done || coalesce(' +' || i.shipping, ''), ', ' or
   pg_temp.dropi('d-11', '1048', 'lamp', 99900, 'delivered'), pg_temp.dropi('d-12', '1047', 'lamp', 99900, 'delivered'),
   pg_temp.dropi('d-13', null, 'lamp', 5000, 'placed') || '{"product": "aaaaaaaa-0000-0000-0000-00000000000f"}'), p_look => true) i), 'moved, saved, saved +14500', 'says what it would do, also with a product that does not exist yet');
 select results_eq($$ select (select count(*) from public.orders), (select count(*) from public.ledger_entries), (select count(*) from public.products) $$, $$ select * from before $$, 'and does none of it');
+
+-- What the person says of one part is said of the parcel.
+create function pg_temp.say(p_product text, p_number text, p_state text, p_day date) returns text language sql as $$
+  select public.set_order_state((select o.id from public.orders o where o.shop_number = p_number and o.product_id = pg_temp.product(p_product)), p_state, p_day)::text;
+$$;
+select is(pg_temp.shop('1060', '{"lamp": 60000, "roller": 40000}', 'shipped'), 'saved saved', 'two products in a parcel');
+select lives_ok($$ select pg_temp.say('lamp', '1060', 'delivered', '2025-12-08') $$, 'the person says that one arrived');
+select is(pg_temp.sales('1060'), 'lamp 60000 delivered, roller 40000 delivered', 'so did the other');
+select is(pg_temp.ledger('1060', 'sale'), 100000::bigint, 'and the whole sale is in the ledger');
+select lives_ok($$ select pg_temp.say('roller', '1060', 'shipped', '2025-12-03') $$, 'it was a mistake');
+select is(pg_temp.sales('1060') || ' ' || pg_temp.ledger('1060', 'sale'), 'lamp 60000 shipped, roller 40000 shipped 0', 'and both go back');
+select pg_temp.say('lamp', '1060', 'returned', '2025-12-09');
+select is(pg_temp.sales('1060'), 'lamp 60000 returned, roller 40000 returned', 'a parcel comes back whole');
+select is(pg_temp.shop('1061', '{"lamp": 60000, "roller": 40000}'), 'saved saved', 'two products that leave on their own');
+select is(pg_temp.bring(pg_temp.dropi('d-61', '1061', 'lamp', 60000, 'shipped')), 'moved +14500', 'one of them with a supplier');
+select pg_temp.say('lamp', '1061', 'delivered', '2025-12-09');
+select is(pg_temp.sales('1061'), 'lamp 60000 delivered, roller 40000 placed', 'are two parcels');
+select pg_temp.say('roller', '1061', 'delivered', '2025-12-09'), pg_temp.say('roller', '1061', 'placed', '2025-12-03');
+select is(pg_temp.sales('1061'), 'lamp 60000 delivered, roller 40000 placed', 'also when they arrive on the same day and one was a mistake');
 
 -- Someone else with a shop that counts the same.
 select pg_temp.sign_in('22222222-2222-2222-2222-222222222222');

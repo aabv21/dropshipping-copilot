@@ -333,14 +333,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"notify_details": boolean,"notify_done": boolean,"notify_late": boolean,"notify_limit": boolean,"notify_week": boolean,"onboarding_completed_at": string | null,"palette": string,"premium_interest_at": string | null,"quiet_from": string,"quiet_to": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
+                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"notify_details": boolean,"notify_done": boolean,"notify_late": boolean,"notify_limit": boolean,"notify_shop": boolean,"notify_week": boolean,"onboarding_completed_at": string | null,"palette": string,"premium_interest_at": string | null,"quiet_from": string,"quiet_to": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_shop"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_shop"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -484,9 +484,6 @@ isOneToOne: false
               "drafts": number,"enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
             }[]
                            },
-"missing_orders":
-{ Args: Record<PropertyKey, never>; Returns: number[]
-                           },
 "not_sales":
 { Args: { "p_numbers": (number)[] }; Returns: undefined
                            },
@@ -530,6 +527,11 @@ isOneToOne: false
 "shop_key":
 { Args: { "p_address": string }; Returns: {
               "key": string,"takes": boolean
+            }[]
+                           },
+"shop_row":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "name": string,"number": number,"state": string
             }[]
                            },
 "take_draft":
