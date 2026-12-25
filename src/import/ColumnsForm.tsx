@@ -12,11 +12,16 @@ import { type AdSpend, toAds } from './ads.ts';
 import { EXPENSES, type Field, FIELDS, guessColumns, type ImportKind, isForeign, isPersonal, STATES } from './columns.ts';
 import { withIds } from './ids.ts';
 import { type Answers, type DayOrder, productLike, questionsOf, toExpenses, toOrders, type Wrong } from './rows.ts';
+import { isShopify, readShopify, shopNames } from './shopify.ts';
 import { simple, type Table } from './table.ts';
 import type { Picks, Rows } from './useBring.ts';
 
 /** A file whose columns were understood, ready to be looked at. */
-export interface Understood { total: number; batch: Rows | { kind: 'ads'; rows: readonly AdSpend[] }; picks: Picks; problems: readonly Wrong[]; repeated: number; skipped: number }
+export interface Understood {
+  total: number; batch: Rows | { kind: 'ads'; rows: readonly AdSpend[] }; picks: Picks; problems: readonly Wrong[]; repeated: number; skipped: number;
+  /** Orders of the shop in another currency, and those with more than one product. */
+  foreign?: number; several?: number;
+}
 
 type Meaning = OrderState | EntryType | 'skip';
 const ORDER_STATES = new Map<OrderState, MessageKey>([['placed', 'orders.placed'], ['shipped', 'orders.shipped'], ['delivered', 'order.step.delivered'], ['returned', 'order.step.returned'], ['cancelled', 'order.step.cancelled']]);
@@ -33,7 +38,9 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
   const name = useId();
   const query = useProducts();
   const products = query.data;
-  const [columns, setColumns] = useState<ReadonlyMap<number, Field>>(() => guessColumns(kind, table.headers));
+  // Its columns are always the same, so nothing is asked but the products.
+  const isShop = kind === 'orders' && isShopify(table.headers);
+  const [columns, setColumns] = useState<ReadonlyMap<number, Field>>(() => (isShop ? new Map() : guessColumns(kind, table.headers)));
   const [order, setOrder] = useState<DayOrder>();
   const [meant, setMeant] = useState<ReadonlyMap<string, Meaning | ''>>(new Map());
   const [picked, setPicked] = useState<ReadonlyMap<string, PickedProduct>>(new Map());
@@ -43,7 +50,7 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
   const kindField = kind === 'orders' ? 'state' : 'kind';
   const found = questionsOf(table, columns, kindField);
   // Whose ads they are is asked in the review: most of them have the name that the app gave them.
-  const asked = kind === 'ads' ? { ...found, kinds: [], products: [] } : found;
+  const asked = kind === 'ads' ? { ...found, kinds: [], products: [] } : isShop ? { day: found.day, kinds: [], products: shopNames(table).map((name) => [simple(name), name] as const) } : found;
   const meanings: readonly (readonly [Meaning, string])[] = kind === 'orders' ? [...ORDER_STATES].map(([state, label]) => [state, t(label)]) : EXPENSES.map((type) => [type, t(`type.${type}`)]);
   const meaningOf = (word: string) => meant.get(word) ?? (kind === 'orders' ? STATES.get(word) : meanings.find(([, label]) => simple(label) === word)?.[0]) ?? '';
 
@@ -60,7 +67,7 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
   const manyProducts = tooMany('product', asked.products, MOST_PRODUCTS);
 
   const problem = (): Problem => {
-    const missing = NEEDED[kind].find((field) => columnOf(field) === undefined);
+    const missing = isShop ? undefined : NEEDED[kind].find((field) => columnOf(field) === undefined);
     if (missing === 'day' && kind === 'ads') return { field: 'column-0', text: t('import.missing.byday') };
     if (missing !== undefined) return { field: 'column-0', text: t('import.missing.column', { field: t(FIELDS[kind].get(missing) ?? 'import.pick') }) };
     const amount = headerOf(columnOf('amount') ?? 0);
@@ -81,9 +88,12 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
     };
     const picks = new Map(productsAsked.map(([word, text]) => [word, pickOf(word, text, products)] as const));
     const total = table.rows.length;
-    if (kind === 'orders') {
+    if (isShop) {
+      const { orders, ...rest } = readShopify(table, answers.today);
+      onDone({ picks, ...rest, repeated: 0, skipped: 0, batch: { kind, isShop, rows: await withIds('order', orders) } });
+    } else if (kind === 'orders') {
       const { orders, ...rest } = toOrders(table, columns, answers);
-      onDone({ total, picks, ...rest, batch: { kind, rows: await withIds('order', orders) } });
+      onDone({ total, picks, ...rest, batch: { kind, isShop, rows: await withIds('order', orders) } });
     } else if (kind === 'ads') {
       const { spending, problems } = toAds(table, columns, answers);
       onDone({ total, picks, problems, repeated: 0, skipped: 0, batch: { kind, rows: spending } });
@@ -100,7 +110,7 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
       buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('import.next')}</button>}>
       {(errorOf) => (
         <div className="pairs">
-          <section className="card bleed" aria-label={t('import.column')}>
+          {!isShop && <section className="card bleed" aria-label={t('import.column')}>
             <table className="parts columns-of">
               <thead><tr><th scope="col">{t('import.column')}</th><th scope="col">{t('import.is')}</th></tr></thead>
               <tbody>
@@ -128,7 +138,7 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
             </table>
             {wrong(errorOf('column-0'))}
             {kind === 'orders' && columnOf('number') === undefined && <p className="muted small">{t('import.numberless')}</p>}
-          </section>
+          </section>}
           {(typeof asked.day !== 'string' || asked.kinds.length > 0 || doubts.length > 0) && (
             <section className="card bleed" aria-label={t('import.what.means')}>
               {typeof asked.day !== 'string' && (

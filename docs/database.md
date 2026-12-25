@@ -53,7 +53,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 | `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
-| `import_orders` | adds up to 200 orders that come from a file, or moves ahead the ones it already had |
+| `import_orders` | adds up to 200 orders that come from a file, or moves ahead the ones it already had. With `p_look` it only says what it would do |
 
 - **A correction adds two rows.** A reversal takes away what the entry added, on the same day, and points at it with `reverses`. The new entry points at it with `replaces`. So the period with the mistake is the one that gets fixed, and the history stays.
 - **A total is a sum of `main_minor`.** That column is the amount in pesos, rounded once, when it was written. `amount_minor` and `currency` are what the person typed. Both are positive except in a reversal; the type says whether it is income or a cost.
@@ -67,7 +67,14 @@ Nothing in it is changed or erased, not even by the server. Five functions write
   | returned without being delivered | nothing |
 
   Going back, or changing the price or the product, corrects those rows the same way. The costs of an order follow its product.
-- **An order from a file never undoes what the person did.** The app gives the same order the same id each time. `import_orders` answers what it did with each one: `saved` if it is new, `moved` if the file has it further ahead, and `kept` otherwise. One that arrived can only come back, and nothing else goes back or changes its price or its product. Its shipping is written when it leaves, once. One order it refuses stops them all.
+- **An order from a file never undoes what the person did.** The app gives the same order the same id each time. `import_orders` answers what it did with each one: `saved` if it is new, `moved` if the file has it further ahead, `kept` if it was already like that, and `stays` if the app says something else, which is left as it is. One that arrived can only come back, and nothing else goes back or changes its price or its product. Its shipping is written when it leaves, once. One order it refuses stops them all.
+- **The same sale told three times is one sale.** A shop, the file of a supplier and the person can each tell it, in any order. `private.bring_sale` is the only way in for what a file or a shop tells, and it knows an order by `shop_number`, the number the shop gave it, less than 30 days apart.
+  - An order of the shop with two products is two rows with that number, and their amounts add up to what the customer pays. The supplier tells one parcel, so its row is about all of them, or about one if what it charges is closer to that one.
+  - The amounts are the ones of the shop. The supplier says how it went and what the shipping cost, never the price.
+  - `told_minor` and `told_product` are what was last told. While the order still says that amount, a newer one takes its place; if it says another, the person corrected it, and it stays. One moved to another product is still the same sale.
+  - `told_live` is for what the shop told as it happened. A file knows less, for example not which product was given back, so it doesn't write over it.
+  - A parcel that came back or was cancelled is over. If the supplier sends another one for the same number, it is another sale.
+  - What a person's files and shop bring goes one at a time, with a lock of that person, because two at once would each see that the order isn't there yet.
 - **Links include the owner.** Every foreign key between these tables is `(user_id, …)`, so the database itself refuses a row that points at someone else's.
 - **One unique index per rule.** The primary key is `(user_id, id)`, with no other over `id`. `on conflict` watches a single index, so with two, equal writes at the same instant could fail in the other one after being saved.
 

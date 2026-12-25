@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { type Field, guessColumns, isPersonal } from '../columns.ts';
 import { rowId } from '../ids.ts';
-import { type Answers, questionsOf, sortOut, toExpenses, toOrders } from '../rows.ts';
+import { type Answers, doneOf, questionsOf, sortOut, toExpenses, toOrders } from '../rows.ts';
 import type { Table } from '../table.ts';
 
 const TODAY = '2026-12-23';
@@ -20,6 +20,13 @@ describe('guessing the columns', () => {
     expect(guess('orders', [...HEADERS, 'NOMBRE CLIENTE', 'CANTIDAD', 'FECHA DE ENTREGA'])).toEqual({
       ID: 'number', FECHA: 'day', PRODUCTO: 'product', TOTAL: 'amount', 'PRECIO FLETE': 'shipping', ESTATUS: 'state', CANTIDAD: 'units', 'FECHA DE ENTREGA': 'ended',
     });
+  });
+
+  test('the number of the shop, in the file of a supplier', () => {
+    expect(guess('orders', ['ID', 'NÚMERO DE PEDIDO EN SHOPIFY', 'FECHA'])).toEqual({ ID: 'number', 'NÚMERO DE PEDIDO EN SHOPIFY': 'shop', FECHA: 'day' });
+    const columns = new Map([...COLUMNS, [6, 'shop' as const]]);
+    const number = (text: string) => { const cells = row(); cells[6] = text; return toOrders(table(HEADERS, cells), columns, ANSWERS).orders[0]?.number; };
+    expect(['#1041', ' 1041 ', 'CO-1041-A', '#', '', 'x'.repeat(31)].map(number)).toEqual(['1041', '1041', 'CO-1041-A', null, null, null]);
   });
 
   test('of others, in Spanish and English', () => {
@@ -45,7 +52,7 @@ describe('guessing the columns', () => {
 describe('orders', () => {
   test('a row as it should be', () => {
     expect(orders(row())).toEqual({
-      orders: [{ at: 2, key: ['48211', '2026-12-03'], product: 'Rodillo quitapelos', units: 1, amount: 59_900, day: '2026-12-03', state: 'delivered', stateDay: '2026-12-03', knowsDay: false, shipping: 14_500 }],
+      orders: [{ at: 2, key: ['48211', '2026-12-03'], product: 'Rodillo quitapelos', units: 1, amount: 59_900, day: '2026-12-03', state: 'delivered', stateDay: '2026-12-03', knowsDay: false, shipping: 14_500, number: null }],
       problems: [], repeated: 0, skipped: 0,
     });
   });
@@ -164,11 +171,14 @@ describe('recognizing what is already there', () => {
   });
 
   test('what is new, what changed, what was there, and what looks written by hand', () => {
-    const file = [{ id: 'a', state: 'delivered', like: 'x' }, { id: 'b', state: 'shipped', like: 'x' }, { id: 'c', state: 'delivered', like: 'x' }, { id: 'd', state: 'placed', like: 'x' }, { id: 'e', state: 'delivered', like: 'y' }] as const;
-    const saved = [{ id: 'a', state: 'shipped', like: 'x' }, { id: 'b', state: 'delivered', like: 'x' }, { id: 'by-hand', state: 'delivered', like: 'x' }] as const;
-    const found = sortOut(file, saved);
+    const file = [{ id: 'a', done: 'moved', likes: ['x'] }, { id: 'b', done: 'kept', likes: ['x'] }, { id: 'c', done: 'saved', likes: ['z', 'x'] }, { id: 'd', done: 'saved', likes: ['x'] }, { id: 'e', done: 'saved', likes: ['y'] }, { id: 'f', done: 'stays', likes: ['x'] }] as const;
+    const found = sortOut(file, ['x']);
     const ids = Object.fromEntries(Object.entries(found).map(([group, rows]) => [group, rows.map(({ id }) => id)]));
     // There is only one by hand like "c" and "d", so only one of them can be it.
-    expect(ids).toEqual({ fresh: ['d', 'e'], moved: ['a'], had: ['b'], alike: ['c'] });
+    expect(ids).toEqual({ fresh: ['d', 'e'], moved: ['a'], had: ['b'], stays: ['f'], alike: ['c'] });
+  });
+
+  test('an order is what happens to all its products', () => {
+    expect([doneOf(['saved', 'saved']), doneOf(['kept', 'saved']), doneOf(['stays', 'moved']), doneOf(['kept', 'stays']), doneOf(['kept'])]).toEqual(['saved', 'moved', 'moved', 'stays', 'kept']);
   });
 });

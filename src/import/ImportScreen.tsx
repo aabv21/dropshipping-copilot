@@ -7,9 +7,12 @@ import { Ask } from '../market/CheckForm.tsx';
 import { FilePicker } from '../ui/FilePicker.tsx';
 import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { OutLink } from '../ui/OutLink.tsx';
+import { Sheet } from '../ui/Sheet.tsx';
 import { useTask } from '../ui/useTask.ts';
 import type { ImportKind } from './columns.ts';
 import { ColumnsForm, type Understood } from './ColumnsForm.tsx';
+import { isShopify, shopSales } from './shopify.ts';
 import { MOST_MB, MOST_ROWS, readFile, type ReadProblem } from './readFile.ts';
 import { Review } from './Review.tsx';
 import type { Table } from './table.ts';
@@ -28,6 +31,7 @@ export function ImportScreen() {
   const [file, setFile] = useState<Opened | null>(null);
   const [understood, setUnderstood] = useState<Understood | null>(null);
   const [brought, setBrought] = useState<Brought | null>(null);
+  const [isHow, setIsHow] = useState(params.get('how') === 'shop');
 
   const rows = new Intl.NumberFormat(REGION[locale], { useGrouping: 'always' }).format(MOST_ROWS);
   const take = (chosen: File) => {
@@ -35,6 +39,7 @@ export function ImportScreen() {
       const table = await readFile(chosen);
       setUnderstood(null);
       setBrought(null);
+      setIsHow(false);
       setFile((before) => ('error' in table ? null : { n: (before?.n ?? 0) + 1, name: chosen.name, table }));
       return 'error' in table ? table.error : null;
     });
@@ -43,6 +48,7 @@ export function ImportScreen() {
   const picker = (label: 'import.choose' | 'import.choose.other', className: string) => <FilePicker className={className} accept=".csv,.tsv,.txt,.xlsx,.xls" onTake={take}>{t(label)}</FilePicker>;
 
   const plural = (n: number) => (n === 1 ? 'one' as const : 'other' as const);
+  const shopOrders = file !== null && kind === 'orders' && isShopify(file.table.headers) ? shopSales(file.table).length : null;
   const out = <Link className="btn quiet" to="/ledger"><Icon name="back" />{t('import.back')}</Link>;
 
   if (brought !== null) {
@@ -77,7 +83,10 @@ export function ImportScreen() {
             {kind === 'ads' && <p>{t('import.ads.how')}</p>}
             <p className="muted small">{t('import.limits', { mb: MOST_MB, rows })}</p>
             {error !== null && <p className="neg" role="alert">{t(`import.${error}`, { rows })}</p>}
-            <div className="actions">{picker('import.choose', 'btn primary')}</div>
+            <div className="actions">
+              {picker('import.choose', 'btn primary')}
+              {kind === 'orders' && <button type="button" className="btn quiet" onClick={() => { setIsHow(true); }}>{t('import.shop.how')}</button>}
+            </div>
             {busy && <p className="muted" role="status">{t('import.reading')}</p>}
           </section>
           <section className="card"><h2>{t('import.privacy')}</h2><p>{t('import.privacy.text')}</p></section>
@@ -86,11 +95,23 @@ export function ImportScreen() {
       {file !== null && understood === null && (
         <section className="card">
           <div className="row"><h2 key={file.n} ref={focusHere} tabIndex={-1}>{file.name}</h2>{picker('import.choose.other', 'btn quiet')}</div>
-          <p>{t(`import.has.${kind}.${plural(file.table.rows.length)}`, { n: file.table.rows.length })}</p>
+          <p>{shopOrders === null ? t(`import.has.${kind}.${plural(file.table.rows.length)}`, { n: file.table.rows.length }) : t(`import.has.shop.${plural(shopOrders)}`, { n: shopOrders })}</p>
         </section>
       )}
       {/* Kept while the review is on screen, so coming back finds every answer. */}
       {file !== null && <div hidden={understood !== null}><ColumnsForm key={file.n} kind={kind} table={file.table} onDone={setUnderstood} /></div>}
+      {isHow && (
+        <Sheet title={t('import.shop.title')} onClose={() => { setIsHow(false); }}>
+          <ol className="steps">
+            <li><h3>{t('import.shop.export')}</h3><div className="actions"><OutLink to="https://admin.shopify.com">{t('import.shop.open')}</OutLink></div></li>
+            <li><h3>{t('import.shop.dates')}</h3><p>{t('import.shop.either')}</p></li>
+            <li><h3>{t('import.shop.here')}</h3><p>{t('import.shop.mail')}</p></li>
+          </ol>
+          {error !== null && <p className="neg" role="alert">{t(`import.${error}`, { rows })}</p>}
+          <div className="actions">{picker('import.choose', 'btn primary')}</div>
+          <p className="muted small">{t('import.shop.stays')}</p>
+        </Sheet>
+      )}
       {understood !== null && <Review understood={understood} onDone={setBrought} onLeave={() => { void navigate('/ledger'); }} />}
     </>
   );

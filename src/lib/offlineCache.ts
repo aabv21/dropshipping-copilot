@@ -33,6 +33,8 @@ export function createUserCache(userId: string): UserCache {
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, staleTime: 30_000 } } });
   // Photos are heavy and may show a home, so they don't stay. Said here because one that was saved or brought back would keep the rule above.
   client.setQueryDefaults(['photo'], { gcTime: 5 * 60_000 });
+  // What bringing a file would do is only true for that file and that moment.
+  client.setQueryDefaults(['orders', 'look'], { gcTime: 0 });
   const state = { client, closed: false };
   open.push(state);
   const persister = createAsyncStoragePersister({

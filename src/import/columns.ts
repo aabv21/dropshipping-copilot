@@ -5,10 +5,10 @@ import { simple } from './table.ts';
 
 export type ImportKind = 'orders' | 'expenses' | 'ads';
 /** What a column can be. `kind` is what an expense was. */
-export type Field = 'number' | 'day' | 'product' | 'units' | 'amount' | 'shipping' | 'state' | 'ended' | 'kind' | 'note' | 'ad' | 'contacts';
+export type Field = 'number' | 'shop' | 'day' | 'product' | 'units' | 'amount' | 'shipping' | 'state' | 'ended' | 'kind' | 'note' | 'ad' | 'contacts';
 
 export const FIELDS: Record<ImportKind, ReadonlyMap<Field, MessageKey>> = {
-  orders: new Map([['number', 'import.number'], ['day', 'import.day'], ['product', 'import.product'], ['units', 'import.units'], ['amount', 'import.amount'], ['shipping', 'import.shipping'], ['state', 'import.state'], ['ended', 'import.ended']]),
+  orders: new Map([['number', 'import.number'], ['shop', 'import.shop'], ['day', 'import.day'], ['product', 'import.product'], ['units', 'import.units'], ['amount', 'import.amount'], ['shipping', 'import.shipping'], ['state', 'import.state'], ['ended', 'import.ended']]),
   expenses: new Map([['day', 'import.expense.day'], ['amount', 'import.expense.amount'], ['kind', 'import.kind'], ['product', 'import.product'], ['note', 'import.note']]),
   ads: new Map([['ad', 'import.ad'], ['day', 'import.expense.day'], ['amount', 'import.ad.amount'], ['contacts', 'import.ad.contacts']]),
 };
@@ -32,6 +32,8 @@ const PRODUCT = [/^productos?$/, /^(nombre|titulo) (de |del |de la )?(producto|p
 const NAMES: Record<ImportKind, Partial<Record<Field, readonly RegExp[]>>> = {
   orders: {
     number: [/^(id|numero|nro|no|#|codigo) (de |del |de la )?(pedido|orden|venta|compra)$/, /^(pedido|orden|order) (id|number|no|numero)$/, /^(id|pedido|orden|order|#)$/],
+    // The one that the shop gave it: it tells which of the sales of the shop this parcel is.
+    shop: [/^(numero|nro|no|id|codigo) (de |del )?(pedido|orden) (en |de )?(la )?(shopify|tienda)$/, /^(pedido|orden|order) (en |de )?(la )?(shopify|tienda)$/, /^shopify (order|pedido|orden)( (id|number|name|no))?$/],
     day: DAY,
     product: PRODUCT,
     units: [/^(cantidad|unidades|quantity|qty|units|lineitem quantity)$/],

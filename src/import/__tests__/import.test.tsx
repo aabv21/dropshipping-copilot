@@ -56,7 +56,9 @@ test('brings the orders of a file, after showing what it understood', async () =
   expect(fresh.text()).toContain('El archivo no dice qué día llegó o volvió cada uno, así que se anotan con la fecha del pedido.');
   const others = await card('El otro');
   expect(told(others.getByRole('table'))).toEqual(['Fila 5: No tiene una fecha que se entienda']);
-  expect(server.calls.filter(({ method }) => method === 'POST')).toEqual([]);
+  // It only looked.
+  expect(server.calls.filter(({ method }) => method === 'POST').map(({ body }) => (body as { p_look?: boolean }).p_look)).toEqual([true]);
+  expect([server.orders, server.products.length]).toEqual([[], 1]);
 
   await press('Traer 3 pedidos');
   expect(await screen.findByRole('heading', { name: 'Listo: entraron 3 pedidos' })).toHaveFocus();
@@ -79,7 +81,8 @@ test('the same file again brings nothing, and a later one only what changed', as
 
   await press('Volver a las columnas');
   await bring(csv(line(1), line(2)));
-  expect((await card('Los otros 2')).text()).toContain('1 cambió desde la última vez');
+  expect((await card('Ahora sabes cómo terminaron')).text()).toContain('1De los 2 que tiene el archivo. Ya los tenías.');
+  expect((await card('El otro')).text()).toContain('1 ya lo tenías');
   await press('Actualizar 1 pedido');
   expect(await screen.findByRole('heading', { name: 'Listo: se actualizó 1 pedido' })).toBeInTheDocument();
   expect(server.orders.map(({ state }) => state)).toEqual(['delivered', 'delivered']);

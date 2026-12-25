@@ -51,8 +51,8 @@ select is((select count(*) from public.ledger_entries), (select entries from bef
 select is(pg_temp.bring(pg_temp.one(2, 'delivered', '{"state_day": "2025-12-08"}'), pg_temp.one(3, 'shipped')), 'moved moved', 'a later file moves them ahead');
 select results_eq($$ select type || ' ' || day from public.ledger_entries where order_id = pg_temp.id(2) order by type $$, array['sale 2025-12-08', 'shipping 2025-12-03'], 'with the sale, and the shipping still once');
 select results_eq($$ select type from public.ledger_entries where order_id = pg_temp.id(3) $$, array['shipping'], 'the shipping of one is written when it leaves');
-select is(pg_temp.bring(pg_temp.one(1, 'shipped'), pg_temp.one(4, 'delivered'), pg_temp.one(5, 'delivered')), 'kept kept kept', 'none goes back, nor from an end to another');
-select is(pg_temp.bring(pg_temp.one(1, 'cancelled')), 'kept', 'one that arrived was not cancelled');
+select is(pg_temp.bring(pg_temp.one(1, 'shipped'), pg_temp.one(4, 'delivered'), pg_temp.one(5, 'delivered')), 'stays stays stays', 'none goes back, nor from an end to another');
+select is(pg_temp.bring(pg_temp.one(1, 'cancelled')), 'stays', 'one that arrived was not cancelled');
 
 -- What the person corrected.
 select lives_ok($$ select public.save_order(pg_temp.id(1), 'aaaaaaaa-0000-0000-0000-000000000001', 1, 49900, '2025-12-03') $$, 'the person corrects an amount');

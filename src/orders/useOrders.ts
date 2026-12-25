@@ -12,11 +12,11 @@ import { readAgain } from '../lib/readAgain.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type OrderArgs = Database['public']['Functions']['save_order']['Args'];
-export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user_id' | 'state' | 'created_at' | 'updated_at'> & { state: OrderState };
+export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user_id' | 'state' | 'created_at' | 'updated_at' | 'told_minor' | 'told_product' | 'told_live'> & { state: OrderState };
 
 /** Where every list of orders is kept. */
 export const ORDERS = ['orders'];
-const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note, campaign_id, ad_number';
+const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note, campaign_id, ad_number, shop_number';
 
 const select = () => supabase.from('orders').select(COLUMNS, { count: 'exact' });
 

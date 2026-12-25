@@ -24,6 +24,8 @@ export interface ImportOrder extends Found {
   /** Whether the file says the day it got there. If not, it is the day of the order. */
   knowsDay: boolean;
   shipping: number | null;
+  /** The one that the shop gave it, which the file of a supplier may know too. */
+  number: string | null;
 }
 export interface ImportExpense extends Found { type: EntryType; note: string }
 export interface Wrong { at: number; what: MessageKey }
@@ -59,10 +61,10 @@ export function readerOf(columns: Columns) {
 }
 
 /** The table of the products has room for so much. */
-const productOf = (text: string) => text.slice(0, 120).trim();
+export const productOf = (text: string) => Array.from(text).slice(0, 120).join('').trim();
 
 /** Each different text once, with the first way it was written. */
-const each = (texts: readonly string[]) => [...texts.reduce((found, text) => (found.has(simple(text)) ? found : found.set(simple(text), text)), new Map<string, string>())];
+export const each = (texts: readonly string[]) => [...texts.reduce((found, text) => (found.has(simple(text)) ? found : found.set(simple(text), text)), new Map<string, string>())];
 
 /** What the file doesn't settle by itself. */
 export function questionsOf({ rows }: Table, columns: Columns, kindField: 'state' | 'kind' = 'state') {
@@ -76,6 +78,12 @@ export function questionsOf({ rows }: Table, columns: Columns, kindField: 'state
     kinds: each(rows.map((row) => read(row, kindField))),
     products: each(rows.map((row) => productOf(read(row, 'product')))),
   };
+}
+
+/** The number of an order in the shop, without the "#" that some programs write and others don't. */
+export function shopNumber(text: string): string | null {
+  const number = text.replace(/^#/, '').trim();
+  return number === '' || number.length > 30 ? null : number;
 }
 
 const LEFT: ReadonlySet<OrderState> = new Set(['shipped', 'delivered', 'returned']);
@@ -105,8 +113,9 @@ export function toOrders({ rows }: Table, columns: Columns, { order, kinds, toda
       const product = productOf(read(row, 'product'));
       const ended = dayFrom(read(row, 'ended'), order);
       const knowsDay = ended !== null && ended >= day && ended <= today;
+      const shop = shopNumber(read(row, 'shop'));
       orders.push({
-        at: row.at, product, units, amount, day, state, stateDay: knowsDay ? ended : day, knowsDay, shipping: LEFT.has(state) && shipping > 0 ? shipping : null,
+        at: row.at, product, units, amount, day, state, stateDay: knowsDay ? ended : day, knowsDay, shipping: LEFT.has(state) && shipping > 0 ? shipping : null, number: shop,
         // Without a number, by what doesn't change between one report and the next.
         key: number === '' ? ['', day, simple(product), String(units), String(amount)] : [number, day],
       });
@@ -145,22 +154,24 @@ export function productLike<T extends { name: string }>(text: string, products: 
   return near === undefined ? null : { product: near, isSame: false };
 }
 
-interface Known { id: string; state: OrderState; /** What two that are the same have in common, when one was written by hand. */ like: string }
+/** What bringing a row does: it is new, it changes one, it was already like that, or the app says something else and stays as it is. */
+export type Done = 'saved' | 'moved' | 'kept' | 'stays';
 
-/** Where an order can go from each state, as the file says. Never back: what the person corrected is better than the file. */
-const AHEAD: Record<OrderState, readonly OrderState[]> = { placed: ['shipped', 'delivered', 'returned', 'cancelled'], shipped: ['delivered', 'returned', 'cancelled'], delivered: ['returned'], returned: [], cancelled: [] };
+/** What happens to a whole order, from what happens to each of its products: it is new only if all of it is. */
+export function doneOf(parts: readonly Done[]): Done {
+  if (parts.every((done) => done === 'saved')) return 'saved';
+  if (parts.some((done) => done === 'saved' || done === 'moved')) return 'moved';
+  return parts.includes('stays') ? 'stays' : 'kept';
+}
 
-/** What bringing the rows would do. The database decides the same again. */
-export function sortOut<T extends Known>(rows: readonly T[], saved: readonly Known[]) {
-  const states = new Map(saved.map(({ id, state }) => [id, state]));
-  const ids = new Set(rows.map(({ id }) => id));
-  const byHand = saved.filter(({ id }) => !ids.has(id)).map(({ like }) => like);
-  const found = { fresh: [] as T[], moved: [] as T[], had: [] as T[], alike: [] as T[] };
+/** Tells the new ones that look like one written by hand. `likes` is what two that are the same have in common, in every way it can be written. */
+export function sortOut<T extends { done: Done; likes: readonly string[] }>(rows: readonly T[], byHand: readonly string[]) {
+  const left = [...byHand];
+  const found = { fresh: [] as T[], moved: [] as T[], had: [] as T[], stays: [] as T[], alike: [] as T[] };
   for (const row of rows) {
-    const now = states.get(row.id);
-    const twin = now === undefined ? byHand.indexOf(row.like) : -1;
-    if (twin !== -1) byHand.splice(twin, 1);
-    found[now === undefined ? (twin === -1 ? 'fresh' : 'alike') : AHEAD[now].includes(row.state) ? 'moved' : 'had'].push(row);
+    const twin = row.done === 'saved' ? left.findIndex((like) => row.likes.includes(like)) : -1;
+    if (twin !== -1) left.splice(twin, 1);
+    found[twin !== -1 ? 'alike' : ({ saved: 'fresh', moved: 'moved', kept: 'had', stays: 'stays' } as const)[row.done]].push(row);
   }
   return found;
 }
