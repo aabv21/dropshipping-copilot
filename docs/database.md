@@ -23,6 +23,9 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `corrections` | where the person said the app was wrong about a product, or the assistant about an ad | read and add theirs |
 | `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
 | `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
+| `shops` | the shop that tells its sales: the address where it writes, and when each notice came. The key it signs with isn't here | read theirs; change it with the functions of [the shop](#the-shop) |
+| `shop_products` | which product of theirs is each one of the shop | read theirs; `tell_product` says it |
+| `shop_orders` | what the shop said last of each order, and what it waits for. Nothing about who bought it | read theirs; `tell_same` answers |
 | `assistant_days` | how many messages a person wrote to the assistant each day, and how many times it wrote ads for them (`kind`), how many were given back, and what they cost. Never what they said | read theirs |
 
 Rules that aren't obvious from the columns:
@@ -141,6 +144,25 @@ What it may cost is decided here, before anything that costs. The functions of t
 - The month and the day are Bogotá's, for everyone.
 - `private.assistant_settings` is one row: whether it is on, the limit, and what the month has cost. The cost isn't a sum of the days, because those are erased with each account. Only `manage_assistant()` changes it, from the owner's command.
 - `assistant_status()` is what the app asks to know whether to offer it.
+
+## The shop
+
+`open_shop()` gives the address, only with premium, and `save_shop_key()` keeps the key. It goes to the vault, and `private.shop_keys` says which one it is: no answer and no download has it. Closing the shop or deleting the account deletes it.
+
+`take_shop_order()` is what the function calls for each notice. It keeps the last thing the shop said of the order, by the clock of Shopify, because they come repeated, late and in any order. Then `private.settle_shop_order()` puts it in the accounts or says what it waits for:
+
+| `waits` | Until |
+|---|---|
+| `product` | the person says which product it is. One with the same name enters by itself |
+| `same` | they say whether it is the one they wrote by hand, with the same product, day and price |
+| `currency` | nothing: it isn't in pesos, and the app only adds those |
+
+- The whole order waits, not only one of its products, because its total is shared among all of them. What waits isn't in any figure, and the screen says so.
+- Each order written by hand can be only one of the shop.
+- A file that brings a waiting order answers for it, so `import_orders` looks at them again.
+- **`missing_orders()`** finds the sales that never came. Shopify numbers its orders one after another, so a hole is one that is missing. It is the only sign, because Shopify doesn't tell when it stops sending. A number counts four hours after a later one came, which is how long Shopify insists. What isn't a sale is in `not_sales`: the tests, and what the person says.
+- Connecting another shop with the same address starts the count again, because its numbers are others.
+- 5,000 new orders a day at most for each person.
 
 ## The dollar rate
 

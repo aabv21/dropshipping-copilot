@@ -13,6 +13,7 @@ A static React app, built with Vite, that talks to a Supabase project of its own
 - `supabase/functions/send-push/`: sends to each phone the notices that are waiting. It is off until the owner makes its keys: see [`owner-runbook.md`](owner-runbook.md#turn-on-the-notices-of-the-phone).
 - `supabase/functions/ask/`: answers the messages that aren't one of the fixed questions. It is off until the owner turns it on: see [the assistant](#the-assistant).
 - `supabase/functions/draft/`: writes the ads of a product, for who asks for it. It is on and off together with `ask`: see [the ads of a product](#the-ads-of-a-product).
+- `supabase/functions/shopify/`: listens to a shop that tells each sale as it happens. It needs no key of ours: see [a shop](#a-shop).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.
 
 Two rules shape everything else:
@@ -37,8 +38,27 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 ## Who decides what
 
 - **The database decides what each person may read and write.** The app only decides what to show. Changing the app in the browser gains nothing.
-- There are three servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` and `draft` read as the person who asks, never as the server, and write nothing but how many times they were used. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
+- There are four servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` and `draft` read as the person who asks, never as the server, and write nothing but how many times they were used. `shopify` checks who signs, and the database decides what the order is. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
 - `ui/`, `i18n/`, `theme/` and `lib/` never import from a part of the app; the parts import from them.
+
+## A shop
+
+A sale reaches the accounts by hand, by a file, or told by the shop. `private.bring_sale` is the way in for the last two, so what comes twice is one sale: [`database.md`](database.md#the-ledger) has its rules.
+
+The person makes two notices ("webhooks") by hand in their own Shopify, for an order that is made and for one that changes. So any shop can be connected with no app to install and no review to wait for, and the app has no way into the shop. The price is that only new sales come, and those from before are brought with the file.
+
+`supabase/functions/_shared/shop/attend.ts` answers each notice. `shopify/index.ts` only starts it, so all of it runs in the tests. In this order, and each step can end it:
+
+1. **Only what is sent to an address that exists,** and up to 1 MB, whatever it says of its own size. An address with no key yet answers the same as one that isn't there.
+2. **The signature,** on the bytes as they came, compared in constant time. Nothing is read before it. A wrong one is told to the person, because it is usually a key that was copied badly.
+3. **What the order says** (`order.ts`): its number, day, products, units, total, currency and state. It is read field by field, so the name, the phone and the address of the customer stay there: they aren't kept, passed on or logged.
+4. **The database decides,** in less than two seconds. If it doesn't answer, the shop is told to try again, which it does for four hours. An order that the database can't take is answered as done, because insisting wouldn't change it and Shopify removes a notice that fails too often. Its number is then missing, and the app says so.
+
+The log says how each one ended, `taken`, `test`, `refused`, `ignored` or `failed`, and nothing else.
+
+- **"Paid" isn't "arrived".** With cash on delivery an order is pending all the way. Only what the carrier says counts, and it almost never says it to Shopify, so the person or the file of the supplier does.
+- **An order with two products is two orders here,** because the app follows each product: what sells, its test and its costs. So a parcel with two counts as two in "Orders", and the ads per order look a little lower than they are.
+- **Without premium** a notice is answered and thrown away. If it weren't answered, Shopify would remove it, and coming back would be starting over.
 
 ## The assistant
 

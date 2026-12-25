@@ -29,7 +29,8 @@
     "assistant:check": "node scripts/assistant-check.ts",
     "invite": "node scripts/invite.ts",
     "push:keys": "node scripts/push-keys.ts",
-    "premium": "node scripts/premium.ts"
+    "premium": "node scripts/premium.ts",
+    "shop:notice": "node scripts/shop-notice.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

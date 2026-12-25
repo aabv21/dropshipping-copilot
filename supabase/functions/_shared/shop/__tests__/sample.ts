@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+
 /**
  * A made-up order, written as Shopify writes it. What is known of the customer is there on purpose: the tests look for it afterwards.
  * Field names from https://shopify.dev/docs/api/admin-rest/latest/resources/order, read on 2026-12-24.
@@ -22,3 +24,13 @@ export const shopOrder = (more: Record<string, unknown> = {}) => ({
 
 /** It left the store on a day, and what the carrier says of it since. */
 export const fulfillment = (created_at: string, shipment_status: string | null = null, updated_at = created_at) => ({ id: 1, status: 'success', created_at, updated_at, shipment_status });
+
+/** A store that doesn't exist. */
+export const SHOP = 'a-shop.myshopify.com';
+export const signatureOf = (body: string, key: string) => createHmac('sha256', key).update(body).digest('base64');
+
+/** What Shopify sends when an order is made or changes. `url` is where the function is served, without the address. */
+export function signedNotice(url: string, address: string, key: string, topic: 'orders/create' | 'orders/updated', order: unknown) {
+  const body = JSON.stringify(order);
+  return new Request(`${url}/shopify/${address}`, { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-shopify-topic': topic, 'x-shopify-shop-domain': SHOP, 'x-shopify-hmac-sha256': signatureOf(body, key) } });
+}

@@ -224,6 +224,9 @@ begin
       ) b;
     end loop;
 
+    -- An order that the shop told and that waited for an answer may be one of these (20261225110000_shops.sql).
+    perform private.settle_waiting(v_user);
+
     if p_look then
       raise exception 'only_looking' using errcode = 'ZL000';
     end if;

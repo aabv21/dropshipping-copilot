@@ -87,6 +87,15 @@ They cost nothing and need no account anywhere. Until this is done the app doesn
 
 To turn them off: `delete from vault.secrets where name in ('push_url', 'push_secret');`. To see how the last runs went, look at `cron.job_run_details` as above. The function writes down only how many it sent.
 
+## Let shops tell their sales
+
+It has no key and no cost of its own, and only people with premium can use it. Until the function is published, a shop that is connected hears nothing back and the last step of the screen keeps waiting. The file of Shopify works the same without it.
+
+1. Publish it: `pnpm supabase functions deploy shopify`. `verify_jwt` is off for it in `supabase/config.toml`, because Shopify has no account here: it signs with the key of each shop.
+2. Before offering it, connect one real shop and send a test of each notice from Shopify. Check that the signature is accepted, and that the test doesn't leave an order: what Shopify says of its tests was read in its documentation, never seen.
+
+To stop it for everyone: `pnpm supabase functions delete shopify`. To see how it goes, look at the log of the function: it has one word for each notice. Many `refused` in a row are somebody trying, or a key copied badly.
+
 ## Publish it for the first time
 
 Nothing is published yet. In this order, because each step needs the one before. Steps 1 to 4 can't be checked locally, and step 5 checks them.
