@@ -57,7 +57,7 @@ function ToDo({ fact: { steps } }: { fact: Of<'todo'> }) {
   if (steps.length === 0) return <p>{t('talk.todo.none')}</p>;
   const say = (step: Of<'todo'>['steps'][number]): { title: string; text: string; go: MessageKey; to: string } => {
     switch (step.do) {
-      case 'stop_ad': return { title: t('talk.todo.ad', { ad: t(`camp.angle.${step.angle}`), product: step.product }), text: sayGot(step, i18n), go: 'went.see', to: `/radar/${step.id}/results` };
+      case 'stop_ad': case 'start_ad': return { title: t(step.do === 'stop_ad' ? 'talk.todo.ad' : 'talk.todo.again', { ad: t(`camp.angle.${step.angle}`), product: step.product }), text: sayGot(step, i18n), go: 'went.see', to: `/radar/${step.id}/results` };
       case 'stop': return step.why === 'limit'
         ? { title: t('talk.todo.stop', { product: step.product }), text: `${t('stop.limit')}.`, go: 'talk.see.test', to: `/radar/${step.id}` }
         : { title: t('talk.todo.bad', { product: step.product }), text: `${step.why === 'ads' ? t('went.over.why') : `${t('test.bad')}.`} ${t('test.bad.save', { left: pesos(step.left, i18n) })}`, go: 'talk.see.test', to: `/radar/${step.id}` };

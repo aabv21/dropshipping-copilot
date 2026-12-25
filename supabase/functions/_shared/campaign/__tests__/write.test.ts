@@ -51,6 +51,11 @@ describe('answers as people write them', () => {
     ['a stop inside its quotes', 'Dice «hola.»', 'Dice «hola.»'],
     ['line breaks and double spaces', ' Da  luz\n\nsuave ', 'Da luz suave.'],
     ['capitals', 'DA LUZ SUAVE', 'DA LUZ SUAVE.'],
+    ['a question with no capital', '¿no duerme?', '¿No duerme?'],
+    ['a question that was not closed', '¿no duerme', '¿No duerme?'],
+    ['nor its exclamation', '¡mira cómo cambia', '¡Mira cómo cambia!'],
+    ['a question and something else', '¿No duerme? prueba esto', '¿No duerme? prueba esto.'],
+    ['an emoji at the start', '🌙 da luz', '🌙 Da luz.'],
   ])('%s', (_name, typed, read) => {
     expect(texts({ problem: typed })[0]).toBe(`${read} Da una luz suave para la noche y se carga con cable. Pagas cuando te llega.`);
   });
@@ -59,6 +64,10 @@ describe('answers as people write them', () => {
     expect(texts({ problem: '  ', seen: '', brings: '' })).toEqual([
       'Da una luz suave para la noche y se carga con cable. Pagas cuando te llega.', 'Da una luz suave para la noche y se carga con cable. Pagas cuando te llega.', 'Pagas cuando te llega, en 3 a 5 días.',
     ]);
+  });
+
+  test.each(['.', '-', ' … ', '\u200b'])('nor does one with no words in it: %j', (typed) => {
+    expect(texts({ problem: typed })[0]).toBe('Da una luz suave para la noche y se carga con cable. Pagas cuando te llega.');
   });
 
   test('the longest answers still fit in an ad', () => {

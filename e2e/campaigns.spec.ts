@@ -124,9 +124,11 @@ test('the assistant writes the ads, and they are used only when the person says 
   await page.reload();
   await expect(page.getByText(moon)).toBeVisible();
   await page.getByRole('link', { name: 'Cambiarlo: El problema' }).click();
-  await page.getByRole('dialog').getByLabel('Lo que dice').fill('Una luna para dormir.');
+  await page.getByRole('dialog').getByLabel('Lo que dice').fill('Una luna\npara dormir.');
   await checkScreen(page, 'changing an ad before using it');
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
+  // What is copied has its lines, so what is seen has them too.
+  await expect.poll(() => page.locator('.draft .adview > p').first().innerText()).toBe('Una luna\npara dormir.');
   await page.getByRole('link', { name: 'Esto no me cuadra: Verlo en acción' }).click();
   await checkScreen(page, 'what the assistant got wrong');
   await page.getByRole('dialog').getByLabel('¿Qué debería saber? (opcional)').fill('Es amarilla');
@@ -135,7 +137,7 @@ test('the assistant writes the ads, and they are used only when the person says 
   expect((await admin.from('corrections').select('about, note').eq('user_id', user_id).throwOnError()).data).toEqual([{ about: 'ad', note: 'Es amarilla' }]);
   await page.getByRole('button', { name: 'Usar este' }).click();
   await expect(page.getByText('Listo: ya son tus anuncios.')).toBeFocused();
-  expect(await kept()).toEqual([{ number: 1, text: 'Una luna para dormir.', written_by: 'person' }]);
+  expect(await kept()).toEqual([{ number: 1, text: 'Una luna\npara dormir.', written_by: 'person' }]);
 });
 
 test('with no ads left this month it says until when, and theirs are still there', async ({ page }) => {

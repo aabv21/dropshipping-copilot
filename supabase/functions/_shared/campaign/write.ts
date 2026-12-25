@@ -22,11 +22,14 @@ export const FOLD = 125;
 
 const DAYS: Record<Answers['arrives'], string> = { '1-2': 'en 1 a 2 días', '3-5': 'en 3 a 5 días', '6-10': 'en 6 a 10 días', '10+': 'en más de 10 días' };
 
-/** What was typed as a sentence: in one line, with a capital and a final stop. An emoji is an ending too. */
+/** What was typed as a sentence: in one line, with a capital and its ending. An emoji is an ending too, and with no word there is no sentence. */
 function sentence(typed: string): string {
   const text = typed.replace(/\s+/g, ' ').trim().replace(/[\s,;:]+$/, '');
-  const ends = text === '' || /[.!?…][»”"')]*$/.test(text) || /[\p{Extended_Pictographic}\uFE0F]$/u.test(text);
-  return `${text.charAt(0).toLocaleUpperCase('es')}${text.slice(1)}${ends ? '' : '.'}`;
+  if (!/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(text)) return '';
+  const ends = /[.!?…][»”"')]*$/.test(text) || /[\p{Extended_Pictographic}\uFE0F]$/u.test(text);
+  const ending = ends ? '' : /¿[^?]*$/.test(text) ? '?' : /¡[^!]*$/.test(text) ? '!' : '.';
+  // The first letter may come after a "¿", some quotes or an emoji.
+  return `${text.replace(/[\p{L}\p{N}]/u, (first) => first.toLocaleUpperCase('es'))}${ending}`;
 }
 const join = (...parts: string[]) => parts.map(sentence).filter((part) => part !== '').join(' ');
 

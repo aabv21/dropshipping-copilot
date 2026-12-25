@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LAMP, lampRunning } from '../../test/lamp.ts';
 import { arrive, card, open, plain } from '../../test/screen.tsx';
-import { orderRow, testRow } from '../../test/server.ts';
+import { entryRow, orderRow, testRow } from '../../test/server.ts';
 
 beforeEach(arrive);
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -53,12 +53,37 @@ describe('which one sells', () => {
   });
 
   test('when none of those still on is worth it, what has to stop is the test', async () => {
-    lampRunning({ ads: { 2: { stopped_on: '2026-12-22' }, 3: { stopped_on: '2026-12-22' } } });
+    lampRunning({ ads: { 1: { spent_minor: 80_000 }, 2: { stopped_on: '2026-12-22', spent_minor: 170_000 }, 3: { stopped_on: '2026-12-22' } } });
     open(RESULTS);
     const best = await card(WHICH);
     expect(best.text()).toContain('Para la pruebaNinguno de los anuncios que siguen prendidos se paga. Si paras hoy, guardas $ 74.000.');
     expect(best.queryByText('Apaga «El problema»')).not.toBeInTheDocument();
     expect(best.getByRole('link', { name: 'Parar la prueba' })).toHaveAttribute('href', '/radar/p-lamp?open=stop');
+  });
+
+  test('one that was turned off and got its orders later is worth turning on again', async () => {
+    const server = lampRunning({ ads: { 2: { stopped_on: '2026-12-22' } } });
+    open(RESULTS);
+    const best = await card(WHICH);
+    // Its orders are the only ones that say something, so it is still the one that works.
+    expect(best.text()).toContain('Verlo en acciónCada pedido te cuesta $ 14.667.');
+    expect(best.text()).toContain('Vuelve a prender «Verlo en acción»Gastó $ 88.000 y trajo 6 pedidos. Está apagado, y con esos pedidos sí se paga.');
+    expect(best.text()).not.toContain('Para la prueba');
+    expect(best.getByRole('link', { name: 'Prenderlo en Meta' })).toHaveAttribute('href', 'https://adsmanager.facebook.com/');
+    expect((await card('Tus tres anuncios')).text()).toContain('Verlo en acciónApagado$ 88.000, 14 conversaciones, 6 pedidos.Cada pedido costó $ 14.667.Lo apagaste el 22 de diciembre.');
+
+    await press('Ya lo prendí: Verlo en acción');
+    await waitFor(() => { expect(server.campaigns[0]?.ads[1]?.stopped_on).toBeNull(); });
+    expect(await screen.findByRole('heading', { name: WHICH })).toHaveFocus();
+    await waitFor(() => { expect(screen.queryByText('Vuelve a prender «Verlo en acción»')).not.toBeInTheDocument(); });
+  });
+
+  test('at the limit nothing is turned on again', async () => {
+    const server = lampRunning({ ads: { 2: { stopped_on: '2026-12-22' } } });
+    server.entries = server.entries.map((entry) => ({ ...entry, amount_minor: 60_000, main_minor: 60_000 }));
+    open(RESULTS);
+    expect((await card(WHICH)).text()).toContain('¿Cuál funciona mejor?');
+    expect(screen.queryByText(/Vuelve a prender/)).not.toBeInTheDocument();
   });
 
   test('before turning one off it asks where the orders with no ad came from', async () => {
@@ -159,7 +184,7 @@ describe('where it is not', () => {
 
 describe('the numbers of Meta', () => {
   const type = async (panel: Awaited<ReturnType<typeof sheet>>, ad: string, field: string, value: string) => {
-    const input = within(panel.getByRole('group', { name: ad })).getByLabelText(field);
+    const input = within(await panel.findByRole('group', { name: ad })).getByLabelText(field);
     await userEvent.clear(input);
     if (value !== '') await userEvent.type(input, value);
   };
@@ -214,6 +239,31 @@ describe('the numbers of Meta', () => {
     expect(server.campaigns[0]?.ads[1]).toMatchObject({ spent_minor: 88_000 });
     expect(server.entries).toHaveLength(4);
     expect(server.tests[0]?.ads_complete_to).toBeNull();
+  });
+
+  test('ads written with no product may be these, so writing them again is not what it proposes', async () => {
+    const server = uncounted();
+    server.entries = server.entries.map((entry) => ({ ...entry, product_id: null }));
+    open(`${RESULTS}?open=count`);
+    const panel = await sheet('Actualizar los números');
+    await fill(panel);
+    expect(plain(panel.getByText(/sin producto/).textContent)).toBe('En esos días hay $ 136.000 de publicidad sin producto. Si es de esta prueba, ponle el producto primero: si no, quedaría dos veces. Ver tus cuentas');
+    expect(panel.getByRole('link', { name: 'Ver tus cuentas' })).toHaveAttribute('href', '/ledger');
+    // The first button is the one that Enter presses.
+    expect(panel.getAllByRole('button', { name: /^(Solo guardar|Guardar)/ }).map(({ textContent }) => textContent)).toEqual(['Solo guardar', 'Guardar y anotar lo que falta']);
+    await type(panel, '3. La confianza', 'Importe gastado', '29.000{Enter}');
+    await closed();
+    expect(server.entries).toHaveLength(4);
+    expect(server.campaigns[0]?.ads[1]).toMatchObject({ spent_minor: 88_000 });
+  });
+
+  test('ads of another product, or of other days, say nothing here', async () => {
+    const server = uncounted();
+    server.entries.push(entryRow({ product_id: null, day: '2026-12-10', amount_minor: 40_000 }), entryRow({ product_id: null, day: '2026-12-20', amount_minor: 9_000, type: 'tool' }));
+    open(`${RESULTS}?open=count`);
+    const panel = await sheet('Actualizar los números');
+    await fill(panel);
+    expect(panel.queryByText(/sin producto/)).not.toBeInTheDocument();
   });
 
   test('less than what is in the accounts writes nothing, and says so', async () => {
@@ -295,6 +345,17 @@ describe('the question of each order', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'No sé' }));
     await press('Guardar cambios');
     await waitFor(() => { expect(server.orders[0]).toMatchObject({ campaign_id: null, ad_number: null }); });
+  });
+
+  test('changing an order while the ads can’t be read keeps the one it had', async () => {
+    const server = lampRunning();
+    const send = fetch;
+    vi.stubGlobal('fetch', vi.fn((...request: Parameters<typeof fetch>) => ((request[0] as string).includes('/rest/v1/campaigns') ? Promise.reject(new TypeError('no network')) : send(...request))));
+    open('/ledger/orders?open=o-1');
+    await press('Cambiar el pedido');
+    await userEvent.type(await screen.findByLabelText('Guía o nota (opcional)'), 'guía 9');
+    await press('Guardar cambios');
+    await waitFor(() => { expect(server.orders[0]).toMatchObject({ note: 'guía 9', campaign_id: 'c-lamp', ad_number: 2 }); });
   });
 
   test('a product with no ads, or with ads that never came out, asks nothing', async () => {

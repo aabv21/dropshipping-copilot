@@ -48,8 +48,9 @@ describe('which one is the best', () => {
   test('with the same cost, the one with more orders', () => {
     expect(states([[30_000, 3], [60_000, 6]])).toEqual(['good', 'best']);
   });
-  test('one that is off is only that', () => {
-    expect(states([[30_000, 3], [60_000, 5]], { stopped: [1] })).toEqual(['stopped', 'best']);
+  test('one that is off is never the best', () => {
+    expect(states([[90_000, 3], [60_000, 5]], { stopped: [1] })).toEqual(['stopped', 'best']);
+    expect(states([[30_000, 3], [60_000, 5]], { stopped: [1] })).toEqual(['again', 'best']);
   });
 });
 
@@ -69,19 +70,40 @@ test('one that is alone gets the tries of the whole test: it is the test', () =>
   expect(states([[77_808, 0]])).toEqual(['stop']);
 });
 
+describe('one that was turned off', () => {
+  test('and whose orders were written down later is worth turning on again', () => {
+    expect(states([[54_000, 5], [20_000, 0], [15_000, 0]], { stopped: [1] })).toEqual(['again', 'early', 'early']);
+    expect(states([[54_000, 0], [20_000, 0]], { stopped: [1] })).toEqual(['stopped', 'early']);
+    // One that never came out has nothing to say.
+    expect(states([[0, 0], [20_000, 0]], { stopped: [1] })).toEqual(['stopped', 'early']);
+  });
+  test('is not when nobody knows what it spent, or what an order may cost', () => {
+    expect(states([[null, 5], [0, 0]], { stopped: [1] })).toEqual(['stopped', 'early']);
+    expect(states([[54_000, 5], [0, 0]], { stopped: [1], most: null })).toEqual(['stopped', 'unknown']);
+  });
+  test('leaves the last one still on with the tries of the whole test', () => {
+    expect(states([[100_000, 3], [60_000, 1], [60_000, 1]], { stopped: [1, 2] })).toEqual(['stopped', 'stopped', 'early']);
+    expect(states([[100_000, 3], [60_000, 1], [77_808, 1]], { stopped: [1, 2] })).toEqual(['stopped', 'stopped', 'stop']);
+  });
+});
+
 describe('what to do about them', () => {
   const advice = (...all: Parameters<typeof compared>) => {
-    const { stop, ask, isOver } = adviceOf(compared(...all));
-    return { stop: stop.map(({ number }) => number), ask: ask.map(({ number }) => number), isOver };
+    const { stop, ask, again, others, isOver } = adviceOf(compared(...all));
+    const numbers = (ads: readonly { number: number }[]) => ads.map(({ number }) => number);
+    return { stop: numbers(stop), ask: numbers(ask), again: numbers(again), others, isOver };
   };
   test('to turn off the ones that cost too much, while others are on', () => {
-    expect(advice([[54_000, 1], [88_000, 6], [29_000, 1]])).toEqual({ stop: [1], ask: [], isOver: false });
+    expect(advice([[54_000, 1], [88_000, 6], [29_000, 1]])).toEqual({ stop: [1], ask: [], again: [], others: 2, isOver: false });
   });
   test('to stop it all when none of those still on is worth it', () => {
-    expect(advice([[54_000, 1], [88_000, 6], [60_000, 1]], { stopped: [2] })).toEqual({ stop: [1, 3], ask: [], isOver: true });
-    expect(advice([[54_000, 1], [60_000, 1]], { stopped: [1, 2] })).toEqual({ stop: [], ask: [], isOver: false });
+    expect(advice([[54_000, 1], [88_000, 2], [60_000, 1]], { stopped: [2] })).toEqual({ stop: [1, 3], ask: [], again: [], others: 0, isOver: true });
+    expect(advice([[54_000, 1], [60_000, 1]], { stopped: [1, 2] })).toEqual({ stop: [], ask: [], again: [], others: 0, isOver: false });
+  });
+  test('but not when one that was turned off is worth it: that one goes on again', () => {
+    expect(advice([[54_000, 1], [88_000, 6], [60_000, 1]], { stopped: [2] })).toEqual({ stop: [1, 3], ask: [], again: [2], others: 0, isOver: false });
   });
   test('and to ask first where the orders came from', () => {
-    expect(advice([[54_000, 1], [60_000, 0], [0, 0]], { untold: 2 })).toEqual({ stop: [2], ask: [1], isOver: false });
+    expect(advice([[54_000, 1], [60_000, 0], [0, 0]], { untold: 2 })).toEqual({ stop: [2], ask: [1], again: [], others: 2, isOver: false });
   });
 });

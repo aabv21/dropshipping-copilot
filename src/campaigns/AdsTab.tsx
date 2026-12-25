@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { type AdNow, adviceOf } from '../../supabase/functions/_shared/campaign/compare.ts';
+import { ENOUGH_PLACED } from '../../supabase/functions/_shared/outcome.ts';
 import { dayName, dayOf, moveDay } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { ADS_PAGES } from '../market/links.ts';
@@ -25,27 +26,28 @@ type State = AdNow['state'];
 const LOOK: Record<Exclude<State, 'unknown'>, { icon: IconName; tone: string; bar: string }> = {
   best: { icon: 'check', tone: 'pos', bar: 'best' }, good: { icon: 'check', tone: 'pos', bar: '' }, early: { icon: 'clock', tone: '', bar: '' }, ask: { icon: 'ask', tone: '', bar: '' },
   unwritten: { icon: 'ask', tone: '', bar: '' }, stop: { icon: 'cross', tone: 'neg', bar: 'off' }, stopped: { icon: 'cross', tone: '', bar: '' },
+  again: { icon: 'cross', tone: '', bar: '' },
 };
 /** From the one that sells most to the one that no longer matters. */
-const PLACE: readonly State[] = ['best', 'good', 'early', 'ask', 'unwritten', 'unknown', 'stop', 'stopped'];
+const PLACE: readonly State[] = ['best', 'good', 'again', 'early', 'ask', 'unwritten', 'unknown', 'stop', 'stopped'];
 const YOURS = ['went.yours.one', 'went.yours.two', 'went.yours.three'] as const;
 /** Numbers of this many days ago say little of today. */
 const OLD_DAYS = 2;
 
 /** The day the person turned an ad off in Meta, or that it is still on. The app can't do either. */
-function OnOff({ campaign, ad, label, on, onDone }: { campaign: CampaignRow; ad: AdRow; label: string; on: boolean; onDone?: () => void }) {
+function OnOff({ campaign, ad, name, label, on, look = '', onDone }: { campaign: CampaignRow; ad: AdRow; name: string; label: string; on: boolean; look?: 'quiet' | ''; onDone?: () => void }) {
   const { t } = useI18n();
   const write = useWriteAds();
   const { busy, error, run } = useTask<MessageKey>();
   return (
     <>
-      <button type="button" className={`btn ${on ? 'quiet' : ''}`} aria-disabled={busy} aria-label={label} onClick={() => {
+      <button type="button" className={`btn ${look}`} aria-disabled={busy} aria-label={`${label}: ${name}`} onClick={() => {
         void run(async () => {
           const failure = await write(campaign.id, [{ ...ad, stopped_on: on ? null : dayOf(new Date()) }]);
           if (failure === null) onDone?.();
           return failure;
         });
-      }}>{t(on ? 'went.on.again' : 'went.off.done')}</button>
+      }}>{label}</button>
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
     </>
   );
@@ -57,17 +59,19 @@ function Which({ tested, campaign, open }: { tested: Tested; campaign: CampaignR
   const { t } = i18n;
   // The person has just said that one is off, so the focus goes to what is said now.
   const [moved, setMoved] = useState(0);
-  const { test, most, figures: { spent, untold } } = tested;
+  const { test, most, health, figures: { spent, untold } } = tested;
   const ads = tested.ads ?? [];
   const isRunning = test.stopped_on === null;
-  const best = ads.find(({ state }) => state === 'best');
   const name = ({ angle }: AdNow) => t(`camp.angle.${angle}`);
-  const { stop, ask, isOver } = adviceOf(isRunning ? ads : []);
-  const others = ads.filter(({ state }) => state !== 'stopped').length - stop.length;
+  const { stop, ask, again: paying, others, isOver } = adviceOf(isRunning ? ads : []);
+  // One that is off may still be the only one that works.
+  const best = ads.find(({ state }) => state === 'best') ?? paying.filter(({ orders }) => orders >= ENOUGH_PLACED).sort((a, b) => (a.each ?? 0) - (b.each ?? 0))[0];
+  // Nothing goes on again in a test that has to stop.
+  const again = health === 'limit' || health === 'bad' ? [] : paying;
   const rowOf = (number: number) => campaign.ads.find((ad) => ad.number === number);
-  const off = ({ number, angle }: AdNow) => {
+  const turned = ({ number, angle }: AdNow, on: boolean) => {
     const ad = rowOf(number);
-    return ad !== undefined && <OnOff campaign={campaign} ad={ad} label={`${t('went.off.done')}: ${t(`camp.angle.${angle}`)}`} on={false} onDone={() => { setMoved(moved + 1); }} />;
+    return ad !== undefined && <OnOff campaign={campaign} ad={ad} label={t(on ? 'went.on.done' : 'went.off.done')} name={t(`camp.angle.${angle}`)} on={on} onDone={() => { setMoved(moved + 1); }} />;
   };
 
   const answer = (icon: IconName, word: string, tone = '') => <p className={`figure answer ${tone}`}><Icon name={icon} />{word}</p>;
@@ -99,14 +103,21 @@ function Which({ tested, campaign, open }: { tested: Tested; campaign: CampaignR
             <div key={ad.number} className="aside said">
               <h3>{t('went.ask', { ad: name(ad) })}</h3>
               <p>{sayGot(ad, i18n)} {t(untold.length === 1 ? 'went.ask.one' : 'went.ask.other', { n: untold.length })}</p>
-              <div className="actions"><Link className="btn primary" to={open('untold')} preventScrollReset>{t('went.ask.tell')}</Link>{off(ad)}</div>
+              <div className="actions"><Link className="btn primary" to={open('untold')} preventScrollReset>{t('went.ask.tell')}</Link>{turned(ad, false)}</div>
             </div>
           ))}
           {stop.map((ad) => (
             <div key={ad.number} className="aside said">
               <h3>{t('went.off', { ad: name(ad) })}</h3>
-              <p>{sayGot(ad, i18n)} {t(others === 1 ? 'went.off.rest.one' : 'went.off.rest.other')}</p>
-              <div className="actions"><OutLink to={ADS_PAGES.meta} look="primary">{t('went.off.meta')}</OutLink>{off(ad)}</div>
+              <p>{sayGot(ad, i18n)}{others > 0 && ` ${t(others === 1 ? 'went.off.rest.one' : 'went.off.rest.other')}`}</p>
+              <div className="actions"><OutLink to={ADS_PAGES.meta} look="primary">{t('went.off.meta')}</OutLink>{turned(ad, false)}</div>
+            </div>
+          ))}
+          {again.map((ad) => (
+            <div key={ad.number} className="aside said">
+              <h3>{t('went.again', { ad: name(ad) })}</h3>
+              <p>{sayGot(ad, i18n)} {t('went.again.why')}</p>
+              <div className="actions"><OutLink to={ADS_PAGES.meta} look="primary">{t('went.again.meta')}</OutLink>{turned(ad, true)}</div>
             </div>
           ))}
         </>
@@ -126,7 +137,7 @@ function Went({ ad, widest, tested: { test, most }, campaign }: { ad: AdNow; wid
   const people = campaign.channel === 'shop' ? 'clicks' : 'chats';
   const said = { spent: pesos(spent, i18n), n: formatNumber(contacts, i18n), orders: sayOrders(orders, i18n) };
   const why = (): string | null => {
-    if (state === 'stopped') return row?.stopped_on == null ? null : t('went.why.stopped', { day: dayName(row.stopped_on, locale) });
+    if (state === 'stopped' || state === 'again') return row?.stopped_on == null ? null : t('went.why.stopped', { day: dayName(row.stopped_on, locale) });
     if (state === 'unwritten' || state === 'best') return t(`went.why.${state}`);
     if (!isRunning || state === 'unknown' || most === null) return null;
     if (state === 'early') return t(orders > 0 && spent <= most * orders ? 'went.why.few' : 'went.why.early');
@@ -150,7 +161,7 @@ function Went({ ad, widest, tested: { test, most }, campaign }: { ad: AdNow; wid
           </>
         )}
         {why() !== null && <p className="muted small">{why()}</p>}
-        {state === 'stopped' && row !== undefined && <div className="actions"><OnOff campaign={campaign} ad={row} label={`${t('went.on.again')}: ${t(`camp.angle.${angle}`)}`} on /></div>}
+        {(state === 'stopped' || state === 'again') && row !== undefined && <div className="actions"><OnOff campaign={campaign} ad={row} label={t('went.on.again')} name={t(`camp.angle.${angle}`)} on look="quiet" /></div>}
       </div>
     </li>
   );

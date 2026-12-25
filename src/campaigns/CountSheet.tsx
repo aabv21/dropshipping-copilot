@@ -6,12 +6,13 @@ import { parseAmount } from '../../supabase/functions/_shared/money.ts';
 import { dayOf, moveDay } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
-import { ENTRIES, useWriteEntry } from '../ledger/useEntries.ts';
+import { ENTRIES, useEntries, useWriteEntry } from '../ledger/useEntries.ts';
 import { readAgain } from '../lib/readAgain.ts';
 import { CheckForm, type Problem } from '../market/CheckForm.tsx';
 import { formatNumber, pesos } from '../market/words.ts';
 import type { Tested } from '../trials/useTested.ts';
 import { useWriteTest } from '../trials/useTests.ts';
+import { DataNotice } from '../ui/DataNotice.tsx';
 import { Field } from '../ui/Field.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { type CampaignRow, useWriteAds } from './useCampaign.ts';
@@ -30,6 +31,7 @@ export function CountSheet({ tested: { test, figures: { spent: noted, unwritten 
   const { change } = useWriteTest();
   const ads = usedAds(campaign);
   const today = dayOf(new Date());
+  const entries = useEntries({ from: test.started_on, to: test.stopped_on ?? today });
   // One per panel, so trying again after a lost answer can't write it twice.
   const [id] = useState(() => crypto.randomUUID());
   const [spent, setSpent] = useState(() => new Map(ads.map(({ number, spent_minor: minor }) => [number, minor === null ? '' : digits(pesos(minor, i18n))])));
@@ -41,6 +43,8 @@ export function CountSheet({ tested: { test, figures: { spent: noted, unwritten 
   const read = ads.map((ad) => ({ ad, amount: amountOf(spent.get(ad.number)), people: contacts.get(ad.number)?.trim() ?? '' }));
   const sum = read.some(({ amount }) => amount === null) ? null : read.reduce((total, { amount }) => total + (amount ?? 0), 0);
   const left = sum === null ? 0 : sum - noted;
+  /** What was spent on ads those days with no product: it may be this same money. */
+  const loose = entries.data?.filter(({ type, product_id }) => type === 'ad_spend' && product_id === null).reduce((total, { main_minor }) => total + main_minor, 0) ?? 0;
 
   const problem = (): Problem => {
     for (const { ad: { number }, amount, people } of read) {
@@ -63,13 +67,16 @@ export function CountSheet({ tested: { test, figures: { spent: noted, unwritten 
     // The accounts have all that Meta says, so no day is missing.
     return unwritten.length === 0 ? null : change(test.id, { ads_complete_to: test.stopped_on ?? moveDay(today, -1) });
   };
+  if (entries.data === undefined) return <Sheet title={t('went.count')} onClose={onClose}><DataNotice query={entries} /></Sheet>;
   const said = sum === null ? null : { sum: pesos(sum, i18n), noted: pesos(noted, i18n), left: pesos(left, i18n) };
   return (
     <Sheet title={t('went.count')} onClose={onClose}>
       <p>{t('went.count.what')} <Link to="/ledger/import?what=ads">{t('went.count.file')}</Link></p>
       <CheckForm problem={problem} save={save} onDone={onClose} buttons={(busy) => {
-        const button = (label: MessageKey, only: boolean) => <button type="submit" className={`btn ${only ? '' : 'primary'}`} aria-disabled={busy} onClick={() => { if (!busy) onlySave.current = only; }}>{t(label)}</button>;
-        return left > 0 ? <>{button('went.count.both', false)}{button('went.count.only', true)}</> : button('guide.save.one', false);
+        const button = (label: MessageKey, only: boolean) => <button type="submit" className={`btn ${only === (loose > 0) ? 'primary' : ''}`} aria-disabled={busy} onClick={() => { if (!busy) onlySave.current = only; }}>{t(label)}</button>;
+        if (left <= 0) return button('guide.save.one', false);
+        // Enter presses the first one, so it is never the one that could write the same money twice.
+        return loose > 0 ? <>{button('went.count.only', true)}{button('went.count.both', false)}</> : <>{button('went.count.both', false)}{button('went.count.only', true)}</>;
       }}>
         {(errorOf) => (
           <>
@@ -85,6 +92,7 @@ export function CountSheet({ tested: { test, figures: { spent: noted, unwritten 
               </fieldset>
             ))}
             {said !== null && <p>{t(left > 0 ? 'went.count.more' : left === 0 ? 'went.count.same' : 'went.count.less', said)}</p>}
+            {left > 0 && loose > 0 && <p>{t('went.count.loose', { loose: pesos(loose, i18n) })} <Link to="/ledger">{t('went.count.loose.go')}</Link></p>}
           </>
         )}
       </CheckForm>

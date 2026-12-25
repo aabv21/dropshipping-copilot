@@ -36,7 +36,7 @@ export interface Known {
 type Step =
   /** `ads` when none of those still on is worth it. */
   | { do: 'stop'; product: string; id: string; why: 'limit' | 'bad' | 'ads'; left: number }
-  | { do: 'stop_ad'; product: string; id: string; ad: number; angle: AdNow['angle']; spent: number; orders: number }
+  | { do: 'stop_ad' | 'start_ad'; product: string; id: string; ad: number; angle: AdNow['angle']; spent: number; orders: number }
   | { do: 'write_ads' | 'test'; product: string; id: string }
   | { do: 'confirm'; orders: number }
   | { do: 'check' };
@@ -89,11 +89,12 @@ function toDo({ late, tested, budget, products }: Known): Fact {
   return { key: 'todo', steps: [
     ...running.flatMap(({ health: goes, name, test, figures: { spent }, ads }): Step[] => {
       const about = { product: name, id: test.product_id };
-      const { stop, isOver } = adviceOf(ads ?? []);
+      const { stop, again, isOver } = adviceOf(ads ?? []);
+      const oneOf = (what: 'stop_ad' | 'start_ad') => (ad: AdNow): Step => ({ do: what, ...about, ad: ad.number, angle: ad.angle, spent: ad.spent, orders: ad.orders });
       const why = goes === 'limit' || goes === 'bad' ? goes : isOver ? 'ads' : null;
       if (why !== null) return [{ do: 'stop', ...about, why, left: Math.max(0, test.loss_limit - spent) }];
       return [
-        ...stop.map((ad): Step => ({ do: 'stop_ad', ...about, ad: ad.number, angle: ad.angle, spent: ad.spent, orders: ad.orders })),
+        ...stop.map(oneOf('stop_ad')), ...again.map(oneOf('start_ad')),
         ...(goes === 'unwritten' ? [{ do: 'write_ads', ...about } as const] : []),
       ];
     }),

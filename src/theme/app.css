@@ -250,7 +250,7 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .text > * + h2, .text > div + div { margin-top: 1rem; }
 /* How an ad would look, without copying any network: what is read first, the picture and the button. */
 .adview { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; background: var(--surface); }
-.adview > p { padding: .75rem .875rem; overflow-wrap: anywhere; }
+.adview > p { padding: .75rem .875rem; overflow-wrap: anywhere; white-space: pre-line; }
 .adview > .rest { display: grid; place-content: center; min-height: 11rem; background: var(--bg); color: var(--textMuted); text-align: center; }
 .adview > .shot { border-radius: 0; }
 .adview .foot { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: space-between; padding: .625rem .875rem; border-top: 1px solid var(--border); }

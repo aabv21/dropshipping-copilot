@@ -43,6 +43,8 @@ export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow
   const campaign = useAdsOn(product.name === null ? product.id : '', placed);
   // Of those ads and no others: with another product or another day, what was said before no longer holds.
   const ad = campaign !== undefined && adPicked.campaign === campaign.id ? usedAds(campaign).find(({ number }) => number === adPicked.number)?.number ?? null : null;
+  // While its ads can't be read, what it had is sent again: a change of price can't take it away.
+  const kept = campaign === undefined && order?.product_id === product.id && order.campaign_id !== null && order.ad_number !== null ? { p_campaign: order.campaign_id, p_ad: order.ad_number } : {};
   const amount = parseAmount(amountText, 'COP', locale) ?? 0;
   const count = /^\d{1,5}$/.test(units.trim()) ? Number(units) : 0;
   /** The first thing that happened to it after being placed. */
@@ -73,7 +75,7 @@ export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow
       const failure = await save({
         p_id: id, p_product: picked.id, p_units: count, p_amount: amount, p_placed_on: placed,
         ...(note.trim() !== '' && { p_note: note.trim() }),
-        ...(campaign !== undefined && ad !== null && { p_campaign: campaign.id, p_ad: ad }),
+        ...(campaign !== undefined && ad !== null ? { p_campaign: campaign.id, p_ad: ad } : kept),
         // Always said for a new one: a first try whose answer was lost may have left it in another state.
         ...(order === undefined && { p_state: state, p_state_day: state === 'placed' ? placed : since }),
       });

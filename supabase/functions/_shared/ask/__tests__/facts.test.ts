@@ -98,6 +98,11 @@ describe('what to do now', () => {
       expect(steps([35_000, 35_000, 10_000], ad(1, 'stop'), ad(2, 'best'), ad(3, 'early'))).toEqual([off]);
       expect(steps([35_000], ad(1, 'stop'), ad(2, 'best'))).toEqual([off, { do: 'write_ads', product: 'Lámpara', id: 'p-a' }]);
     });
+    it('says which one to turn on again, but not in a test that has to stop', () => {
+      const on = { do: 'start_ad', product: 'Lámpara', id: 'p-a', ad: 2, angle: 'problem', spent: 54_000, orders: 5 };
+      expect(steps([35_000, 35_000, 10_000], ad(1, 'stop'), ad(2, 'again', 54_000, 5))).toEqual([off, on]);
+      expect(steps([110_000, 100_000], ad(1, 'early'), ad(2, 'again', 54_000, 5))).toMatchObject([{ do: 'stop', why: 'limit' }]);
+    });
     it('says to stop the test when none of those still on is worth it', () => {
       expect(steps([35_000, 35_000, 10_000], ad(1, 'stop'), ad(2, 'stopped'))).toEqual([{ do: 'stop', product: 'Lámpara', id: 'p-a', why: 'ads', left: 130_000 }]);
     });
