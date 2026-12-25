@@ -12,7 +12,7 @@ import { type Check, useChecks } from '../market/useChecks.ts';
 import { useJudge } from '../market/useJudge.ts';
 import { pesos, signed } from '../market/words.ts';
 import { HealthChip } from '../trials/TestLine.tsx';
-import { sayOrders } from '../trials/words.ts';
+import { sayGot, sayOrders } from '../trials/words.ts';
 import { Icon } from '../ui/Icon.tsx';
 
 type Of<Key extends Fact['key']> = Extract<Fact, { key: Key }>;
@@ -57,9 +57,10 @@ function ToDo({ fact: { steps } }: { fact: Of<'todo'> }) {
   if (steps.length === 0) return <p>{t('talk.todo.none')}</p>;
   const say = (step: Of<'todo'>['steps'][number]): { title: string; text: string; go: MessageKey; to: string } => {
     switch (step.do) {
+      case 'stop_ad': return { title: t('talk.todo.ad', { ad: t(`camp.angle.${step.angle}`), product: step.product }), text: sayGot(step, i18n), go: 'went.see', to: `/radar/${step.id}/results` };
       case 'stop': return step.why === 'limit'
         ? { title: t('talk.todo.stop', { product: step.product }), text: `${t('stop.limit')}.`, go: 'talk.see.test', to: `/radar/${step.id}` }
-        : { title: t('talk.todo.bad', { product: step.product }), text: `${t('test.bad')}. ${t('test.bad.save', { left: pesos(step.left, i18n) })}`, go: 'talk.see.test', to: `/radar/${step.id}` };
+        : { title: t('talk.todo.bad', { product: step.product }), text: `${step.why === 'ads' ? t('went.over.why') : `${t('test.bad')}.`} ${t('test.bad.save', { left: pesos(step.left, i18n) })}`, go: 'talk.see.test', to: `/radar/${step.id}` };
       case 'write_ads': return { title: t('talk.todo.write', { product: step.product }), text: t('test.unwritten.now'), go: 'test.unwritten.write', to: `/radar/${step.id}` };
       case 'confirm': return { title: t(step.orders === 1 ? 'talk.todo.confirm.one' : 'talk.todo.confirm.other', { n: step.orders }), text: t(step.orders === 1 ? 'talk.todo.late.one' : 'talk.todo.late.other'), go: 'talk.see.orders', to: '/ledger/orders' };
       case 'test': return { title: t('talk.todo.test'), text: t('talk.todo.best', { product: step.product }), go: 'talk.see.product', to: `/radar/${step.id}` };

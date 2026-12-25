@@ -8,19 +8,20 @@ import { CheckForm, type Problem } from '../market/CheckForm.tsx';
 import { ProductPicker } from '../products/ProductPicker.tsx';
 import { type PickedProduct, type Product, useProducts } from '../products/useProducts.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
-import { EXPENSES, type Field, FIELDS, guessColumns, type ImportKind, isPersonal, STATES } from './columns.ts';
+import { type AdSpend, toAds } from './ads.ts';
+import { EXPENSES, type Field, FIELDS, guessColumns, type ImportKind, isForeign, isPersonal, STATES } from './columns.ts';
 import { withIds } from './ids.ts';
 import { type Answers, type DayOrder, productLike, questionsOf, toExpenses, toOrders, type Wrong } from './rows.ts';
 import { simple, type Table } from './table.ts';
 import type { Picks, Rows } from './useBring.ts';
 
 /** A file whose columns were understood, ready to be looked at. */
-export interface Understood { total: number; batch: Rows; picks: Picks; problems: readonly Wrong[]; repeated: number; skipped: number }
+export interface Understood { total: number; batch: Rows | { kind: 'ads'; rows: readonly AdSpend[] }; picks: Picks; problems: readonly Wrong[]; repeated: number; skipped: number }
 
 type Meaning = OrderState | EntryType | 'skip';
 const ORDER_STATES = new Map<OrderState, MessageKey>([['placed', 'orders.placed'], ['shipped', 'orders.shipped'], ['delivered', 'order.step.delivered'], ['returned', 'order.step.returned'], ['cancelled', 'order.step.cancelled']]);
 /** What has to be said of a file of each kind. Of an order, also its product: without one it can't be saved. */
-const NEEDED: Record<ImportKind, readonly Field[]> = { orders: ['day', 'amount'], expenses: ['day', 'amount'] };
+const NEEDED: Record<ImportKind, readonly Field[]> = { orders: ['day', 'amount'], expenses: ['day', 'amount'], ads: ['day', 'ad', 'amount'] };
 /** More than this many different texts is a column of something else, and nobody would answer that many questions. */
 const MOST_MEANINGS = 30;
 const MOST_PRODUCTS = 200;
@@ -40,7 +41,9 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
   const headerOf = (index: number) => table.headers[index]?.trim() || t('import.column.unnamed', { n: index + 1 });
   const columnOf = (field: Field) => [...columns].find(([, one]) => one === field)?.[0];
   const kindField = kind === 'orders' ? 'state' : 'kind';
-  const asked = questionsOf(table, columns, kindField);
+  const found = questionsOf(table, columns, kindField);
+  // Whose ads they are is asked in the review: most of them have the name that the app gave them.
+  const asked = kind === 'ads' ? { ...found, kinds: [], products: [] } : found;
   const meanings: readonly (readonly [Meaning, string])[] = kind === 'orders' ? [...ORDER_STATES].map(([state, label]) => [state, t(label)]) : EXPENSES.map((type) => [type, t(`type.${type}`)]);
   const meaningOf = (word: string) => meant.get(word) ?? (kind === 'orders' ? STATES.get(word) : meanings.find(([, label]) => simple(label) === word)?.[0]) ?? '';
 
@@ -58,7 +61,10 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
 
   const problem = (): Problem => {
     const missing = NEEDED[kind].find((field) => columnOf(field) === undefined);
+    if (missing === 'day' && kind === 'ads') return { field: 'column-0', text: t('import.missing.byday') };
     if (missing !== undefined) return { field: 'column-0', text: t('import.missing.column', { field: t(FIELDS[kind].get(missing) ?? 'import.pick') }) };
+    const amount = headerOf(columnOf('amount') ?? 0);
+    if (isForeign(amount)) return { field: 'column-0', text: t('import.foreign', { column: amount }) };
     if (manyMeanings !== null || manyProducts !== null) return { text: manyMeanings ?? manyProducts ?? '' };
     if (typeof asked.day !== 'string' && order === undefined) return { field: 'order', text: t('import.missing.order') };
     const unsaid = asked.kinds.find(([word]) => meaningOf(word) === '');
@@ -78,6 +84,9 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
     if (kind === 'orders') {
       const { orders, ...rest } = toOrders(table, columns, answers);
       onDone({ total, picks, ...rest, batch: { kind, rows: await withIds('order', orders) } });
+    } else if (kind === 'ads') {
+      const { spending, problems } = toAds(table, columns, answers);
+      onDone({ total, picks, problems, repeated: 0, skipped: 0, batch: { kind, rows: spending } });
     } else {
       const { expenses, ...rest } = toExpenses(table, columns, answers);
       onDone({ total, picks, ...rest, repeated: 0, batch: { kind, rows: await withIds('expense', expenses) } });
@@ -136,7 +145,7 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
                   </fieldset>
                 </>
               )}
-              <h2>{t(kind === 'orders' ? 'import.states' : 'import.kinds')}</h2>
+              {asked.kinds.length > 0 && <h2>{t(kind === 'orders' ? 'import.states' : 'import.kinds')}</h2>}
               {manyMeanings === null ? (
                 <table className="parts columns-of">
                   <tbody>

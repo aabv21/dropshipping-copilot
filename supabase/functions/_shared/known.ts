@@ -1,5 +1,7 @@
 import type { KnownProduct } from './ask/facts.ts';
 import { testsAvailable } from './budget.ts';
+import { type AdNow, compareAds } from './campaign/compare.ts';
+import type { Angle } from './campaign/write.ts';
 import { daysBetween } from './days.ts';
 import type { Observation } from './decision/facts.ts';
 import { type Answers, QUESTIONS } from './decision/score.ts';
@@ -64,21 +66,32 @@ const UNKNOWN: Costs = { price: null, cost: null, fees: null, shipping: null, ba
 /** The columns of a test. `price` is what it was sold for when it began, if the person had said. */
 export type TestColumns = Test & { price: number | null; reason: string | null };
 
+/** The ads a test began with, which has the same id. */
+export interface CampaignColumns { id: string; ads: readonly { number: number; angle: string; used: boolean; spent_minor: number | null; contacts: number | null; stopped_on: string | null }[] }
+
 /** A test and all that is known of it today. */
 export interface Tested<T extends TestColumns = TestColumns> {
   test: T; name: string; figures: TestFigures;
   /** What each order may cost in ads. Null while the numbers of the product are missing. */
   most: number | null;
   health: ReturnType<typeof health>; phase: ReturnType<typeof phase>; outcome: ReturnType<typeof outcome>;
+  /** How each of its ads goes against the others. Null when they weren't prepared here. */
+  ads: AdNow[] | null;
   /** What the product has spent this month with money of its own. */
   ownSpent: number;
   /** What it teaches, once it won or lost. */
   result: Result | null;
 }
 
+function adsNow({ stopped_on: end, loss_limit: limit }: Test, ads: CampaignColumns['ads'], placed: TestFigures, most: number | null): AdNow[] {
+  // Once the test is over they are all off, and what matters is which one sold.
+  const results = ads.map(({ number, spent_minor: spent, contacts, stopped_on: off }) => ({ number, spent, contacts, stopped: end === null && off !== null }));
+  return compareAds(results, placed, { most, limit }).map((ad, index) => ({ ...ad, angle: ads[index]?.angle as Angle }));
+}
+
 /** Every test with its figures, in the same order. `entries` and `orders` are all those of their products since the first one began. */
-export function testedOf<T extends TestColumns>(tests: readonly T[], { checks, entries, orders, own, today }: {
-  checks: readonly Pick<Check, 'id' | 'name' | 'niche' | 'costs'>[]; entries: readonly TestEntry[]; orders: readonly TestOrder[]; own: Own | undefined; today: string;
+export function testedOf<T extends TestColumns>(tests: readonly T[], { checks, entries, orders, campaigns, own, today }: {
+  checks: readonly Pick<Check, 'id' | 'name' | 'niche' | 'costs'>[]; entries: readonly TestEntry[]; orders: readonly TestOrder[]; campaigns: readonly CampaignColumns[]; own: Own | undefined; today: string;
 }): Tested<T>[] {
   const month = entries.filter(({ day }) => day.slice(0, 7) === today.slice(0, 7));
   const { grown } = adsForTests(month, tests);
@@ -90,7 +103,8 @@ export function testedOf<T extends TestColumns>(tests: readonly T[], { checks, e
     const went = outcome(test, figures, today);
     const result = check === undefined || (went !== 'won' && went !== 'lost') ? null
       : { test: test.id, product: check.id, niche: check.niche, price: test.price, outcome: went, reason: test.reason as Reason | null, finished_on: finishedOn(test, figures) };
-    return { test, name: check?.name ?? '', figures, most, health: health(test, figures, most), phase: phase(test, figures, today), outcome: went, result, ownSpent: grown.get(test.product_id) ?? 0 };
+    const used = campaigns.find(({ id }) => id === test.id)?.ads.filter((ad) => ad.used) ?? [];
+    return { test, name: check?.name ?? '', figures, ads: used.length === 0 ? null : adsNow(test, used, figures, most), most, health: health(test, figures, most), phase: phase(test, figures, today), outcome: went, result, ownSpent: grown.get(test.product_id) ?? 0 };
   });
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type Costs, verdict } from '../../decision/verdict.ts';
 import { kpis } from '../../kpis.ts';
+import type { AdNow } from '../../campaign/compare.ts';
 import { health, type Test, testFigures } from '../../outcome.ts';
 import { factOf, type Known, whatIf } from '../facts.ts';
 
@@ -13,7 +14,7 @@ type Order = Known['orders'][number];
 let next = 0;
 const entry = (type: Entry['type'], main_minor: number, row: Partial<Entry> = {}): Entry => ({ id: `e${String(next++)}`, type, main_minor, day: '2026-12-20', order_id: null, product_id: null, reverses: null, ...row });
 const order = (state: Order['state'], row: Partial<Order> = {}): Order =>
-  ({ id: `o${String(next++)}`, state, amount_minor: 89_900, placed_on: '2026-12-10', delivered_on: state === 'delivered' ? '2026-12-14' : null, returned_on: null, product_id: 'p-brush', units: 1, ...row });
+  ({ id: `o${String(next++)}`, state, amount_minor: 89_900, placed_on: '2026-12-10', delivered_on: state === 'delivered' ? '2026-12-14' : null, returned_on: null, product_id: 'p-brush', units: 1, campaign_id: null, ad_number: null, ...row });
 
 const nothing: Known = { today: TODAY, from: '2026-10-01', entries: [], orders: [], late: 0, tested: [], budget: { tests: 3, free: 690_000 }, products: [], names: new Map([['p-brush', 'Cepillo'], ['p-lamp', 'Lámpara']]) };
 const known = (some: Partial<Known>): Known => ({ ...nothing, ...some });
@@ -39,7 +40,7 @@ function tested(id: string, name: string, spent: readonly number[], { limit = 21
   const test: Test = { id: `t-${id}`, product_id: id, loss_limit: limit, daily: 35_000, started_on: '2026-12-20', stopped_on: stopped ? '2026-12-22' : null, own_budget: null, ads_complete_to: null };
   const entries = spent.map((amount, index) => entry('ad_spend', amount, { product_id: id, day: `2026-12-${String(20 + index)}` }));
   const figures = testFigures(test, { entries, orders: [], costs: PRINTER, today: TODAY });
-  return { test, name, figures, most: 40_000, health: health(test, figures, 40_000), phase: stopped ? 'finished' : 'running' };
+  return { test, name, figures, ads: null, most: 40_000, health: health(test, figures, 40_000), phase: stopped ? 'finished' : 'running' };
 }
 
 describe('what was left of the month', () => {
@@ -83,6 +84,29 @@ describe('what to do now', () => {
       { do: 'confirm', orders: 2 },
       { do: 'test', product: 'Lámpara', id: 'p-lamp' },
     ] });
+  });
+
+  describe('with the ads of a test', () => {
+    const ad = (number: number, state: AdNow['state'], spent = 54_000, orders = 1): AdNow => ({ number, angle: 'problem', spent, contacts: 9, orders, each: orders === 0 ? null : spent / orders, state });
+    const steps = (spent: number[], ...ads: AdNow[]) => {
+      const fact = factOf('todo', known({ budget: { tests: 0, free: 0 }, tested: [{ ...tested('p-a', 'Lámpara', spent), ads }] }));
+      return fact.key === 'todo' ? fact.steps : [];
+    };
+    const off = { do: 'stop_ad', product: 'Lámpara', id: 'p-a', ad: 1, angle: 'problem', spent: 54_000, orders: 1 };
+
+    it('says which one to turn off, and the days to write after it', () => {
+      expect(steps([35_000, 35_000, 10_000], ad(1, 'stop'), ad(2, 'best'), ad(3, 'early'))).toEqual([off]);
+      expect(steps([35_000], ad(1, 'stop'), ad(2, 'best'))).toEqual([off, { do: 'write_ads', product: 'Lámpara', id: 'p-a' }]);
+    });
+    it('says to stop the test when none of those still on is worth it', () => {
+      expect(steps([35_000, 35_000, 10_000], ad(1, 'stop'), ad(2, 'stopped'))).toEqual([{ do: 'stop', product: 'Lámpara', id: 'p-a', why: 'ads', left: 130_000 }]);
+    });
+    it('says nothing of one while it isn’t known where the orders came from', () => {
+      expect(steps([35_000, 35_000, 10_000], ad(1, 'ask'), ad(2, 'early'))).toEqual([]);
+    });
+    it('and says it once, when the whole test has to stop', () => {
+      expect(steps([100_000, 100_000, 10_000], ad(1, 'stop'), ad(2, 'early'))).toMatchObject([{ do: 'stop', why: 'limit' }]);
+    });
   });
 
   it('never proposes a product that was already tested, or put aside', () => {

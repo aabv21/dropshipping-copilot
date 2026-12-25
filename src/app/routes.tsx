@@ -35,6 +35,7 @@ export const routes: RouteObject[] = [
       { path: 'radar', element: <RadarScreen /> },
       { path: 'radar/:id', element: <ProductScreen /> },
       { path: 'radar/:id/check', element: <ProductScreen part="check" /> },
+      { path: 'radar/:id/results', element: <ProductScreen part="results" /> },
       { path: 'radar/:id/ads', element: <CampaignScreen /> },
       { path: 'radar/:id/ads/:number', element: <CampaignScreen /> },
       { path: 'camera', element: <CameraScreen /> },

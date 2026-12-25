@@ -42,6 +42,8 @@ test('what to do comes in order, each thing with where to do it', () => {
 });
 
 test('one order, and nothing at all', () => {
+  expect(shown({ key: 'todo', steps: [{ do: 'stop_ad', product: 'Lámpara', id: 'p-4', ad: 1, angle: 'problem', spent: 54_000, orders: 1 }] })).toContain('Apaga «El problema» de LámparaGastó $ 54.000 y trajo 1 pedido.');
+  expect(shown({ key: 'todo', steps: [{ do: 'stop', product: 'Lámpara', id: 'p-4', why: 'ads', left: 39_000 }] })).toContain('Ninguno de los anuncios que siguen prendidos se paga.');
   expect(shown({ key: 'todo', steps: [{ do: 'confirm', orders: 1 }] })).toContain('Confirma 1 pedidoLleva más de 5 días en camino. ¿Llegó o volvió?');
   expect(shown({ key: 'todo', steps: [] })).toBe('Por ahora, nada. Este mes no te alcanza para otra prueba.');
 });

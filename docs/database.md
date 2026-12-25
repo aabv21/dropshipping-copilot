@@ -11,7 +11,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `entitlements` | premium access: a grant by the owner, a purchase, or both | read their row |
 | `exchange_rates` | the official dollar rate of each day | read all |
 | `products` | what a person sells | read, add and rename theirs |
-| `orders` | each sale, from the day it is placed until it arrives or comes back | read theirs; change them with the functions below |
+| `orders` | each sale, from the day it is placed until it arrives or comes back, and the ad it came from, if the person says | read theirs; change them with the functions below |
 | `ledger_entries` | every amount in or out, written once | read theirs; add with the functions below |
 | `time_entries` | minutes worked | read, add and delete theirs |
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
@@ -49,7 +49,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 
 | Function | What it does |
 |---|---|
-| `save_order` | adds an order, or changes what it says |
+| `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product |
 | `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |

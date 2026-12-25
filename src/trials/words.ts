@@ -2,8 +2,13 @@ import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import type { CostPart } from '../../supabase/functions/_shared/outcome.ts';
 import { dayName } from '../i18n/dates.ts';
 import type { I18n } from '../i18n/index.ts';
+import { pesos } from '../market/words.ts';
 
 export const sayOrders = (n: number, { t }: I18n) => t(n === 1 ? 'report.orders.one' : 'report.orders.other', { n });
+
+/** What an ad spent and brought. */
+export const sayGot = ({ spent, orders }: { spent: number; orders: number }, i18n: I18n) =>
+  i18n.t(orders === 0 ? 'went.got.none' : 'went.got', { spent: pesos(spent, i18n), orders: sayOrders(orders, i18n) });
 
 /** The days of a test with no ads written: how many, and the first one. */
 export const sayUnwritten = ([first = '', ...others]: readonly string[], { locale, t }: I18n) =>

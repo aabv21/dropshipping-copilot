@@ -36,7 +36,7 @@ export function entryRow(row: Partial<EntryRow> = {}): EntryRow {
 /** An order as the database keeps it: placed today, unless it says otherwise. */
 export const orderRow = (row: Partial<OrderRow> = {}): OrderRow => ({
   id: crypto.randomUUID(), product_id: 'p-brush', units: 1, amount_minor: 89_900, state: 'placed', placed_on: '2026-12-23',
-  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, ...row,
+  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, campaign_id: null, ad_number: null, ...row,
 });
 
 /** A product being checked, with nothing found out yet. Its name comes from the product. */
@@ -131,7 +131,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     return done();
   };
   const saveOrder = (args: OrderArgs) => {
-    const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null };
+    const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null, campaign_id: args.p_campaign ?? null, ad_number: args.p_ad ?? null };
     let order = server.orders.find(({ id }) => id === args.p_id);
     if (order === undefined) server.orders.push(order = orderRow({ id: args.p_id }));
     Object.assign(order, said);

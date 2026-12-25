@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import { useI18n } from '../i18n/index.ts';
@@ -22,8 +22,9 @@ interface Opened { n: number; name: string; table: Table }
 export function ImportScreen() {
   const { locale, t } = useI18n();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { busy, error, run } = useTask<ReadProblem>();
-  const [kind, setKind] = useState<ImportKind>('orders');
+  const [kind, setKind] = useState<ImportKind>(params.get('what') === 'ads' ? 'ads' : 'orders');
   const [file, setFile] = useState<Opened | null>(null);
   const [understood, setUnderstood] = useState<Understood | null>(null);
   const [brought, setBrought] = useState<Brought | null>(null);
@@ -51,11 +52,11 @@ export function ImportScreen() {
         <nav aria-label={t('nav.money')}>{out}</nav>
         <h1>{t('import.title')}</h1>
         <section className="card">
-          <h2 ref={focusHere} tabIndex={-1}>{saved > 0 ? t(`import.done.${kind}.${plural(saved)}`, { n: saved }) : moved > 0 ? t(`import.done.moved.${plural(moved)}`, { n: moved }) : t('import.done.nothing')}</h2>
-          {saved > 0 && moved > 0 && <p>{t(`import.done.also.${plural(moved)}`, { n: moved })}</p>}
+          <h2 ref={focusHere} tabIndex={-1}>{saved > 0 ? t(`import.done.${kind}.${plural(saved)}`, { n: saved }) : kind === 'ads' && moved > 0 ? t('import.done.ads') : moved > 0 ? t(`import.done.moved.${plural(moved)}`, { n: moved }) : t('import.done.nothing')}</h2>
+          {kind !== 'ads' && saved > 0 && moved > 0 && <p>{t(`import.done.also.${plural(moved)}`, { n: moved })}</p>}
           <p>{t('import.done.later')}</p>
           <div className="actions">
-            <Link className="btn primary" to={kind === 'orders' ? '/ledger/orders' : '/ledger'}>{t(`import.see.${kind}`)}</Link>
+            <Link className="btn primary" to={brought.see ?? (kind === 'orders' ? '/ledger/orders' : '/ledger')}>{t(brought.see === undefined ? (kind === 'orders' ? 'import.see.orders' : 'import.see.expenses') : 'went.see')}</Link>
             <button type="button" className="btn quiet" onClick={again}>{t('import.again')}</button>
           </div>
         </section>
@@ -72,7 +73,8 @@ export function ImportScreen() {
         <>
           <section className="card">
             <p>{t('import.how')}</p>
-            <Ask question={t('import.what')} options={[['orders', 'import.orders'], ['expenses', 'import.expenses']]} chosen={kind} onPick={setKind} />
+            <Ask question={t('import.what')} options={[['orders', 'import.orders'], ['expenses', 'import.expenses'], ['ads', 'import.ads']]} chosen={kind} onPick={setKind} />
+            {kind === 'ads' && <p>{t('import.ads.how')}</p>}
             <p className="muted small">{t('import.limits', { mb: MOST_MB, rows })}</p>
             {error !== null && <p className="neg" role="alert">{t(`import.${error}`, { rows })}</p>}
             <div className="actions">{picker('import.choose', 'btn primary')}</div>

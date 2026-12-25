@@ -107,8 +107,11 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - One that looks like another written by hand, with the same product, day and price, is asked about, and left out unless the person says that it is another.
 - Several rows with the number of one order bring only the first: each one has the total of the whole order.
 - When the file doesn't say which day an order arrived, it is the day of the order, and the screen says so.
-- Only pesos. NOTE: a report in dollars would need the rate of each day; until then, those are written by hand.
+- Only pesos: a column that says another currency isn't read. NOTE: a report in dollars would need the rate of each day; until then, those are written by hand.
 - It saves in parts. If the connection drops, the screen says how many entered, and trying again finishes it.
+- **The ads of Meta** (`?what=ads`, `ads.ts`) are one row for each ad and day. An ad is known by the name that the guide gave it, whatever its capitals; one that isn't is brought only if the person says whose it is.
+  - A day goes to the accounts of its product only if nothing says it is there already: spending of that product, the days that the test has as complete, or as much spending with no product. Leaving a day out can be put right, and money written twice is hard to see. Today isn't brought, because it isn't over.
+  - The totals of each ad are changed only by a file that has the whole test. If it begins later, the person says whether anything was spent before. Numbers from a later day stay.
 
 ## Checking a product
 
@@ -138,6 +141,16 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - **Publishing is by hand** (`guide.ts`, `PublishStep.tsx`): what is typed in Meta can be copied, and what is picked there is only said. The names of Meta's options are in the catalogs, under `camp.meta.*`, because Meta changes them. The budget is a total with an end date: Meta doesn't charge more than a total.
 - **"I published them"** saves the three ads as they are and starts the test with the id of the campaign. From then on they are what was published, whatever the answers or the price say later, and the next ads of that product start clean.
 - The texts of the ads are always in Spanish, whatever the language of the app: they are for the customers.
+
+### Which ad sells
+
+`/radar/:id/results` compares the ads of a test (`AdsTab.tsx`) with what each one spent, which Meta knows, and its orders, which the app knows. The rules are in `_shared/campaign/compare.ts`; Home, the page of the test and the assistant say the same, through `adviceOf()`.
+
+- **The best one** has three orders or more, at a cost that pays off. **One to turn off** has spent at least what two orders may cost, and more than what its own orders pay for; never before a quarter of the limit, shared by the ads. With only one ad, the rule is that of the whole test.
+- **Orders that don't say their ad** are asked about first, if they could change the answer. Every order asks which ad it came from while that product has ads out; not knowing is an answer. The first message of the customer has the number of the ad.
+- **The app turns nothing off.** "I turned it off" writes the day, and can be undone. If none of those still on pays off, what has to stop is the test.
+- **The numbers of Meta are totals** since the ads began (`CountSheet.tsx`), so a day that was missed doesn't matter. If they add up to more than the accounts have, the difference can be written as today's spending, and the days before count as complete. If they add up to less, the app says so and changes nothing.
+- Two days later the numbers say little of today, and the screen asks for new ones before deciding.
 
 ## Testing a product
 

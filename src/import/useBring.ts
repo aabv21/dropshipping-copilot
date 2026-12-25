@@ -5,6 +5,7 @@ import type { MessageKey } from '../i18n/index.ts';
 import { failureOf } from '../ledger/failure.ts';
 import { ENTRIES } from '../ledger/useEntries.ts';
 import { isOffline } from '../lib/offlineCache.ts';
+import { readAgain } from '../lib/readAgain.ts';
 import { supabase } from '../lib/supabase.ts';
 import { ORDERS } from '../orders/useOrders.ts';
 import { type PickedProduct, useProductId } from '../products/useProducts.ts';
@@ -15,7 +16,7 @@ export type WithId<T> = T & { id: string };
 export type Rows = { kind: 'orders'; rows: readonly WithId<ImportOrder>[] } | { kind: 'expenses'; rows: readonly WithId<ImportExpense>[] };
 /** The product of the app that each text of the file is. */
 export type Picks = ReadonlyMap<string, PickedProduct>;
-export interface Brought { saved: number; moved: number; failure: MessageKey | null }
+export interface Brought { saved: number; moved: number; failure: MessageKey | null; /** Where to see it, if it isn't in the accounts. */ see?: string }
 
 /** The most that the database takes at a time. */
 const ORDERS_AT_A_TIME = 200;
@@ -68,7 +69,7 @@ export function useBring() {
     };
     const failure = await bring();
     // Only at the end: after each part, every list on screen would be read again. After a failure too, because some were saved.
-    await Promise.race([Promise.all([ORDERS, ENTRIES].map((queryKey) => client.invalidateQueries({ queryKey }))), new Promise((resolve) => { setTimeout(resolve, 3_000); })]);
+    await readAgain(client, ORDERS, ENTRIES);
     return { saved, moved, failure };
   }, [client, productId]);
 }

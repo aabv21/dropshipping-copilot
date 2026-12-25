@@ -10,7 +10,8 @@ export interface Test {
   ads_complete_to: string | null;
 }
 export type TestEntry = Entry & { product_id: string | null };
-export type TestOrder = Order & { product_id: string; units: number };
+/** `campaign_id` and `ad_number` say which ad it came from. Null when nobody said. */
+export type TestOrder = Order & { product_id: string; units: number; campaign_id: string | null; ad_number: number | null };
 /** The costs that can be taken from the numbers of the product when nobody wrote them down. */
 export type CostPart = 'product' | 'shipping' | 'fees';
 
@@ -19,6 +20,8 @@ export interface TestFigures {
   placed: number; arrived: number; back: number; onRoad: number;
   /** Null with no orders. */
   adsPerOrder: number | null;
+  /** How many each of its ads brought, and the ones that don't say. */
+  byAd: ReadonlyMap<number, number>; untold: string[];
   days: ReadonlyMap<string, { spent: number; orders: number }>;
   /** The last day one of its orders arrived or came back. */
   lastClosed: string | null;
@@ -36,7 +39,7 @@ export const ENOUGH_DELIVERED = 10;
 /** So many days after stopping, an order still on its way no longer keeps anyone waiting. */
 export const WAIT_DAYS = 30;
 /** With fewer orders, one more or one less changes everything. */
-const ENOUGH_PLACED = 3;
+export const ENOUGH_PLACED = 3;
 
 const hasLeft = (state: OrderState) => state === 'shipped' || state === 'delivered' || state === 'returned';
 
@@ -64,7 +67,7 @@ const sum = (entries: readonly Entry[]) => entries.reduce((total, { main_minor }
  * with no order counts on the days of the test. `tests` are the others of the person: a day shared by two is of the last one that began.
  */
 export function testFigures(test: Test, { entries, orders, costs, today, tests = [] }: { entries: readonly TestEntry[]; orders: readonly TestOrder[]; costs: Costs; today: string; tests?: readonly Test[] }): TestFigures {
-  const { product_id: product, started_on: from, stopped_on: to, ads_complete_to: complete } = test;
+  const { id, product_id: product, started_on: from, stopped_on: to, ads_complete_to: complete } = test;
   const later = tests.filter((other) => other.product_id === product && other.started_on > from).map((other) => other.started_on);
   const within = (day: string) => day >= from && (to === null || day <= to) && later.every((next) => day < next);
 
@@ -103,12 +106,18 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
     totals[part] += expected - paid;
   }
 
+  const byAd = new Map<number, number>();
+  // What starts with a campaign has its id. The ad of another one says nothing here.
+  const told = (order: TestOrder) => (order.campaign_id === id ? order.ad_number : null);
+  for (const number of placed.flatMap((order) => told(order) ?? [])) byAd.set(number, (byAd.get(number) ?? 0) + 1);
+
   const { income: cameIn, ...parts } = totals;
   const count = (wanted: OrderState) => placed.filter(({ state }) => state === wanted).length;
   const [arrived, back] = [count('delivered'), count('returned')];
   return {
     spent: parts.ads, placed: placed.length, arrived, back, onRoad: placed.length - arrived - back,
     adsPerOrder: placed.length === 0 ? null : parts.ads / placed.length,
+    byAd, untold: placed.filter((order) => told(order) === null).map((order) => order.id),
     days, lastClosed: placed.flatMap(({ delivered_on, returned_on }) => returned_on ?? delivered_on ?? []).sort().at(-1) ?? null,
     unwritten, cameIn, parts, kept: cameIn - Object.values(parts).reduce((total, part) => total + part, 0),
     supposed: [...supposed], missing: [...missing],

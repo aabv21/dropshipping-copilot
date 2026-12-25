@@ -265,6 +265,11 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .scene > .num { flex: none; width: 4.75rem; }
 .scene > .said { flex: 1 1 9rem; min-width: 0; }
 /* What to put in each part of another page. */
+/* What each ad took of the money. The best one is what the card is about, and stripes are money that brought too little. */
+.adline { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.adline .bar > span { background: var(--chart1); }
+.adline.best .bar > span { background: var(--accent); }
+.adline.off .bar > span { background: var(--lost), var(--chart5); }
 .copies { display: grid; grid-template-columns: minmax(0, 1fr); }
 .copies > div { padding: .625rem 0; border-bottom: 1px solid var(--border); }
 .copies > div:last-child { border-bottom: 0; }
@@ -293,6 +298,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 fieldset.card { border: 1px solid var(--border); padding: 1.125rem 1rem; }
 legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 .pick { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pick + .small { margin-top: .5rem; }
 .pick label { min-height: 2.75rem; padding: .5rem .875rem; display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; touch-action: manipulation; }
 .pick label:has(:checked) { background: var(--primary); color: var(--onPrimary); border-color: var(--primary); }
 .pick input { accent-color: var(--text); }

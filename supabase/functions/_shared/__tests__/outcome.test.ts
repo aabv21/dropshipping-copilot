@@ -13,7 +13,7 @@ const newTest = (fields: Partial<Test> = {}): Test => ({ id: 'test', product_id:
 const entry = (type: EntryType, main_minor: number, day = '2026-12-02', order_id: string | null = null): TestEntry => ({ type, main_minor, day, order_id, product_id: VACUUM });
 const order = (state: TestOrder['state'], fields: Partial<TestOrder> = {}): TestOrder => ({
   id: crypto.randomUUID(), product_id: VACUUM, units: 1, state, amount_minor: 119_900, placed_on: '2026-12-02',
-  delivered_on: state === 'delivered' ? '2026-12-06' : null, returned_on: state === 'returned' ? '2026-12-08' : null, ...fields,
+  delivered_on: state === 'delivered' ? '2026-12-06' : null, returned_on: state === 'returned' ? '2026-12-08' : null, campaign_id: null, ad_number: null, ...fields,
 });
 const times = <T>(count: number, make: () => T) => Array.from({ length: count }, make);
 const sales = (orders: readonly TestOrder[]) => orders.filter(({ state }) => state === 'delivered').map(({ id, amount_minor }) => entry('sale', amount_minor, '2026-12-06', id));
@@ -267,4 +267,21 @@ test('a result is known when its last order closed, or when waiting for them end
   expect(known([order('delivered', { delivered_on: '2026-12-03' })])).toBe('2026-12-04');
   expect(known([order('delivered'), order('returned')])).toBe('2026-12-08');
   expect(known([order('delivered'), order('shipped')])).toBe('2027-01-03');
+});
+
+describe('which ad each order came from', () => {
+  const from = (ad_number: number, fields: Partial<TestOrder> = {}) => order('placed', { campaign_id: 'test', ad_number, ...fields });
+  const orders = [
+    from(1), from(2), from(2, { state: 'returned', returned_on: '2026-12-08' }), order('placed', { id: 'untold' }),
+    // It has the ad of another test, so of this one it says nothing.
+    from(1, { id: 'other', campaign_id: 'before' }),
+    // Cancelled, or from before the test: it isn't one of its orders.
+    from(3, { state: 'cancelled' }), order('cancelled'), from(3, { placed_on: '2026-11-30' }),
+  ];
+  test('each order of the test counts for the ad it says', () => {
+    const { byAd, untold, placed } = see({}, orders, []);
+    expect([...byAd]).toEqual([[1, 1], [2, 2]]);
+    expect(untold).toEqual(['untold', 'other']);
+    expect(placed).toBe(5);
+  });
 });

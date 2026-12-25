@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 
 import { parseAmount } from '../../supabase/functions/_shared/money.ts';
 import { mayHaveSpent } from '../../supabase/functions/_shared/outcome.ts';
+import { AdAdvice } from '../campaigns/AdAdvice.tsx';
 import { dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
@@ -42,6 +43,7 @@ function HowItGoes({ tested, health, moved, onMoved }: { tested: Tested; health:
       {health === 'unwritten' && mayHaveSpent(test, tested.figures) >= test.loss_limit && <p>{t('test.unwritten.limit')}</p>}
       {health === 'unknown' && <div className="actions"><Link className="btn" to={`/radar/${test.product_id}/check?open=numbers`}>{t('money.fill')}</Link></div>}
       {health === 'bad' && <p>{t('test.bad.save', { left: pesos(test.loss_limit - spent, i18n) })}</p>}
+      <AdAdvice tested={tested} />
       {health === 'bad' && !goesOn ? (
         <div className="actions">
           <Link className="btn primary" to="?open=stop">{t('test.stop')}</Link>

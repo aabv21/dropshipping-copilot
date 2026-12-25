@@ -1,6 +1,8 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { AdsTab } from '../campaigns/AdsTab.tsx';
+import { useCampaigns } from '../campaigns/useCampaign.ts';
 import { dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { LearnedCard } from '../lessons/LearnedCard.tsx';
@@ -48,10 +50,12 @@ function Photo({ id, image }: { id: string; image: string | null }) {
   );
 }
 
-/** The product and, once it was tested, its two parts: how the test goes and what was found out before. */
-function Top({ check, tests, children }: { check: Check; tests: readonly TestRow[]; children?: ReactNode }) {
+/** The product and, once it was tested, its parts: how the test goes, which of its ads sells, and what was found out before. `shown` is the test on the page, if it isn't the last one. */
+function Top({ check, tests, shown = tests[0], children }: { check: Check; tests: readonly TestRow[]; shown?: TestRow | undefined; children?: ReactNode }) {
   const { t } = useI18n();
   const { data: photo = null } = usePhoto(check.id);
+  const { data: campaigns = [] } = useCampaigns();
+  const which = shown === tests[0] ? '' : `?test=${shown?.id ?? ''}`;
   return (
     <>
       <header className="top">
@@ -63,7 +67,8 @@ function Top({ check, tests, children }: { check: Check; tests: readonly TestRow
       </header>
       {tests.length > 0 && (
         <nav className="tabs" aria-label={check.name}>
-          <NavLink to={`/radar/${check.id}`} end>{t('test.tab')}</NavLink>
+          <NavLink to={`/radar/${check.id}${which}`} end>{t('test.tab')}</NavLink>
+          {campaigns.some(({ id }) => id === shown?.id) && <NavLink to={`/radar/${check.id}/results${which}`}>{t('camp.tab')}</NavLink>}
           <NavLink to={`/radar/${check.id}/check`}>{t('check.tab')}</NavLink>
         </nav>
       )}
@@ -128,8 +133,8 @@ function Checked({ check, last, judging: { judge, own, learnedOf, without }, tes
   );
 }
 
-/** One product, from the first search to the answer, and then its tests. Once there is one it goes first, and `part` asks for the check. */
-export function ProductScreen({ part }: { part?: 'check' }) {
+/** One product, from the first search to the answer, and then its tests. Once there is one it goes first, and `part` asks for another one. */
+export function ProductScreen({ part }: { part?: 'check' | 'results' }) {
   const { t } = useI18n();
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -145,8 +150,8 @@ export function ProductScreen({ part }: { part?: 'check' }) {
     <>
       <nav aria-label={t('nav.radar')}><Link className="btn quiet" to="/radar"><Icon name="back" />{t('radar.back')}</Link></nav>
       {!showsTest && <DataNotice query={checks.data !== undefined && tests.isError ? tests : checks} />}
-      {showsTest && <Top check={check} tests={mine} />}
-      {showsTest && <TestScreen key={test.id} id={test.id} />}
+      {showsTest && <Top check={check} tests={mine} shown={test} />}
+      {showsTest && (part === 'results' ? <AdsTab key={test.id} id={test.id} /> : <TestScreen key={test.id} id={test.id} />)}
       {!showsTest && check !== undefined && judging !== undefined && isSettled(tests) && <Checked key={check.id} check={check} last={last} judging={judging} tests={mine} />}
       {check === undefined && checks.data !== undefined && <section className="card"><h1>{t('radar.missing')}</h1></section>}
     </>

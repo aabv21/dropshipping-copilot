@@ -27,7 +27,7 @@ test('the database and the app agree on which tests have a result', async () => 
       for (let one = 0; one < count; one += 1) {
         orders.push({
           id: crypto.randomUUID(), user_id, product_id, units: 1, amount_minor: 50_000, state, placed_on: ago(day), shipped_on: state === 'cancelled' ? null : ago(day),
-          delivered_on: state === 'delivered' ? ago(day) : null, returned_on: null, cancelled_on: state === 'cancelled' ? ago(day) : null,
+          delivered_on: state === 'delivered' ? ago(day) : null, returned_on: null, campaign_id: null, ad_number: null, cancelled_on: state === 'cancelled' ? ago(day) : null,
         });
       }
     };

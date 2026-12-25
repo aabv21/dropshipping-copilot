@@ -1,3 +1,4 @@
+import { adName } from '../../supabase/functions/_shared/campaign/guide.ts';
 import { ENOUGH_ORDERS, isTooSoon, kpis, type OrderState, type Period, productsOf, type TimeEntry } from '../../supabase/functions/_shared/kpis.ts';
 import type { I18n, MessageKey } from '../i18n/index.ts';
 import { isIncome, linesOf } from '../ledger/lines.ts';
@@ -38,11 +39,12 @@ function ordersSheet({ orders, names }: ReportData, { t }: I18n): Sheet {
   return {
     name: t('tabs.orders'),
     columns: [
-      column(t('num.product'), 32), column(t('report.units'), 10), column(t('form.cop'), 14), column(t('report.state'), 14), column(t('order.step.placed'), 13),
+      column(t('num.product'), 32), column(t('report.units'), 10), column(t('form.cop'), 14), column(t('report.ad'), 34), column(t('report.state'), 14), column(t('order.step.placed'), 13),
       column(t('order.step.shipped'), 13), column(t('order.step.delivered'), 13), column(t('order.step.returned'), 13), column(t('order.step.cancelled'), 13), column(t('form.note'), 40),
     ],
     rows: orders.toSorted((a, b) => a.placed_on.localeCompare(b.placed_on)).map((order) => [
-      names.get(order.product_id) ?? '', count(order.units), pesos(order.amount_minor), t(STATE[order.state]),
+      names.get(order.product_id) ?? '', count(order.units), pesos(order.amount_minor),
+      order.ad_number === null ? '' : adName(names.get(order.product_id) ?? '', order.ad_number), t(STATE[order.state]),
       day(order.placed_on), day(order.shipped_on), day(order.delivered_on), day(order.returned_on), day(order.cancelled_on), order.note,
     ]),
   };

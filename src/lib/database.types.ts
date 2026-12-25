@@ -233,17 +233,23 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "amount_minor": number,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"state": string,"units": number,"updated_at": string,"user_id": string
+                    "ad_number": number | null,"amount_minor": number,"campaign_id": string | null,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"state": string,"units": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_minor": number,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units": number,"updated_at"?: string,"user_id": string
+                    "ad_number"?: number | null,"amount_minor": number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units": number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "amount_minor"?: number,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units"?: number,"updated_at"?: string,"user_id"?: string
+                    "ad_number"?: number | null,"amount_minor"?: number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "orders_ad_fkey"
+      columns: ["user_id","campaign_id","ad_number"]
+isOneToOne: false
+      referencedRelation: "ads"
+      referencedColumns: ["user_id","campaign_id","number"]
+    },{
       foreignKeyName: "orders_user_id_product_id_fkey"
       columns: ["user_id","product_id"]
 isOneToOne: false
@@ -438,7 +444,7 @@ isOneToOne: false
         isSetofReturn: true
       } },
 "save_order":
-{ Args: { "p_amount": number,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
+{ Args: { "p_ad"?: number,"p_amount": number,"p_campaign"?: string,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
                            },
 "save_push":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined

@@ -84,6 +84,8 @@ test('the full report has the same figures as the screen, and says what each one
   const server = numbers();
   server.premium = true;
   server.time = [{ id: 't-1', product_id: null, day: '2026-12-10', minutes: 840 }];
+  server.orders = server.orders.map((order) => (order.id === server.orders[0]?.id ? { ...order, campaign_id: 'c-1', ad_number: 2 } : order));
+  const told = server.orders[0];
   open('/ledger/numbers?open=report');
   const form = await panel();
   await waitFor(() => { expect(form.getByRole('radio', { name: /^Reporte completo/ })).toBeEnabled(); });
@@ -107,6 +109,9 @@ test('the full report has the same figures as the screen, and says what each one
   expect(entries).toHaveLength(25);
   expect(sum(entries.map((row) => row[3]))).toBe(313_000);
   expect(orders).toHaveLength(33);
+  // The name it has in Meta, so both files can be put together.
+  const ad = file.get('Pedidos')?.[0]?.indexOf('Anuncio') ?? -1;
+  expect(orders.map((row) => row[ad]).filter((said) => said !== null && said !== undefined && said !== '')).toEqual([`${told?.product_id === BRUSH.id ? BRUSH.name : CABLES.name}, anuncio 2`]);
   expect(products.map(([product]) => product)).toEqual(['Cepillo de vapor', 'Organizador de cables']);
   expect(sum(products.map((row) => row[3]))).toBe(313_000);
 });

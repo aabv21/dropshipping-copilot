@@ -29,7 +29,7 @@ const product = (id: string, name: string, costs = COSTS): Known['products'][num
 
 const entry = (id: string, type: Known['entries'][number]['type'], main_minor: number, product_id: string | null = BRUSH) => ({ id, type, main_minor, day: '2026-12-21', order_id: null, product_id, reverses: null });
 const entries = [entry('e1', 'sale', 89_900), entry('e2', 'product_cost', 22_000), entry('e3', 'shipping', 14_500), entry('e4', 'ad_spend', 30_000, LAMP)];
-const orders = [{ id: 'o1', state: 'delivered' as const, amount_minor: 89_900, placed_on: '2026-12-14', delivered_on: '2026-12-21', returned_on: null, product_id: BRUSH, units: 1 }];
+const orders = [{ id: 'o1', state: 'delivered' as const, amount_minor: 89_900, placed_on: '2026-12-14', delivered_on: '2026-12-21', returned_on: null, product_id: BRUSH, units: 1, campaign_id: null, ad_number: null }];
 
 const test: Test = { id: 't1', product_id: LAMP, loss_limit: 210_000, daily: 30_000, started_on: '2026-12-21', stopped_on: null, own_budget: null, ads_complete_to: '2026-12-24' };
 const figures = testFigures(test, { entries, orders: [], costs: COSTS, today: TODAY });
@@ -39,7 +39,7 @@ const lesson: Lesson = { id: 'l1', kind: 'rule', niche: 'beauty', price_from: 80
 export const business: Business = {
   known: {
     today: TODAY, from: '2026-10-01', entries, orders, late: 2,
-    tested: [{ test, name: 'Lámpara', figures, most: 26_000, health: health(test, figures, 26_000), phase: 'running' }],
+    tested: [{ test, name: 'Lámpara', figures, ads: null, most: 26_000, health: health(test, figures, 26_000), phase: 'running' }],
     budget: { tests: 2, free: 480_000 },
     products: [product(BRUSH, 'Cepillo'), product(LAMP, 'Lámpara'), product(TRAPPED, TRAP)],
     names: new Map([[BRUSH, 'Cepillo'], [LAMP, 'Lámpara'], [TRAPPED, TRAP]]),
