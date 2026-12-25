@@ -77,7 +77,7 @@ test('each product says what happens there, here, how solid it is and what comes
   expect(best.text()).toContain('Estados UnidosLas búsquedas suben. Está entre lo más vendido de Amazon. Hay videos que lo venden en TikTok.');
   expect(best.text()).toContain('ColombiaLas búsquedas siguen igual. 14 ofertas, entre $ 79.900 y $ 149.900.');
   expect(best.text()).toContain('Datos fuertes');
-  expect(best.getByRole('link', { name: 'Empezar una prueba: Aspiradora para carro' })).toHaveAttribute('href', '/radar/test?open=start');
+  expect(best.getByRole('link', { name: 'Preparar los anuncios: Aspiradora para carro' })).toHaveAttribute('href', '/radar/test/ads');
   expect((await row('Licuadora portátil')).getByRole('link', { name: 'Pedir el costo: Licuadora portátil' })).toHaveAttribute('href', '/radar/cost?open=message');
   expect((await row('Corrector de postura')).getByRole('link', { name: 'Averiguar el permiso: Corrector de postura' })).toHaveAttribute('href', '/radar/permit');
 

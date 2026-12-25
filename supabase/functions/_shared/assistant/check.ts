@@ -1,5 +1,6 @@
 import { TARGET_MARGIN } from '../decision/money.ts';
 import type { Locale } from '../locale.ts';
+import { plain } from '../words.ts';
 
 // What the assistant wrote is shown only if every number in it was worked out by the app or said by the person. It looks at the text and not
 // at what it means: when in doubt the words are left out, and the figures of the app go without them.
@@ -47,9 +48,6 @@ const VAGUE_TOO = /^(?:du|tri|cuadru|quintu)pli[cq]|^(?:doubl|tripl|quadrupl)(?:
 
 /** What a word is worth. A few are a number in one language and something else in the other. */
 const worth = (word: string, locale: Locale): number | undefined => (word === 'once' ? (locale === 'es' ? 11 : undefined) : word === 'ten' ? (locale === 'en' ? 10 : undefined) : UNITS.get(word));
-
-/** With no accents, capitals or characters that can't be seen, so that a number can't hide in them. */
-const plain = (text: string) => text.normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** "1.234.567", "1,234,567" and "45.000,50" mean the same everywhere in the app: three digits after a mark are thousands. */
 function read(digits: string): number {

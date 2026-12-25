@@ -59,3 +59,21 @@ export async function checkScreen(page: Page, screen: string) {
   await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   await page.setViewportSize(size);
 }
+
+export const dayAgo = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(Date.now() - days * 86_400_000));
+
+/** A product with everything looked up and its numbers done. */
+export async function checkedProduct(user_id: string, name: string, cost: number) {
+  const product_id = crypto.randomUUID();
+  await admin.from('products').insert({ id: product_id, user_id, name }).throwOnError();
+  await admin.from('product_checks').insert({
+    user_id, product_id, niche: 'car', origin: 'US', q_video: 'yes', q_home: 'yes', q_price: 'yes', q_big: 'no', q_parts: 'no', q_permit: 'no', q_brand: 'no',
+    price: 119_900, cost, fees: 4_800, shipping: 14_600, back: 9_000, arrives: 88,
+  }).throwOnError();
+  const look = (row: object) => ({ user_id, product_id, day: dayAgo(0), trend: null, rank: null, found: null, offers: null, low: null, high: null, ads: null, ...row });
+  await admin.from('observations').insert([
+    look({ source: 'trends_origin', country: 'US', trend: 'up' }), look({ source: 'trends_here', country: 'CO', trend: 'up' }), look({ source: 'amazon', country: 'US', rank: 'best' }),
+    look({ source: 'tiktok', country: 'US', found: true }), look({ source: 'offers_here', country: 'CO', offers: 14, low: 79_900, high: 139_900 }), look({ source: 'ads_here', country: 'CO', ads: 9 }),
+  ] as never).throwOnError();
+  return product_id;
+}

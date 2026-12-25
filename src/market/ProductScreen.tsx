@@ -98,7 +98,8 @@ function Checked({ check, last, judging: { judge, own, learnedOf, without }, tes
       <Answer check={check} verdict={verdict} steps={steps} title={answer}>
         {check.dismissed === null && (canStart || verdict.key !== 'missing') && (
           <div className="actions">
-            {canStart && <Link className={`btn ${verdict.key === 'test' ? 'primary' : verdict.key === 'wait' ? '' : 'quiet'}`} to="?open=start" preventScrollReset>{t(verdict.key !== 'test' ? 'start.anyway' : tests.length > 0 ? 'start.again' : 'start.go')}</Link>}
+            {canStart && verdict.key === 'test' && <Link className="btn primary" to={`/radar/${check.id}/ads`}>{t('camp.go')}</Link>}
+            {canStart && <Link className={`btn ${verdict.key === 'test' || verdict.key === 'wait' ? '' : 'quiet'}`} to="?open=start" preventScrollReset>{t(verdict.key === 'test' ? 'camp.have' : 'start.anyway')}</Link>}
             {verdict.key !== 'missing' && <Link className="btn quiet" to="?open=wrong" preventScrollReset>{t('wrong.go')}</Link>}
           </div>
         )}

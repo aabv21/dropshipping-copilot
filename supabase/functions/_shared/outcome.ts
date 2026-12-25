@@ -124,11 +124,13 @@ export function mostPerOrder(costs: Costs): number | null {
 /** What may have been spent, with the days nobody wrote as the person planned them. The notices of the limit count the same way. */
 export const mayHaveSpent = ({ daily }: Test, { spent, unwritten }: Pick<TestFigures, 'spent' | 'unwritten'>): number => spent + unwritten.length * daily;
 
+/** From here on, a test whose orders cost too much is going badly: what three orders may cost, and never the first coins of a product that has no room for ads. */
+export const stopTestAt = ({ most, limit }: { most: number; limit: number }): number => Math.max(ENOUGH_PLACED * most, limit / 4);
+
 /** How a running test goes. `most` is what an order may cost. */
 export function health({ loss_limit: limit }: Test, { spent, placed, unwritten }: Pick<TestFigures, 'spent' | 'placed' | 'unwritten'>, most: number | null): 'good' | 'early' | 'bad' | 'limit' | 'unknown' | 'unwritten' {
   if (spent >= limit) return 'limit';
-  // What three orders may cost, and never with the first coins of a product that has no room for ads.
-  if (most !== null && spent > most * placed && spent >= Math.max(ENOUGH_PLACED * most, limit / 4)) return 'bad';
+  if (most !== null && spent > most * placed && spent >= stopTestAt({ most, limit })) return 'bad';
   // More ads can only make it worse, so anything better has to wait for them.
   if (unwritten.length > 0) return 'unwritten';
   if (most === null) return 'unknown';

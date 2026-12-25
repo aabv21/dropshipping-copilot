@@ -126,6 +126,17 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - A doubt about a permit stops the answer until the person settles it, and they can take that back.
 - The score is hidden while data is missing: a low number would be taken for a bad product.
 
+## Preparing the ads
+
+`/radar/:id/ads` prepares the ads of a product before its test, in steps. `?step=` opens one of them, and `/radar/:id/ads/:number` one of the three ads. The rules are in `_shared/campaign/`, and no model takes part.
+
+- **What was said decides how far it goes**, so there is no step to keep: without the answers it is the first one, whatever the address says.
+- **The three ads** come from the answers and the price (`write.ts`), each one starting from something different. They only say what the person wrote. While nobody changes them they follow the answers; one that the person wrote stays as it is, and the screen shows what the app would write now.
+- **Leaving is what saves** (`useLeaving.ts`): going on, going back or opening another part. If it can't be saved, the screen stays and says so, and the second time it lets go. An empty text is never saved.
+- **The warnings** (`review.ts`) are known words and phrases that Meta or the law may not allow. They warn and never stop anyone: the final decision about an ad is Meta's.
+- **When to stop** uses the same figures that later look at the test (`stopTestAt`, `stopAdAt`), so what is said before is what happens after. Without the numbers of the product there is only the limit.
+- The texts of the ads are always in Spanish, whatever the language of the app: they are for the customers.
+
 ## Testing a product
 
 Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is the check. `?test=<id>` opens an older one.

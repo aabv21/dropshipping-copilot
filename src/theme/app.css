@@ -248,8 +248,24 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 /* Something to read, not to look up: lines that aren't too long, and air before each title. */
 .text { max-width: 44rem; }
 .text > * + h2, .text > div + div { margin-top: 1rem; }
+/* How an ad would look, without copying any network: what is read first, the picture and the button. */
+.adview { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; background: var(--surface); }
+.adview > p { padding: .75rem .875rem; overflow-wrap: anywhere; }
+.adview > .rest { display: grid; place-content: center; min-height: 11rem; background: var(--bg); color: var(--textMuted); text-align: center; }
+.adview > .shot { border-radius: 0; }
+.adview .foot { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: space-between; padding: .625rem .875rem; border-top: 1px solid var(--border); }
+.adview .foot strong { min-width: 0; flex: 1 1 8rem; line-height: 1.25; overflow-wrap: anywhere; }
+.adview .foot span { flex: none; padding: .375rem .625rem; border: 1px solid var(--textMuted); border-radius: .5rem; font-size: var(--type-caption); font-weight: 560; }
+/* A video as a ruler of seconds: each stretch is a scene, as long as it lasts. */
+.scenes .tape { height: 2.5rem; }
+.scenes .tape > span { background: var(--chart3); }
+.scenes .tape > span:nth-child(even) { background: var(--chart4); }
+.scenes .tape b { display: block; }
+.list > .scene { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+.scene > .num { flex: none; width: 4.75rem; }
+.scene > .said { flex: 1 1 9rem; min-width: 0; }
 /* Lists and what they add up to: one under the other, or side by side. */
-.columns, .lists, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.columns, .lists, .side, .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
 .form, .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 /* On the page before it has anything to say, so that it is read out, and without taking any room. */
@@ -261,7 +277,7 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .field textarea { resize: vertical; }
 .live { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .field.big input { font-size: var(--type-title); min-height: 3.75rem; }
-.field.bad input { border: 2px solid var(--danger); }
+.field.bad :is(input, textarea) { border: 2px solid var(--danger); }
 .field.code input { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 
 fieldset { border: 0; padding: 0; min-width: 0; }
@@ -380,9 +396,10 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .notice.pinned { top: 5rem; }
   .main { width: 100%; max-width: 80rem; margin-inline: auto; padding: 1.75rem; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
   .main > * { grid-column: 1 / -1; }
-  .main > .c5 { grid-column: span 5; }
+  .board { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+  :is(.main, .board) > .c5 { grid-column: span 5; }
   .main > .c6 { grid-column: span 6; }
-  .main > .c7 { grid-column: span 7; }
+  :is(.main, .board) > .c7 { grid-column: span 7; }
   .bleed { margin-inline: 0; border: 1px solid var(--border); border-radius: var(--radius-card); }
   .pairs { gap: 1.25rem; }
   .said { align-content: center; }

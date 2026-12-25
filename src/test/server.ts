@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import type { Asked, Reply } from '../../supabase/functions/_shared/assistant/types.ts';
 import { toMain } from '../../supabase/functions/_shared/ledger.ts';
 import { rateFor } from '../../supabase/functions/_shared/rates.ts';
+import type { AdRow, CampaignRow } from '../campaigns/useCampaign.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { LessonRow } from '../lessons/useLessons.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
@@ -79,7 +80,7 @@ interface ImportedOrder { id: string; product: string; units: number; amount: nu
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
     /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>,
     loseAnswer: false, readsHang: false };
 
@@ -230,6 +231,22 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       if (server.tests.some(({ id }) => id === started.id)) return Promise.resolve(new Response(null, { status: 201 }));
       if (server.tests.some((other) => other.product_id === started.product_id && (other.stopped_on === null || other.started_on === started.started_on))) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
       server.tests.unshift(testRow({ ...started, price: snapshot.costs.price }));
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/campaigns') {
+      if (method === 'GET') return Promise.resolve(page(server.campaigns, searchParams));
+      const row = body as Omit<CampaignRow, 'ads'>;
+      const now = server.campaigns.find(({ id }) => id === row.id);
+      if (now === undefined) server.campaigns.unshift({ ...row, ads: [] });
+      else Object.assign(now, row);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/ads') {
+      for (const { campaign_id: id, ...ad } of body as (AdRow & { campaign_id: string })[]) {
+        const campaign = server.campaigns.find((one) => one.id === id);
+        if (campaign === undefined) return Promise.resolve(json({ code: '23503', message: 'no campaign' }, 409));
+        campaign.ads = [...campaign.ads.filter(({ number }) => number !== ad.number), ad].sort((a, b) => a.number - b.number);
+      }
       return Promise.resolve(new Response(null, { status: 201 }));
     }
     if (path === '/rest/v1/rpc/save_push') {

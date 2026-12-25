@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "assistant_days": {
+            "ads": {
+                  Row: {
+                    "angle": string,"campaign_id": string,"contacts": number | null,"counted_on": string | null,"number": number,"proposed": string,"spent_minor": number | null,"stopped_on": string | null,"text": string,"title": string,"used": boolean,"user_id": string,"written_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "angle": string,"campaign_id": string,"contacts"?: number | null,"counted_on"?: string | null,"number": number,"proposed": string,"spent_minor"?: number | null,"stopped_on"?: string | null,"text": string,"title": string,"used"?: boolean,"user_id"?: string,"written_by"?: string
+                  }
+                  Update: {
+                    "angle"?: string,"campaign_id"?: string,"contacts"?: number | null,"counted_on"?: string | null,"number"?: number,"proposed"?: string,"spent_minor"?: number | null,"stopped_on"?: string | null,"text"?: string,"title"?: string,"used"?: boolean,"user_id"?: string,"written_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ads_user_id_campaign_id_fkey"
+      columns: ["user_id","campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"assistant_days": {
                   Row: {
                     "cost_micros": number,"day": string,"messages": number,"refused": number,"user_id": string
                   }
@@ -36,6 +56,26 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"campaigns": {
+                  Row: {
+                    "arrives": string | null,"brings": string,"channel": string | null,"created_at": string,"daily": number | null,"does": string,"id": string,"loss_limit": number | null,"on_delivery": boolean | null,"problem": string,"product_id": string,"seen": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrives"?: string | null,"brings"?: string,"channel"?: string | null,"created_at"?: string,"daily"?: number | null,"does"?: string,"id": string,"loss_limit"?: number | null,"on_delivery"?: boolean | null,"problem"?: string,"product_id": string,"seen"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "arrives"?: string | null,"brings"?: string,"channel"?: string | null,"created_at"?: string,"daily"?: number | null,"does"?: string,"id"?: string,"loss_limit"?: number | null,"on_delivery"?: boolean | null,"problem"?: string,"product_id"?: string,"seen"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaigns_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"corrections": {
                   Row: {

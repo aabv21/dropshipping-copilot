@@ -24,6 +24,7 @@ const PATHS = {
   send: 'M12 19V5M5.5 11.5 12 5l6.5 6.5',
   sound: 'M5 10v4h3l4 3.5v-11L8 10zM15.5 9.5a4 4 0 0 1 0 5M18 7.5a7 7 0 0 1 0 9',
   next: 'M9 5l7 7-7 7',
+  copy: 'M9 9h10v11H9zM5 15V4h10',
 } as const;
 
 export type IconName = keyof typeof PATHS;
