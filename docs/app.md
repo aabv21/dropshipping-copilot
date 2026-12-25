@@ -151,6 +151,7 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - **The app turns nothing off.** "I turned it off" writes the day, and can be undone. If none of those still on pays off, what has to stop is the test.
 - **The numbers of Meta are totals** since the ads began (`CountSheet.tsx`), so a day that was missed doesn't matter. If they add up to more than the accounts have, the difference can be written as today's spending, and the days before count as complete. If they add up to less, the app says so and changes nothing.
 - Two days later the numbers say little of today, and the screen asks for new ones before deciding.
+- **The next product starts from it** (`learned.ts`): the ad that was the best one in two or more finished tests of that category, and in more than any other, goes first, with those tests in sight. Its number doesn't change. It is worked out each time, so correcting an order corrects it. When a test is lost because of the ad, what the app offers to learn names the one that sold least.
 
 ## Testing a product
 

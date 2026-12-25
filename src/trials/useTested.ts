@@ -11,8 +11,8 @@ import { type TestRow, useTests } from './useTests.ts';
 
 export type Tested = TestedOf<TestRow>;
 
-/** Where a test is seen. One that stopped says which it is: the product may have a newer one. */
-export const pageOf = ({ id, product_id, stopped_on }: TestRow) => `/radar/${product_id}${stopped_on === null ? '' : `?test=${id}`}`;
+/** Where a test is seen, or one of its parts. One that stopped says which it is: the product may have a newer one. */
+export const pageOf = ({ id, product_id, stopped_on }: TestRow, part?: 'results') => `/radar/${product_id}${part === undefined ? '' : `/${part}`}${stopped_on === null ? '' : `?test=${id}`}`;
 
 /**
  * Every test with its figures, the newest first. Undefined until everything they come from was read: half of it would be a wrong answer.

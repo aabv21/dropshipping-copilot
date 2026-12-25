@@ -222,7 +222,7 @@ type Reason = (typeof REASONS)[number][0];
 const SAID: ReadonlyMap<string | null, MessageKey> = new Map(REASONS);
 
 /** What the person thinks explains the result. Kept with the test. */
-function Why({ tested: { test, result }, title }: { tested: Tested; title: MessageKey }) {
+function Why({ tested: { test, result, ads, figures: { untold } }, title }: { tested: Tested; title: MessageKey }) {
   const { t } = useI18n();
   const { change } = useWriteTest();
   // Only what the person changed: the page may open on an old copy, and what was already answered arrive a moment later.
@@ -254,7 +254,7 @@ function Why({ tested: { test, result }, title }: { tested: Tested; title: Messa
         <>
           <p className="long" ref={moved ? focusHere : undefined} tabIndex={-1}>{t('reason.said', { reason: t(SAID.get(test.reason) ?? 'reason.unsure') })} {test.reason_note}</p>
           <div className="actions"><button type="button" className="btn quiet" onClick={() => { setChanging(true); }}>{t('reason.change')}</button></div>
-          {moved && result?.outcome === 'lost' && <LessonOfTest result={result} />}
+          {moved && result?.outcome === 'lost' && <LessonOfTest result={result} ads={ads} untold={untold.length} />}
         </>
       )}
     </section>

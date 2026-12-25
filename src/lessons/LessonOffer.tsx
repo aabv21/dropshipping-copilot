@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 
+import { leastAngle } from '../../supabase/functions/_shared/campaign/learned.ts';
 import { fits, type Lesson, proposals, type Result } from '../../supabase/functions/_shared/lessons.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { CheckForm } from '../market/CheckForm.tsx';
@@ -169,9 +170,9 @@ export function Repeated({ tested, all }: { tested: Tested; all: readonly Tested
 }
 
 /** After saying why a test was lost: the same question, of one alone. When it is one of several alike, they say more. */
-export function LessonOfTest({ result }: { result: Result }) {
+export function LessonOfTest({ result, ads, untold }: { result: Result; ads: Tested['ads']; untold: number }) {
   const i18n = useI18n();
   const isRepeated = useRepeated(result.test) !== undefined;
-  const draft = draftOfReason(result.reason, result.niche, result.price, 'correction', i18n);
+  const draft = draftOfReason(result.reason, result.niche, result.price, 'correction', i18n, leastAngle(ads ?? [], untold));
   return isRepeated || draft === null ? null : <LessonOffer key={result.reason} draft={draft} />;
 }

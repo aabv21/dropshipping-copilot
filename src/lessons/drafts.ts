@@ -1,3 +1,4 @@
+import type { Angle } from '../../supabase/functions/_shared/campaign/write.ts';
 import { type Lesson, type Reason, RULE_POINTS } from '../../supabase/functions/_shared/lessons.ts';
 import { hasScore } from '../market/Answer.tsx';
 import type { Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
@@ -25,12 +26,12 @@ export function sayAbout({ niche, price_from: from }: Pick<Lesson, 'niche' | 'pr
 export const sayEffect = (lesson: Pick<Lesson, 'niche' | 'price_from' | 'points'>, i18n: I18n): string =>
   i18n.t(lesson.points === 0 ? 'lesson.reminder.what' : lesson.points < 0 ? 'lesson.rule.down' : 'lesson.rule.up', { about: sayAbout(lesson, i18n), n: RULE_POINTS });
 
-/** What a test that lost teaches, by what the person thinks explains it. Null when they don't know. */
-export function draftOfReason(reason: Reason | null, niche: Niche, price: number | null, source: Lesson['source'], i18n: I18n): Draft | null {
+/** What a test that lost teaches, by what the person thinks explains it. Null when they don't know. `least` is the ad that sold least in it. */
+export function draftOfReason(reason: Reason | null, niche: Niche, price: number | null, source: Lesson['source'], i18n: I18n, least: Angle | null = null): Draft | null {
   if (reason === null || reason === 'unsure' || (reason === 'price' && price === null)) return null;
   const price_from = reason === 'price' ? price : null;
   const said = { niche: nicheName(niche, i18n), price: pesos(price_from ?? 0, i18n) };
-  return { niche, price_from, points: -RULE_POINTS, source, reason, text: i18n.t(`lesson.${reason}`, said), other_way: i18n.t(`lesson.${reason}.way`, said) };
+  return { niche, price_from, points: -RULE_POINTS, source, reason, text: i18n.t(`lesson.${reason}`, said), other_way: reason === 'ad' && least !== null ? i18n.t('lesson.ad.least', { ad: i18n.t(`camp.angle.${least}`) }) : i18n.t(`lesson.${reason}.way`, said) };
 }
 
 export function draftOfWins(niche: Niche, i18n: I18n): Draft {
