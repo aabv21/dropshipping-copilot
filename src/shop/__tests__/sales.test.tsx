@@ -18,11 +18,14 @@ const IN_SHOP = 'Lámpara Luna 3D con base';
 const lamp = (amount = 99_900) => ({ product: '90', title: IN_SHOP, units: 1, amount });
 const roller = (amount = 39_900) => ({ product: '88', title: ROLLER.name, units: 1, amount });
 
+/** Some minutes after nine that day of December, wherever this runs: people see the time of their own phone. */
+const at = (day: number, minutes: number) => new Date(2026, 11, day, 9, minutes).toISOString();
+
 /** A shop that calls one of the products by another name. */
 function shop() {
   const server = fakeServer(profile);
   server.premium = true;
-  server.shop = shopRow({ has_key: true, domain: 'a-shop.myshopify.com', since: '2026-12-05T15:00:00Z', created_told_at: '2026-12-05T15:00:00Z', updated_told_at: '2026-12-05T15:00:00Z', last_at: '2026-12-23T14:40:00Z' });
+  server.shop = shopRow({ has_key: true, domain: 'a-shop.myshopify.com', since: '2026-12-05T15:00:00Z', created_told_at: '2026-12-05T15:00:00Z', updated_told_at: '2026-12-05T15:00:00Z', last_at: at(23, 40) });
   server.products = [LAMP, ROLLER];
   server.shopProducts = [{ shop_product: '90', title: IN_SHOP, product_id: null }, { shop_product: '88', title: ROLLER.name, product_id: ROLLER.id }];
   return server;
@@ -319,7 +322,7 @@ test('a week with no notices is said, instead of that all is well', async () => 
 test('a notice with another key goes before anything else', async () => {
   const server = shop();
   server.shopNumbers = numbers('hhhh');
-  if (server.shop !== null) server.shop = { ...server.shop, refused_at: '2026-12-23T14:50:00Z' };
+  if (server.shop !== null) server.shop = { ...server.shop, refused_at: at(23, 50) };
   open('/more/shop');
   const how = await card('Llegó, pero con otra clave');
   expect(how.text()).toContain('Mientras tanto, tus ventas no entran.');
@@ -328,7 +331,7 @@ test('a notice with another key goes before anything else', async () => {
 
 test('the orders say that nothing enters because of the key, so it is not found out in the accounts', async () => {
   const server = shop();
-  server.shop = shopRow({ ...server.shop, refused_at: '2026-12-23T14:50:00Z' });
+  server.shop = shopRow({ ...server.shop, refused_at: at(23, 50) });
   open('/ledger/orders');
   const stopped = await card('Revisa la conexión con tu tienda');
   expect(stopped.text()).toContain('Llegó un aviso con otra clave, y tus ventas no entran.');
@@ -338,7 +341,7 @@ test('the orders say that nothing enters because of the key, so it is not found 
 test('without premium the orders say nothing of the key: nothing enters anyway', async () => {
   const server = shop();
   server.premium = false;
-  server.shop = shopRow({ ...server.shop, refused_at: '2026-12-23T14:50:00Z' });
+  server.shop = shopRow({ ...server.shop, refused_at: at(23, 50) });
   open('/ledger/orders');
   await screen.findByText(/^No tienes pedidos por entregar/);
   await waitFor(() => { expect(server.calls.some(({ path }) => path.endsWith('/has_premium'))).toBe(true); });
@@ -346,8 +349,8 @@ test('without premium the orders say nothing of the key: nothing enters anyway',
 });
 
 test.each([
-  [{ last_at: '2026-12-14T14:40:00Z' }, 'Hace 9 días que no llega ningún aviso.'],
-  [{ refused_at: '2026-12-23T14:50:00Z' }, 'Llegó un aviso con otra clave, y tus ventas no entran.'],
+  [{ last_at: at(14, 40) }, 'Hace 9 días que no llega ningún aviso.'],
+  [{ refused_at: at(23, 50) }, 'Llegó un aviso con otra clave, y tus ventas no entran.'],
   [{}, 'Ya volvió a avisar.'],
 ])('the notice of a shop that went silent says how it is today', async (more, text) => {
   const server = shop();
