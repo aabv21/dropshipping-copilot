@@ -16,6 +16,9 @@ export const VOICE_KEY = 'voice-told';
 /** This person wants the answers read aloud on this device. */
 export const READ_KEY = 'read-aloud';
 
+/** Which shop this person said that has its notices made, by its address: only Shopify knows it for sure. */
+export const SHOP_STEP_KEY = 'shop-step';
+
 /** Asked before every request a person is waiting for: with no connection and an hour gone, supabase-js spends 25 seconds trying to renew the session before it fails. */
 export const isOffline = () => !navigator.onLine;
 
@@ -58,6 +61,6 @@ export async function clearCache(): Promise<void> {
     state.client.clear();
   }
   open = [];
-  for (const key of [FIRST_STEP_KEY, TIMER_KEY, NO_PUSH_KEY, VOICE_KEY, READ_KEY]) localStorage.removeItem(key);
+  for (const key of [FIRST_STEP_KEY, TIMER_KEY, NO_PUSH_KEY, VOICE_KEY, READ_KEY, SHOP_STEP_KEY]) localStorage.removeItem(key);
   await clear();
 }

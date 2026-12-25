@@ -12,6 +12,7 @@ import type { NoticeRow } from '../notices/useNotices.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
+import type { ShopRow } from '../shop/useShop.ts';
 import type { TimeRow } from '../time/useTime.ts';
 import type { CorrectionRow, TestRow } from '../trials/useTests.ts';
 
@@ -70,6 +71,11 @@ export const noticeRow = (row: Partial<NoticeRow> = {}): NoticeRow => ({
 export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow =>
   ({ ...entry, id: crypto.randomUUID(), amount_minor: -entry.amount_minor, main_minor: -entry.main_minor, reverses: entry.id, replaces: null, created_at: new Date().toISOString(), ...row });
 
+/** A shop that has an address and nothing else yet. */
+export const shopRow = (row: Partial<ShopRow> = {}): ShopRow => ({
+  address: 'a1b2c3d4'.repeat(4), domain: null, since: '2026-12-23T15:00:00Z', created_told_at: null, updated_told_at: null, last_at: null, refused_at: null, has_key: false, ...row,
+});
+
 interface ImportedOrder { id: string; number: string | null; product: string; units: number; amount: number; day: string; state: OrderRow['state']; state_day: string; shipping: number | null }
 
 /**
@@ -80,7 +86,7 @@ interface ImportedOrder { id: string; number: string | null; product: string; un
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
     /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>,
     loseAnswer: false, readsHang: false };
 
@@ -209,6 +215,20 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       return Promise.resolve(moveOrder(move.p_order_id, move.p_state, move.p_day));
     }
     if (path === '/rest/v1/rpc/import_orders') return Promise.resolve(importOrders(body as Parameters<typeof importOrders>[0]));
+    if (path === '/rest/v1/shops') return Promise.resolve(json(server.shop === null ? [] : [server.shop]));
+    if (path === '/rest/v1/rpc/open_shop') return Promise.resolve(server.premium ? json((server.shop ??= shopRow()).address) : refused('premium_only'));
+    if (path === '/rest/v1/rpc/save_shop_key') {
+      const { p_key: key } = body as { p_key: string };
+      if (!/^[!-~]{8,200}$/.test(key.trim())) return Promise.resolve(refused('bad_key'));
+      if (server.shop === null) return Promise.resolve(refused('not_found'));
+      server.shop = { ...server.shop, has_key: true, refused_at: null, ...(server.shopKey !== key.trim() && { created_told_at: null, updated_told_at: null }) };
+      server.shopKey = key.trim();
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/rpc/close_shop') {
+      server.shop = server.shopKey = null;
+      return Promise.resolve(done());
+    }
     if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/assistant_status') return Promise.resolve(json(server.assistant));
     if (path === '/functions/v1/draft') return Promise.resolve(server.write(body as DraftAsked)).then((reply) => json(reply));

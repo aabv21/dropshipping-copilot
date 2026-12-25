@@ -30,6 +30,9 @@ export const supabase = createClient<Database>(url, key, {
   global: { fetch: limitedFetch },
 });
 
+/** Where one of our servers listens. */
+export const functionUrl = (path: string) => `${url}/functions/v1/${path}`;
+
 /** The ways to sign in that are switched on in the project, by name. */
 export async function enabledProviders(): Promise<ReadonlyMap<string, boolean>> {
   const answer = await fetch(`${String(url)}/auth/v1/settings`, { headers: { apikey: String(key) }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });

@@ -116,6 +116,16 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
   - A day goes to the accounts of its product only if nothing says it is there already: spending of that product, the days that the test has as complete, or as much spending with no product. Leaving a day out can be put right, and money written twice is hard to see. Today isn't brought, because it isn't over.
   - The totals of each ad are changed only by a file that has the whole test. If it begins later, the person says whether anything was spent before. Numbers from a later day stay.
 
+### A shop that tells its sales
+
+`/more/shop`, with Premium: the person makes two notices in their own Shopify, and from then on each sale comes in by itself. [`architecture.md`](architecture.md#a-shop) says why it is this way and what the server does with each one. Without Premium the same page offers the file first, and makes no address.
+
+- **Three steps, each with its address** (`/more/shop/connect/1` to `3`), because most of it happens in another tab and people come back. The database says how far it can go: with no key there is nothing to test. That the notices were made is only known in Shopify, so the way to the second step is remembered on the device.
+- **The key is typed and forgotten.** It goes to the database, which never gives it back. The field isn't one for a password, because the browser would offer to save it, and seeing it is how one knows that it is whole. A test looks for it in everything that stays on the device.
+- **The last step changes by itself.** `useShop(true)` asks every three seconds while the page is open and something is missing, and each arrival is said once to who can't see it. A real sale is as good as a test.
+- A notice that came with another key is told apart from none at all, so the person only looks at what is wrong. Saving another key starts the test again.
+- Closing it stops the new sales, deletes the key and keeps what is in the accounts. The app has no way to delete the notices in Shopify, so it says that the person has to.
+
 ## Checking a product
 
 `/radar/:id` is one product, from its name to the answer. No page is read by the app: the person looks, and says what they saw.

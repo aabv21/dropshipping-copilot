@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(84);
+select plan(87);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -58,6 +58,13 @@ select lives_ok($$ select public.save_shop_key(E'  a-made-up-key\n') $$, 'the ke
 select ok((select has_key from public.shops), 'and the shop says that it has it');
 select lives_ok($$ select public.save_shop_key('another-made-up-key') $$, 'it can be changed');
 select is(pg_temp.secrets(), 1::bigint, 'and the first one is not left behind');
+reset role;
+update public.shops set created_told_at = now(), updated_told_at = now(), refused_at = now();
+set local role authenticated;
+select lives_ok($$ select public.save_shop_key('another-made-up-key') $$, 'the same one can be saved again');
+select ok((select created_told_at is not null and refused_at is null from public.shops), 'and what it had proved still counts');
+select public.save_shop_key('a-third-made-up-key');
+select ok((select created_told_at is null and updated_told_at is null from public.shops), 'but a new one has to prove itself');
 
 -- Who may do what.
 select throws_ok($$ select * from private.shop_keys $$, '42501', null, 'the table of the keys is closed');
@@ -73,7 +80,7 @@ select is(jsonb_array_length(public.export_my_data() -> 'data' -> 'shops'), 1, '
 reset role;
 select pg_temp.sign_in('');
 set local role service_role;
-select results_eq($$ select * from public.shop_key(pg_temp.address()) $$, $$ values ('another-made-up-key', true) $$, 'the server reads it, to check who signs');
+select results_eq($$ select * from public.shop_key(pg_temp.address()) $$, $$ values ('a-third-made-up-key', true) $$, 'the server reads it, to check who signs');
 select is_empty($$ select * from public.shop_key(repeat('0', 32)) $$, 'an address that is not one has none');
 select lives_ok($$ select public.refuse_shop(pg_temp.address()) $$, 'it can say that one was refused');
 reset role;

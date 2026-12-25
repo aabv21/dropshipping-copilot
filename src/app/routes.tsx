@@ -15,6 +15,8 @@ import { NumbersScreen } from '../numbers/NumbersScreen.tsx';
 import { OrdersScreen } from '../orders/OrdersScreen.tsx';
 import { PlanScreen } from '../plan/PlanScreen.tsx';
 import { PrivacyScreen } from '../privacy/PrivacyScreen.tsx';
+import { ConnectScreen } from '../shop/ConnectScreen.tsx';
+import { ShopScreen } from '../shop/ShopScreen.tsx';
 import { AppLayout } from './AppLayout.tsx';
 
 function LostScreen() {
@@ -47,6 +49,8 @@ export const routes: RouteObject[] = [
       { path: 'more', element: <MoreScreen /> },
       { path: 'more/learned', element: <LearnedScreen /> },
       { path: 'more/plan', element: <PlanScreen /> },
+      { path: 'more/shop', element: <ShopScreen /> },
+      { path: 'more/shop/connect/:step', element: <ConnectScreen /> },
       { path: 'privacy', element: <PrivacyScreen /> },
       { path: '*', element: <LostScreen /> },
     ],

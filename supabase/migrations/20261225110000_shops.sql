@@ -226,10 +226,12 @@ begin
     raise exception 'not_found' using errcode = 'P0001';
   end if;
   select k.secret_id into v_secret from private.shop_keys k where k.user_id = v_user for update;
-  if found then
-    perform vault.update_secret(v_secret, v_key);
-  else
+  if not found then
     insert into private.shop_keys (user_id, secret_id) values (v_user, vault.create_secret(v_key, null, 'shop'));
+  elsif v_key <> (select d.decrypted_secret from vault.decrypted_secrets d where d.id = v_secret) then
+    perform vault.update_secret(v_secret, v_key);
+    -- Nothing has come with this one yet.
+    update public.shops s set created_told_at = null, updated_told_at = null where s.user_id = v_user;
   end if;
 end;
 $$;
