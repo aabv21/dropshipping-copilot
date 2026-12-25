@@ -16,6 +16,7 @@ const WORDS = {
     guessNear: 'Hay días de una prueba sin anotar, y puede estar cerca de su límite.', guessOver: 'Hay días de una prueba sin anotar, y puede que ya llegara a su límite.',
     late: 'Hay pedidos por confirmar', lateMany: (n: number) => (n === 1 ? 'Confirma 1 pedido' : `Confirma ${String(n)} pedidos`), lateWhy: 'Llevan más de 5 días en camino. ¿Llegaron o volvieron?',
     shop: 'Hay ventas de tu tienda sin contar', shopMany: (n: number) => (n === 1 ? '1 venta de tu tienda no está en tus cuentas' : `${String(n)} ventas de tu tienda no están en tus cuentas`), shopWhy: 'Mira qué les falta para que cuenten.',
+    silent: 'Revisa la conexión con tu tienda', silentWhy: 'Hace días que no llega un aviso, o llegó con otra clave.',
     done: 'Ya puedes ver cómo salió una prueba', doneNamed: (name: string) => `${name}: ya puedes ver cómo salió`, doneWhy: 'Ábrela para decidir qué sigue.',
     week: 'Ya puedes ver cómo te fue en la semana', weekWhy: 'Mira cuánto te quedó y en qué se fue el resto.',
   },
@@ -28,6 +29,7 @@ const WORDS = {
     guessNear: 'A test has days with nothing written, and may be close to its limit.', guessOver: 'A test has days with nothing written, and may have reached its limit.',
     late: 'Some orders need an answer', lateMany: (n: number) => (n === 1 ? 'Confirm 1 order' : `Confirm ${String(n)} orders`), lateWhy: 'They were sent more than 5 days ago. Did they arrive or come back?',
     shop: 'Some sales from your store aren’t counted', shopMany: (n: number) => (n === 1 ? '1 sale from your store isn’t in your accounts' : `${String(n)} sales from your store aren’t in your accounts`), shopWhy: 'See what they need to count.',
+    silent: 'Check the connection with your store', silentWhy: 'No notice has come for days, or one came with another key.',
     done: 'You can see how a test went', doneNamed: (name: string) => `${name}: you can see how it went`, doneWhy: 'Open it to decide what comes next.',
     week: 'You can see how your week went', weekWhy: 'See what you kept and where the rest went.',
   },
@@ -40,6 +42,7 @@ export function say({ language, details, kind, product_id, test_id, day, n, gues
   const named = details ? name : null;
   const pesos = (minor: number) => formatMoney({ minor, currency: 'COP' }, locale);
   if (kind === 'late') return { title: details && n !== null ? words.lateMany(n) : words.late, body: words.lateWhy, url: '/ledger/orders', tag: 'late' };
+  if (kind === 'shop' && n === 0) return { title: words.silent, body: words.silentWhy, url: '/more/shop', tag: 'shop-stopped' };
   if (kind === 'shop') return { title: details && n !== null ? words.shopMany(n) : words.shop, body: words.shopWhy, url: '/ledger/orders', tag: 'shop' };
   if (kind === 'week') return { title: words.week, body: words.weekWhy, url: `/ledger?week=${day}`, tag: 'week' };
   const page = `/radar/${product_id ?? ''}`;

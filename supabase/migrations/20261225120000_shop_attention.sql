@@ -32,7 +32,7 @@ alter table public.profiles add column notify_shop boolean not null default true
 grant update (notify_shop) on public.profiles to authenticated;
 
 alter table public.notices drop constraint notices_kind_check;
--- For the shop, `day` is the one it was told, and `n` how many sales needed the person.
+-- For the shop, `day` is the one it was told, and `n` how many sales needed the person. None is that nothing comes from it any more.
 alter table public.notices add constraint notices_kind_check check (kind in ('limit', 'late', 'done', 'week', 'shop'));
 
 -- How many sales of the shop aren't in the accounts because of something that only the person can do: the ones that wait for an answer, and
@@ -55,7 +55,21 @@ as $$
   )::integer;
 $$;
 
--- Once a day at most, and only when there is something new: not again because the person hasn't answered yet.
+-- Whether nothing comes from a shop that did tell its sales: a week with no notice, or the last one signed with another key. Shopify doesn't
+-- say when it deletes a notice, and with no later number there is no hole to see. `stopOf` in src/shop/useShop.ts says the same.
+create function private.shop_stopped(p_user uuid, p_now timestamptz)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (
+    select from public.shops s where s.user_id = p_user and (s.refused_at > s.last_at or s.last_at <= p_now - interval '7 days') and public.has_premium(p_user)
+  );
+$$;
+
+-- What needs the person is told once a day at most, and only when there is something new: not again because they haven't answered yet. That
+-- nothing comes, once for each time it stops.
 create function private.make_shop_notice(p_user uuid, p_now timestamptz default now())
 returns void
 language plpgsql
@@ -70,10 +84,15 @@ begin
   if not found then
     return;
   end if;
-  select max(n.created_at) into v_last from public.notices n where n.user_id = p_user and n.kind = 'shop';
+  select max(n.created_at) into v_last from public.notices n where n.user_id = p_user and n.kind = 'shop' and n.n > 0;
   if private.shop_needs(p_user, p_now, v_last) > 0 then
     insert into public.notices (user_id, key, kind, day, n, created_at)
     values (p_user, 'shop:' || v_today, 'shop', v_today, private.shop_needs(p_user, p_now), p_now)
+    on conflict do nothing;
+  end if;
+  if private.shop_stopped(p_user, p_now) then
+    insert into public.notices (user_id, key, kind, day, n, created_at)
+    select p_user, 'shop-stopped:' || extract(epoch from s.last_at)::bigint, 'shop', v_today, 0, p_now from public.shops s where s.user_id = p_user
     on conflict do nothing;
   end if;
 end;
@@ -157,7 +176,7 @@ begin
         (select w.key from waiting w
          where w.kind in ('done', 'week')
            or (w.kind = 'late' and exists (select 1 from public.orders o where o.user_id = w.user_id and o.state = 'shipped' and o.shipped_on <= w.day))
-           or (w.kind = 'shop' and private.shop_needs(w.user_id, p_now) > 0)
+           or (w.kind = 'shop' and case when w.n = 0 then private.shop_stopped(w.user_id, p_now) else private.shop_needs(w.user_id, p_now) > 0 end)
          order by pg_catalog.array_position(array['done', 'late', 'shop', 'week'], w.kind), w.created_at limit greatest(0, v_left))
       )
       select pg_catalog.array_agg(c.key) into v_keys from chosen c;
@@ -190,4 +209,4 @@ begin
 end;
 $$;
 
-revoke execute on function private.shop_needs(uuid, timestamptz, timestamptz), private.make_shop_notice(uuid, timestamptz) from public, anon, authenticated;
+revoke execute on function private.shop_needs(uuid, timestamptz, timestamptz), private.shop_stopped(uuid, timestamptz), private.make_shop_notice(uuid, timestamptz) from public, anon, authenticated;

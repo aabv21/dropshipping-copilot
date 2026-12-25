@@ -29,7 +29,9 @@ function theirs({ lines }: SaleRow, products: readonly ShopProductRow[], like: O
   const known = new Map(products.map(({ shop_product: product, product_id: id }) => [product, id]));
   const sum = (some: typeof lines) => some.reduce((total, { amount }) => total + amount, 0);
   const alike = lines.filter(({ product }) => known.get(product) === like.product_id);
-  const isPart = alike.length < lines.length && sum(alike) === like.amount_minor;
+  // The price may not be the same, so it is the one that is closer.
+  const far = (some: typeof lines) => Math.abs(sum(some) - like.amount_minor);
+  const isPart = alike.length < lines.length && far(alike) < far(lines);
   const about = isPart ? alike : lines;
   return { about: about.map(({ product, title }) => ({ id: known.get(product) ?? null, title })), minor: sum(about), whole: isPart ? sum(lines) : null };
 }
@@ -59,6 +61,7 @@ export function SameSale({ sale, products, nameOf, onAnswered, onClose }: { sale
         <Twin title={t('waits.same.yours')} products={nameOf(like.product_id)} day={like.placed_on} minor={like.amount_minor} state={like.state} more={like.note} />
         <Twin title={`Shopify #${sale.name}`} products={new Intl.ListFormat(REGION[locale]).format(new Set(about.map(({ id, title }) => (id === null ? title : nameOf(id)))))} day={sale.day} minor={minor} state={sale.state} more={whole === null ? null : t('waits.same.part', { amount: pesos(whole, i18n) })} />
       </div>
+      {minor !== like.amount_minor && <p>{t('waits.same.price', { amount: pesos(minor, i18n) })}</p>}
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
       <div className="actions">
         <button type="button" className="btn primary" aria-disabled={busy} onClick={() => { void answer(true); }}>{t('waits.same.yes')}</button>

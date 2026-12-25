@@ -35,6 +35,8 @@ test('where the order is', () => {
   expect(state({ fulfillment_status: 'fulfilled', fulfillments: [came] })).toBe('delivered 2027-01-09');
   expect(state({ fulfillment_status: 'fulfilled', fulfillments: [came, fulfillment('2027-01-06T09:00:00-05:00', 'in_transit')] })).toBe('shipped 2027-01-06');
   expect(state({ cancelled_at: '2027-01-08T10:00:00-05:00', cancel_reason: 'customer' })).toBe('cancelled 2027-01-08');
+  // With cash on delivery there is no money to give back, so the store cancels a parcel that nobody wanted to receive.
+  for (const fulfillment_status of ['fulfilled', 'partial']) expect(state({ cancelled_at: '2027-01-12T10:00:00-05:00', fulfillment_status, fulfillments: left })).toBe('returned 2027-01-12');
 });
 
 test('money given back in full: it came back if it had left, and was cancelled if not', () => {

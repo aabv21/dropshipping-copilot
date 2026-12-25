@@ -13,7 +13,7 @@ import { readAgain } from '../lib/readAgain.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type OrderArgs = Database['public']['Functions']['save_order']['Args'];
-export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user_id' | 'state' | 'created_at' | 'updated_at' | 'told_minor' | 'told_product' | 'told_live'> & { state: OrderState };
+export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user_id' | 'state' | 'created_at' | 'updated_at' | 'told_minor' | 'told_product' | 'told_order'> & { state: OrderState };
 
 /** Where every list of orders is kept. */
 export const ORDERS = ['orders'];

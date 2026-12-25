@@ -61,6 +61,7 @@ The person makes two notices ("webhooks") by hand in their own Shopify, for an o
 The log says how each one ended, `taken`, `test`, `refused`, `ignored` or `failed`, and nothing else.
 
 - **"Paid" isn't "arrived".** With cash on delivery an order is pending all the way. Only what the carrier says counts, and it almost never says it to Shopify, so the person or the file of the supplier does.
+- **One that is cancelled after it left came back.** With cash on delivery there is no money to return, so that is how a parcel that nobody received ends. It counts in the returns, and what it cost to come back is asked. Before leaving, it is only cancelled.
 - **An order with two products is two orders here,** because the app follows each product: what sells, its test and its costs. So a parcel with two counts as two in "Orders", and the ads per order look a little lower than they are.
 - **What the shop can't say, the person does:** which product it is when it has another name, whether it is a sale they had written, and what became of one that never came. Until then it is in no figure, and the app says so.
 - **Without premium** a notice is answered and thrown away. If it weren't answered, Shopify would remove it, and coming back would be starting over.

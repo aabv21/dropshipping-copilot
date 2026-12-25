@@ -81,7 +81,8 @@ function stateOf(body: Record<string, unknown>, day: string): { state: OrderStat
   };
   const sent = listOf(body['fulfillments']).filter(({ status }) => status !== 'cancelled');
   const hasLeft = body['fulfillment_status'] === 'fulfilled' || body['fulfillment_status'] === 'partial';
-  if (body['cancelled_at'] != null) return at('cancelled', [dayOf(body['cancelled_at'])], true);
+  // After it left, it came back: with cash on delivery there is no money to return, so a parcel that nobody wanted to receive is cancelled.
+  if (body['cancelled_at'] != null) return at(hasLeft ? 'returned' : 'cancelled', [dayOf(body['cancelled_at'])], true);
   // Nothing left to pay is the same, whoever took its products out.
   if (body['financial_status'] === 'refunded' || pesos(body['current_total_price']) === 0) return at(hasLeft ? 'returned' : 'cancelled', listOf(body['refunds']).map(({ created_at }) => dayOf(created_at)), true);
   if (!hasLeft) return { state: 'placed', stateDay: day };

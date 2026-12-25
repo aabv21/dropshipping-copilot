@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 
-import { daysBetween } from '../../supabase/functions/_shared/days.ts';
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
 import { dayName, dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
@@ -11,10 +10,8 @@ import { numbersOf } from './numbers.ts';
 import { FILE, HOW, stepTo } from './parts.tsx';
 import { Tickets } from './Tickets.tsx';
 import { type NumberRow, useAnswer, useShopNumbers } from './useSales.ts';
-import type { ShopRow } from './useShop.ts';
+import { type ShopRow, stopOf } from './useShop.ts';
 
-/** Shopify can stop sending without a word, so after this long with nothing it isn't said that all is well. */
-const QUIET_DAYS = 7;
 const LOOK = 'card bleed c7';
 
 function LastTold({ at }: { at: string }) {
@@ -54,8 +51,9 @@ export function ShopState({ shop }: { shop: ShopRow }) {
   const { t } = useI18n();
   const query = useShopNumbers();
   const { data: row } = query;
-  const { last_at: last, refused_at: refused } = shop;
-  if (refused !== null && (last === null || Date.parse(refused) > Date.parse(last))) {
+  const { last_at: last } = shop;
+  const stop = stopOf(shop);
+  if (stop === 'refused') {
     return (
       <section className={LOOK}>
         <h2>{t('shop.refused')}</h2>
@@ -67,11 +65,10 @@ export function ShopState({ shop }: { shop: ShopRow }) {
   if (row === undefined) return <DataNotice query={query} />;
   const missing = row.filter(({ state }) => state === 'missing');
   if (missing.length > 0) return <Missing row={row} missing={missing} />;
-  const quiet = daysBetween(dayOf(last ?? shop.since), dayOf(new Date()));
-  if (quiet >= QUIET_DAYS) {
+  if (stop !== null) {
     return (
       <section className={LOOK}>
-        <h2>{t('shop.quiet', { n: quiet })}</h2>
+        <h2>{t('shop.quiet', { n: stop })}</h2>
         <p>{t('shop.quiet.what')}</p>
         <div className="actions"><Link className="btn primary" to={stepTo(1)}>{t('shop.again.how')}</Link><Link className="btn quiet" to={FILE}>{t('shop.missing.bring')}</Link></div>
       </section>

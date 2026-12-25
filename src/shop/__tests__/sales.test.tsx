@@ -141,6 +141,24 @@ test('the same sale told twice is compared, and stays one', async () => {
   expect(server.orders).toMatchObject([{ id: 'o-hand', note: 'Ana, de Cali', shop_number: '1045' }]);
 });
 
+test('written with another price, it says which one stays', async () => {
+  const server = shop();
+  server.sales = [saleRow(1_045, { waits: 'same', lines: [roller(48_000)], like_order: 'o-hand' })];
+  server.orders = [orderRow({ id: 'o-hand', product_id: ROLLER.id, amount_minor: 39_900 })];
+  open('/ledger/orders?same=5500001045');
+  const panel = await sheet('¿Es la misma venta?');
+  expect(plain((await panel.findByText(/^Si es la misma, el precio/)).textContent)).toBe('Si es la misma, el precio que queda es el de Shopify: $ 48.000.');
+});
+
+test('and which part of an order it is, though the price is not the same', async () => {
+  const server = shop();
+  server.sales = [saleRow(1_045, { waits: 'same', lines: [roller(48_000), { ...lamp(100_000), product: '91' }], like_order: 'o-hand' })];
+  server.orders = [orderRow({ id: 'o-hand', product_id: ROLLER.id, amount_minor: 39_900 })];
+  open('/ledger/orders?same=5500001045');
+  const panel = await sheet('¿Es la misma venta?');
+  expect(plain((await panel.findByText(/^Parte de un pedido/)).textContent)).toBe('Parte de un pedido de $ 148.000.');
+});
+
 test('or they are two sales', async () => {
   const server = shop();
   server.orders = [orderRow({ id: 'o-hand', product_id: ROLLER.id, amount_minor: 39_900 })];
@@ -306,6 +324,38 @@ test('a notice with another key goes before anything else', async () => {
   const how = await card('Llegó, pero con otra clave');
   expect(how.text()).toContain('Mientras tanto, tus ventas no entran.');
   expect(how.getByRole('link', { name: 'Cambiar la clave' })).toHaveAttribute('href', '/more/shop/connect/2');
+});
+
+test('the orders say that nothing enters because of the key, so it is not found out in the accounts', async () => {
+  const server = shop();
+  server.shop = shopRow({ ...server.shop, refused_at: '2026-12-23T14:50:00Z' });
+  open('/ledger/orders');
+  const stopped = await card('Revisa la conexión con tu tienda');
+  expect(stopped.text()).toContain('Llegó un aviso con otra clave, y tus ventas no entran.');
+  expect(stopped.getByRole('link', { name: 'Ver qué hacer' })).toHaveAttribute('href', '/more/shop');
+});
+
+test('without premium the orders say nothing of the key: nothing enters anyway', async () => {
+  const server = shop();
+  server.premium = false;
+  server.shop = shopRow({ ...server.shop, refused_at: '2026-12-23T14:50:00Z' });
+  open('/ledger/orders');
+  await screen.findByText(/^No tienes pedidos por entregar/);
+  await waitFor(() => { expect(server.calls.some(({ path }) => path.endsWith('/has_premium'))).toBe(true); });
+  expect(screen.queryByRole('heading', { name: /conexión/ })).toBeNull();
+});
+
+test.each([
+  [{ last_at: '2026-12-14T14:40:00Z' }, 'Hace 9 días que no llega ningún aviso.'],
+  [{ refused_at: '2026-12-23T14:50:00Z' }, 'Llegó un aviso con otra clave, y tus ventas no entran.'],
+  [{}, 'Ya volvió a avisar.'],
+])('the notice of a shop that went silent says how it is today', async (more, text) => {
+  const server = shop();
+  server.shop = shopRow({ ...server.shop, ...more });
+  server.notices = [noticeRow({ key: 'shop-stopped:2026-12-14', kind: 'shop', day: '2026-12-22', n: 0 })];
+  open('/notices');
+  expect(await screen.findByRole('link', { name: 'Revisa la conexión con tu tienda' })).toHaveAttribute('href', '/more/shop');
+  expect(await screen.findByText(text)).toBeInTheDocument();
 });
 
 test('the notice says what is true today', async () => {

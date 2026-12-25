@@ -233,14 +233,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "ad_number": number | null,"amount_minor": number,"campaign_id": string | null,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"shop_number": string | null,"state": string,"told_live": boolean,"told_minor": number | null,"told_product": string | null,"units": number,"updated_at": string,"user_id": string
+                    "ad_number": number | null,"amount_minor": number,"campaign_id": string | null,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"shop_number": string | null,"state": string,"told_minor": number | null,"told_order": string | null,"told_product": string | null,"units": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ad_number"?: number | null,"amount_minor": number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"shop_number"?: string | null,"state"?: string,"told_live"?: boolean,"told_minor"?: number | null,"told_product"?: string | null,"units": number,"updated_at"?: string,"user_id": string
+                    "ad_number"?: number | null,"amount_minor": number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"shop_number"?: string | null,"state"?: string,"told_minor"?: number | null,"told_order"?: string | null,"told_product"?: string | null,"units": number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "ad_number"?: number | null,"amount_minor"?: number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"shop_number"?: string | null,"state"?: string,"told_live"?: boolean,"told_minor"?: number | null,"told_product"?: string | null,"units"?: number,"updated_at"?: string,"user_id"?: string
+                    "ad_number"?: number | null,"amount_minor"?: number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"shop_number"?: string | null,"state"?: string,"told_minor"?: number | null,"told_order"?: string | null,"told_product"?: string | null,"units"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

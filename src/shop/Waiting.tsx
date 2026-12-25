@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
+import { usePremium } from '../account/usePremium.ts';
 import { useI18n } from '../i18n/index.ts';
 import { address } from '../ledger/place.ts';
 import { pesos } from '../market/words.ts';
@@ -9,6 +10,7 @@ import { focusHere } from '../ui/focusHere.ts';
 import { numbersOf } from './numbers.ts';
 import { SameSale } from './SameSale.tsx';
 import { productAsks, type SaleRow, useShopNeeds, useShopProducts } from './useSales.ts';
+import { stopOf, useShop } from './useShop.ts';
 import { WhichProduct } from './WhichProduct.tsx';
 
 function Question({ ask, sales, minor, children }: { ask: string; sales: readonly SaleRow[]; minor: number; children: ReactNode }) {
@@ -28,7 +30,7 @@ function Question({ ask, sales, minor, children }: { ask: string; sales: readonl
 
 const ORDERS = '/ledger/orders';
 
-/** What the shop told and only the person can finish: which product it is, if they had written it, and what never came. */
+/** What the shop told and only the person can finish: which product it is, if they had written it, what never came, and a key that lets nothing in. */
 export function Waiting({ nameOf }: { nameOf: (product: string) => string }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -38,6 +40,8 @@ export function Waiting({ nameOf }: { nameOf: (product: string) => string }) {
   const n = waiting.length;
   const names = useShopProducts(n > 0);
   const { data: shopProducts = [] } = names;
+  const { data: shop = null } = useShop();
+  const { data: premium } = usePremium();
   const [said, setSaid] = useState<string | null>(null);
 
   const asks = productAsks(waiting, shopProducts);
@@ -49,6 +53,13 @@ export function Waiting({ nameOf }: { nameOf: (product: string) => string }) {
     <>
       {names.isError && <DataNotice query={names} />}
       {said !== null && <p key={said} className="notice" role="status" ref={focusHere} tabIndex={-1}>{said}</p>}
+      {premium === true && shop !== null && stopOf(shop) === 'refused' && (
+        <section className="card">
+          <h2>{t('notices.shop.stopped')}</h2>
+          <p>{t('notices.shop.refused')}</p>
+          <div className="actions"><Link className="btn" to="/more/shop">{t('waits.missing.see')}</Link></div>
+        </section>
+      )}
       {n > 0 && names.data !== undefined && (
         <section className="card bleed">
           <h2>{t(n === 1 ? 'waits.one' : 'waits.other', { n })}</h2>

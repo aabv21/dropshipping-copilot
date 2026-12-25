@@ -51,6 +51,8 @@ test('where each one is', () => {
   expect(state({ 'Fulfillment Status': 'fulfilled', 'Fulfilled at': '2026-12-07 08:00:00 -0500' })).toBe('shipped 2026-12-07 true');
   expect(state({ 'Fulfillment Status': 'partial' })).toBe('shipped 2026-12-05 false');
   expect(state({ 'Cancelled at': '2026-12-08 08:00:00 -0500' })).toBe('cancelled 2026-12-08 true');
+  // After it left, it came back that day.
+  expect(state({ 'Cancelled at': '2026-12-09 08:00:00 -0500', 'Fulfillment Status': 'fulfilled', 'Fulfilled at': '2026-12-07 08:00:00 -0500' })).toBe('returned 2026-12-09 true');
   expect(state({ 'Financial Status': 'refunded', 'Refunded Amount': '99900.00' })).toBe('cancelled 2026-12-05 false');
   expect(state({ 'Financial Status': 'refunded', 'Refunded Amount': '99900.00', 'Fulfillment Status': 'fulfilled', 'Fulfilled at': '2026-12-07 08:00:00 -0500' })).toBe('returned 2026-12-07 false');
   expect(one('#1', { 'Financial Status': 'partially_refunded', 'Refunded Amount': '20000.00' }).amount).toBe(79_900);

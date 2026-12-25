@@ -135,6 +135,12 @@ test('what the shop cannot say is asked, and only then counts', async ({ page })
   await expect(page.getByRole('heading', { name: 'No falta ningún pedido' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Pedidos de tu tienda, del #1041 al #1046' }).getByRole('listitem').nth(1)).toHaveText('#1042, puede estar por llegar');
   await checkScreen(page, 'how the shop is going');
+
+  // Somebody changed the key in Shopify: nothing else would say why the sales stopped.
+  expect(await tell(address, 'orders/create', order(1047, {}), 'another-made-up-key')).toBe(401);
+  await page.goto('/ledger/orders');
+  await expect(page.getByRole('heading', { name: 'Revisa la conexión con tu tienda' })).toBeVisible();
+  await checkScreen(page, 'sales that do not come in');
 });
 
 test('without Premium, the file is the way', async ({ page }) => {

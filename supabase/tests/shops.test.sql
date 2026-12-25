@@ -4,6 +4,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 
 select plan(90);
+-- Whoever runs this may have a shop of their own in the local database. All of it is undone at the end.
+delete from public.shops;
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -144,7 +146,7 @@ select is(pg_temp.numbers('missing'), null, 'none is missing yet');
 select is(pg_temp.numbers('soon'), '1050 1051 1052', 'the ones between may still be on their way');
 reset role;
 update public.shop_orders set heard_at = now() - interval '4 hours 1 minute';
-update public.shops set since = now() - interval '1 day';
+update public.shops set since = '2025-12-04';
 select is(public.take_shop_order(pg_temp.address(), 'orders/updated', null, 1050, null), 'test', 'a test of the shop is not a sale');
 set local role authenticated;
 select is(pg_temp.numbers('missing'), '1051 1052', 'four hours later they are missing, but not the test');

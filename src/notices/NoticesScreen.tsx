@@ -13,6 +13,7 @@ import { isLate } from '../orders/steps.ts';
 import { useOpenOrders } from '../orders/useOrders.ts';
 import { useProfile } from '../profile/useProfile.ts';
 import { useShopNeeds } from '../shop/useSales.ts';
+import { stopOf, useShop } from '../shop/useShop.ts';
 import { pageOf, type Tested, useTested } from '../trials/useTested.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
@@ -94,6 +95,18 @@ function Shop(of: Of) {
   );
 }
 
+/** Nothing came from the shop for a while, or it came with another key. */
+function Stopped(of: Of) {
+  const { t } = useI18n();
+  const { data: shop } = useShop();
+  const stop = shop === undefined || shop === null ? undefined : stopOf(shop);
+  return (
+    <Line {...of} icon="box" to="/more/shop" title={t('notices.shop.stopped')}>
+      {stop === undefined ? null : stop === null ? t('notices.shop.back') : stop === 'refused' ? t('notices.shop.refused') : `${t('shop.quiet', { n: stop })}.`}
+    </Line>
+  );
+}
+
 function Week(of: Of) {
   const i18n = useI18n();
   const { locale, t } = i18n;
@@ -135,7 +148,7 @@ export function NoticesScreen() {
     const { key } = notice;
     const of = { notice, isNew: isNew(notice) };
     if (notice.kind === 'late') return <Late key={key} {...of} waiting={waiting} />;
-    if (notice.kind === 'shop') return <Shop key={key} {...of} />;
+    if (notice.kind === 'shop') return notice.n === 0 ? <Stopped key={key} {...of} /> : <Shop key={key} {...of} />;
     if (notice.kind === 'week') return <Week key={key} {...of} />;
     const about = tested?.find(({ test }) => test.id === notice.test_id);
     if (about === undefined) return null;

@@ -76,7 +76,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
   - What a person says of one of them goes for the others that have been in the same place on the same days, because they are one parcel. `isSameParcel` in `src/orders/steps.ts` follows the same rule, to say it first. One that left or came back alone goes on alone.
   - The amounts are the ones of the shop. The supplier says how it went and what the shipping cost, never the price.
   - `told_minor` and `told_product` are what was last told. While the order still says that amount, a newer one takes its place; if it says another, the person corrected it, and it stays. One moved to another product is still the same sale.
-  - `told_live` is for what the shop told as it happened. A file knows less, for example not which product was given back, so it doesn't write over it.
+  - `told_order` is the id that Shopify gives to the order, when the shop itself told it. A file knows less, for example not which product was given back, so it doesn't write over it. It also tells two shops of one person apart, because every new one begins at the same number. With files only the number is left, so there two shops of the same month can still be taken for one.
   - A parcel that came back or was cancelled is over. If the supplier sends another one for the same number, it is another sale.
   - What a person's files and shop bring goes one at a time, with a lock of that person, because two at once would each see that the order isn't there yet.
 - **Links include the owner.** Every foreign key between these tables is `(user_id, …)`, so the database itself refuses a row that points at someone else's.
@@ -118,7 +118,7 @@ What the functions refuse, as the message of the error:
 - **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
 - **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
 - **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
-- **The shop** (`private.make_shop_notice`) is told once a day at most, when a sale waits for an answer or never came, and only if there is something new since the last time: nobody is told twice about what they haven't answered. A phone gets it only while something is still pending.
+- **The shop** (`private.make_shop_notice`) is told once a day at most, when a sale waits for an answer or never came, and only if there is something new since the last time: nobody is told twice about what they haven't answered. A phone gets it only while something is still pending. With `n` in 0 it says that nothing comes any more, by `private.shop_stopped()`: a week with no notice, or the last one signed with another key. That is told once for each time it stops, because a shop that was silenced leaves no hole in the numbers.
 - Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
 - A kind the person turned off isn't written at all.
 
@@ -156,13 +156,13 @@ What it may cost is decided here, before anything that costs. The functions of t
 | `waits` | Until |
 |---|---|
 | `product` | the person says which product it is. One with the same name enters by itself |
-| `same` | they say whether it is the one they wrote by hand, with the same product, day and price |
+| `same` | they say whether it is the one they wrote by hand: the same product and day, or up to two days apart with the same price. Of several, it is asked about the one that is most alike (`private.far_from`), whichever came first, and the others enter. If it is, it takes the price of the shop |
 | `currency` | nothing: it isn't in pesos, and the app only adds those |
 
-- The whole order waits, not only one of its products, because its total is shared among all of them. What waits isn't in any figure, and the screen says so.
+- The whole order waits, not only one of its products, because its total is shared among all of them. One that is in the accounts already and gets a product that nobody knows goes on with the rest, and only that product waits. What waits isn't in any figure, and the screen says so.
 - Each order written by hand can be only one of the shop.
 - A file that brings a waiting order answers for it, so `import_orders` looks at them again.
-- **`shop_row()`** is the row of numbers of the shop, since it was connected. Shopify numbers its orders one after another, so a hole is a sale that never came. It is the only sign, because Shopify doesn't tell when it stops sending. Each number is `here`, also when a file brought it; `no_sale`, a test or what the person says with `not_sales()`; `missing`; or `soon`, for the four hours that Shopify insists after a later one came. It goes 500 numbers back.
+- **`shop_row()`** is the row of numbers of the shop, since it was connected. Shopify numbers its orders one after another, so a hole is a sale that never came. It is the only sign, because Shopify doesn't tell when it stops sending. It begins with the first order made while connected, and before that there is no row: what comes may be about an old one. Each number is `here`, also when a file brought it; `no_sale`, a test or what the person says with `not_sales()`; `missing`; or `soon`, for the four hours that Shopify insists after a later one came. It goes 500 numbers back.
 - Connecting another shop with the same address starts the count again, because its numbers are others.
 - 5,000 new orders a day at most for each person.
 

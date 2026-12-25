@@ -69,14 +69,16 @@ export function readShopify(table: Table, today: string) {
       const isBack = read(first, 'Financial Status') === 'refunded';
       const [left, cancelled] = [dayOf('Fulfilled at'), dayOf('Cancelled at')];
       // It never says that one arrived: that is told by the person or by the file of the supplier.
-      const state: OrderState = cancelled !== null || (isBack && !hasLeft) ? 'cancelled' : isBack ? 'returned' : hasLeft ? 'shipped' : 'placed';
+      // The same as in what the shop tells by itself (_shared/shop/order.ts).
+      const isOver = isBack || cancelled !== null;
+      const state: OrderState = isOver ? (hasLeft ? 'returned' : 'cancelled') : hasLeft ? 'shipped' : 'placed';
       const said = cancelled ?? left;
       const stateDay = state === 'placed' || said === null || said < day || said > today ? day : said;
       const amounts = split(isBack || refunded >= total ? total : total - refunded, [...parts.values()].map(({ weight }) => weight));
       const found = [...parts].map(([name, { at, product, units }], index) => ({
         at, product, units, amount: amounts[index] ?? 0, day, state, stateDay, shipping: null, number, key: ['shop', number, day, name],
-        // Of one that came back it only says when it left.
-        knowsDay: state !== 'returned' && state !== 'placed' && said !== null,
+        // Of one whose money was given back it only says when it left.
+        knowsDay: state !== 'placed' && (state === 'returned' ? cancelled : said) !== null,
       })).filter(({ amount }) => amount > 0);
       if (found.length > 1) several += 1;
       orders.push(...found);

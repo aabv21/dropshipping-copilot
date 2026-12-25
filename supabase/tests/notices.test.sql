@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(44);
+select plan(49);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -114,7 +114,7 @@ create function pg_temp.heard(p_number integer, p_waits text, p_at timestamptz) 
   insert into public.shop_orders (user_id, shop_order, number, name, day, updated_at, currency, state, state_day, lines, waits, is_new, heard_at)
   values ('11111111-1111-1111-1111-111111111111', p_number::text, p_number, p_number::text, '2026-12-20', p_at, 'COP', 'placed', '2026-12-20', '[]', p_waits, true, p_at);
 $$;
-create function pg_temp.told_shop() returns text language sql as $$ select coalesce(string_agg(day || ' ' || n, ', ' order by day), '') from pg_temp.mine where kind = 'shop'; $$;
+create function pg_temp.told_shop() returns text language sql as $$ select coalesce(string_agg(day || ' ' || n, ', ' order by day, n), '') from pg_temp.mine where kind = 'shop'; $$;
 insert into public.shops (user_id, since) values ('11111111-1111-1111-1111-111111111111', '2026-12-01');
 select pg_temp.heard(1001, null, '2026-12-23 09:00+00');
 select pg_temp.look();
@@ -148,6 +148,31 @@ update public.shops set since = '2026-12-28 00:00+00' where user_id = '11111111-
 select pg_temp.heard(7, null, '2026-12-28 10:00+00'), pg_temp.heard(9, null, '2026-12-28 10:00+00');
 select pg_temp.look('2026-12-28 21:00+00');
 select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3, 2026-12-25 2, 2026-12-27 3, 2026-12-28 1', 'and the numbers of another shop begin again');
+
+-- Or nothing comes any more. Shopify doesn't tell when it deletes a notice, and then no number is missing either.
+delete from public.notices where kind = 'shop';
+delete from public.shop_orders;
+insert into public.entitlements (user_id, granted, granted_note) values ('11111111-1111-1111-1111-111111111111', true, 'test') on conflict (user_id) do update set granted = true;
+update public.shops set since = '2026-12-01', last_at = '2026-12-10 12:00+00';
+select pg_temp.look('2026-12-17 11:00+00');
+select is(pg_temp.told_shop(), '', 'some days with no sale are nothing strange');
+select pg_temp.look('2026-12-17 13:00+00'), pg_temp.look('2026-12-19 13:00+00');
+select is(pg_temp.told_shop(), '2026-12-17 0', 'a whole week is told, once');
+update public.shops set last_at = '2026-12-19 14:00+00';
+select pg_temp.heard(1, 'product', '2026-12-19 14:00+00');
+select pg_temp.look('2026-12-19 15:00+00');
+select pg_temp.heard(2, 'product', '2026-12-19 16:00+00');
+update public.shops set last_at = '2026-12-19 16:00+00', refused_at = '2026-12-19 17:00+00';
+select pg_temp.look('2026-12-19 18:00+00');
+select is(pg_temp.told_shop(), '2026-12-17 0, 2026-12-19 0, 2026-12-19 1', 'so is another key, which lets nothing in');
+select pg_temp.look('2026-12-20 15:00+00');
+select is(pg_temp.told_shop(), '2026-12-17 0, 2026-12-19 0, 2026-12-19 1, 2026-12-20 2', 'and it does not hide a sale that nobody was told about');
+update public.shops set last_at = '2026-12-10 12:00+00', refused_at = null;
+update public.entitlements set granted = false where user_id = '11111111-1111-1111-1111-111111111111';
+delete from public.notices where kind = 'shop';
+delete from public.shop_orders;
+select pg_temp.look('2026-12-21 15:00+00');
+select is(pg_temp.told_shop(), '', 'without premium nothing comes, and it is known why');
 -- Told on days that haven't come yet, so they would go before anything else.
 delete from public.notices where kind = 'shop';
 delete from public.shops;

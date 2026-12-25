@@ -98,6 +98,27 @@ as $$
   select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('orders ' || p_user::text, 0));
 $$;
 
+-- How far a sale written by hand is from one of the shop: 0 is the same, and none that it is another one. It may be one of its products or all
+-- of it. The day may be another, because many write them the next morning, and so may the price, without the shipping that the customer pays.
+-- Not both: that is just another sale.
+create function private.far_from(p_sale public.shop_orders, p_hand public.orders)
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select case
+    when p_hand.amount_minor in (r.amount, r.total) and abs(p_hand.placed_on - p_sale.day) <= 2 then abs(p_hand.placed_on - p_sale.day)
+    when p_hand.placed_on = p_sale.day then 3
+  end
+  from (
+    select sum(l.amount) filter (where p.product_id = p_hand.product_id) as amount, sum(l.amount) as total
+    from pg_catalog.jsonb_to_recordset(p_sale.lines) as l (product text, amount bigint)
+    join public.shop_products p on p.user_id = p_sale.user_id and p.shop_product = l.product
+  ) r
+  where r.amount is not null;
+$$;
+
 -- Puts an order of the shop in the accounts, or says what it waits for. The whole order waits, because its total is shared among all its products.
 create function private.settle_shop_order(p_user uuid, p_shop_order text, p_is_other boolean default false)
 returns void
@@ -108,15 +129,17 @@ declare
   v_order public.shop_orders;
   v_line record;
   v_known uuid[];
+  v_is_in boolean;
   v_product uuid;
   v_parts jsonb := '[]'::jsonb;
   v_waits text;
   v_like uuid;
 begin
   select o.* into v_order from public.shop_orders o where o.user_id = p_user and o.shop_order = p_shop_order for update;
-  -- One that a file brought first, near the same day (see private.bring_sale).
-  select pg_catalog.array_agg(coalesce(o.told_product, o.product_id)) into v_known from public.orders o
-  where o.user_id = p_user and o.shop_number = v_order.name and pg_catalog.abs(o.placed_on - v_order.day) <= 30;
+  -- One that is in the accounts already: this shop told it before, or a file brought it, near the same day (see private.bring_sale).
+  select pg_catalog.array_agg(coalesce(o.told_product, o.product_id)), coalesce(pg_catalog.bool_or(o.told_order is not null), false) into v_known, v_is_in
+  from public.orders o
+  where o.user_id = p_user and o.shop_number = v_order.name and pg_catalog.abs(o.placed_on - v_order.day) <= 30 and (o.told_order is null or o.told_order = p_shop_order);
 
   if v_order.currency <> 'COP' then
     v_waits := 'currency';
@@ -126,8 +149,9 @@ begin
       values (p_user, v_line.product, v_line.title, coalesce(
         -- Only the same name. A sale on the wrong product spoils its test, and nobody notices.
         (select p.id from public.products p where p.user_id = p_user and pg_catalog.lower(p.name) = pg_catalog.lower(v_line.title)),
-        -- With one product in the order and one in the accounts, the person already said it when they brought the file.
-        case when pg_catalog.jsonb_array_length(v_order.lines) = 1 and pg_catalog.cardinality(v_known) = 1 then v_known[1] end
+        -- With one product in the order and one in the accounts, the person already said it when they brought the file. Not if it was the shop
+        -- that told it: then the order has another product now.
+        case when not v_is_in and pg_catalog.jsonb_array_length(v_order.lines) = 1 and pg_catalog.cardinality(v_known) = 1 then v_known[1] end
       ))
       on conflict (user_id, shop_product) do update set title = excluded.title, product_id = coalesce(s.product_id, excluded.product_id)
       returning s.product_id into v_product;
@@ -139,27 +163,32 @@ begin
     end loop;
 
     if v_waits is null and v_known is null and not p_is_other and v_order.state <> 'cancelled' then
-      -- Written by hand as one of its products, or as all of it. Each one can be only one sale.
-      select o.id into v_like from public.orders o
-      join (
-        select r.product, sum(r.amount) as amount, sum(sum(r.amount)) over () as total
-        from pg_catalog.jsonb_to_recordset(v_parts) as r (product uuid, amount bigint) group by r.product
-      ) p on p.product = o.product_id and o.amount_minor in (p.amount, p.total)
-      where o.user_id = p_user and o.shop_number is null and o.placed_on = v_order.day
-        and not exists (select from public.shop_orders s where s.user_id = p_user and s.like_order = o.id and s.shop_order <> p_shop_order)
-      order by o.created_at, o.id limit 1;
+      -- Each one written by hand can be only one sale: the one that is most alike, whichever came first.
+      select o.id into v_like
+      from public.orders o
+      cross join lateral (select private.far_from(v_order, o) as far) f
+      where o.user_id = p_user and o.shop_number is null and o.placed_on between v_order.day - 2 and v_order.day + 2 and f.far is not null
+        and not exists (
+          select from public.shop_orders s
+          where s.user_id = p_user and s.like_order = o.id and s.shop_order <> p_shop_order and private.far_from(s, o) <= f.far
+        )
+      order by f.far, o.created_at, o.id limit 1;
       v_waits := case when v_like is not null then 'same' end;
     end if;
 
-    if v_waits is null then
-      perform private.bring_sale(p_user, 'live', v_order.name, v_order.day, v_order.state, v_order.state_day, v_parts);
-    elsif v_waits = 'product' and v_order.state = 'cancelled' and v_known is null then
+    -- One that is in already doesn't wait whole: a product was added to it, and what is known of the rest goes on.
+    if v_waits is null or (v_waits = 'product' and v_is_in) then
+      perform private.bring_sale(p_user, 'live', v_order.name, v_order.day, v_order.state, v_order.state_day, v_parts, null, p_shop_order);
+    end if;
+    if v_waits = 'product' and v_order.state = 'cancelled' and (v_known is null or v_is_in) then
       -- There is nothing to add, so there is nothing to ask.
       v_waits := null;
     end if;
   end if;
 
   update public.shop_orders o set waits = v_waits, like_order = v_like where o.user_id = p_user and o.shop_order = p_shop_order;
+  -- The one that was going to be asked about it looks again, and enters if there is no other. It ends, because each time it is closer.
+  perform private.settle_shop_order(p_user, s.shop_order) from public.shop_orders s where s.user_id = p_user and s.like_order = v_like and s.shop_order <> p_shop_order;
 end;
 $$;
 
@@ -315,7 +344,7 @@ stable
 set search_path = ''
 as $$
   with heard as (
-    select o.number, o.name, o.is_new, o.heard_at, s.not_sales
+    select o.number, o.name, o.is_new, o.heard_at, s.not_sales, s.since
     from public.shops s join public.shop_orders o on o.user_id = s.user_id and o.heard_at >= s.since and o.heard_at <= p_now
     where s.user_id = p_user
   ), ends as (
@@ -325,8 +354,8 @@ as $$
   )
   select n.number, coalesce(h.name, w.name), case
     when h.number is not null then 'here'
-    -- Brought with a file, which only has the name.
-    when exists (select from public.orders o where o.user_id = p_user and o.shop_number = w.name) then 'here'
+    -- Brought with a file, which only has the name. One from before belongs to another shop, which had the same number.
+    when exists (select from public.orders o where o.user_id = p_user and o.shop_number = w.name and o.placed_on >= l.since::date - 1) then 'here'
     when n.number = any (l.not_sales) then 'no_sale'
     when n.number < e.due then 'missing' else 'soon' end
   from ends e cross join last l
@@ -334,6 +363,8 @@ as $$
   -- Each shop writes its numbers its own way.
   cross join lateral (select pg_catalog.replace(l.name, l.number::text, n.number::text) as name) w
   left join lateral (select k.number, k.name from heard k where k.number = n.number limit 1) h on true
+  -- With none made since the shop is connected, nobody knows where they begin.
+  where e.low is not null
   order by n.number;
 $$;
 
@@ -416,7 +447,8 @@ begin
   end if;
 
   select o.* into v_before from public.shop_orders o where o.user_id = v_user and o.shop_order = v_id;
-  if v_before.updated_at >= v_updated then
+  -- Its clock counts seconds. Of two things in the same one, the last is the one that is further ahead.
+  if v_before.updated_at > v_updated or (v_before.updated_at = v_updated and not private.is_ahead(v_before.state, p_order ->> 'state')) then
     update public.shop_orders o set is_new = true where o.user_id = v_user and o.shop_order = v_id and v_is_new;
     return 'taken';
   end if;
@@ -433,7 +465,7 @@ begin
 end;
 $$;
 
-revoke execute on function private.forget_shop_key(), private.take_turn(uuid), private.settle_shop_order(uuid, text, boolean), private.settle_waiting(uuid, text), private.keep_not_sales(integer[], integer[]), private.shop_row(uuid, timestamptz) from public, anon, authenticated;
+revoke execute on function private.forget_shop_key(), private.take_turn(uuid), private.far_from(public.shop_orders, public.orders), private.settle_shop_order(uuid, text, boolean), private.settle_waiting(uuid, text), private.keep_not_sales(integer[], integer[]), private.shop_row(uuid, timestamptz) from public, anon, authenticated;
 revoke execute on function public.open_shop(), public.save_shop_key(text), public.close_shop(), public.tell_product(text, uuid), public.tell_same(text, boolean), public.not_sales(integer[]), public.shop_row() from public, anon;
 grant execute on function public.open_shop(), public.save_shop_key(text), public.close_shop(), public.tell_product(text, uuid), public.tell_same(text, boolean), public.not_sales(integer[]), public.shop_row() to authenticated;
 revoke execute on function public.shop_key(text), public.refuse_shop(text), public.take_shop_order(text, text, text, integer, jsonb) from public, anon, authenticated;

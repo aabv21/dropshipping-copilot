@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(45);
+select plan(47);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -92,6 +92,15 @@ select is(pg_temp.sent('09:00', '2026-12-26'), '', 'nor a sale of the shop that 
 insert into public.shop_orders (user_id, shop_order, number, name, day, updated_at, currency, state, state_day, lines, waits)
 values ('11111111-1111-1111-1111-111111111111', '1', 1001, '1001', '2026-12-25', now(), 'COP', 'placed', '2026-12-25', '[]', 'product');
 select is(pg_temp.sent('09:00', '2026-12-26'), 'shop 1', 'while it waits, it is');
+-- The two of the day were sent.
+insert into public.entitlements (user_id, granted, granted_note) values ('11111111-1111-1111-1111-111111111111', true, 'test') on conflict (user_id) do update set granted = true;
+insert into public.shops (user_id, last_at) values ('11111111-1111-1111-1111-111111111111', '2026-12-27 08:00-05');
+update public.notices set seen_at = now() where pushed_at is null;
+insert into public.notices (user_id, key, kind, day, n, created_at) values ('11111111-1111-1111-1111-111111111111', 'shop-stopped:x', 'shop', '2026-12-27', 0, '2026-12-27 08:10-05');
+select is(pg_temp.sent('08:20', '2026-12-27'), '', 'nor that the shop is silent when it is not any more');
+update public.shops set last_at = '2026-12-10 08:00-05';
+select is(pg_temp.sent('08:30', '2026-12-27'), 'shop 0', 'while it is, it is sent');
+delete from public.shops;
 
 -- Names and amounts leave the database only for who asked to see them.
 update public.product_tests set stopped_on = null where id = pg_temp.id('tLamp');

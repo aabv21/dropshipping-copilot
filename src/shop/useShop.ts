@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { daysBetween } from '../../supabase/functions/_shared/days.ts';
+import { dayOf } from '../i18n/dates.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
@@ -18,6 +20,14 @@ const REFUSALS = new Map<string, MessageKey>([['premium_only', 'shop.only'], ['b
 
 /** Both notices came at least once, signed with the key that is saved. */
 export const isConnected = ({ created_told_at: made, updated_told_at: changed }: ShopRow) => made !== null && changed !== null;
+/** Shopify can stop sending without a word, so after this long with nothing it isn't said that all is well. */
+const QUIET_DAYS = 7;
+/** Why sales may not be coming: the last notice was signed with another key, or how many days ago it came. The notice follows the same rule (private.shop_stopped). */
+export function stopOf({ last_at: last, refused_at: refused, since }: ShopRow): 'refused' | number | null {
+  if (refused !== null && (last === null || Date.parse(refused) > Date.parse(last))) return 'refused';
+  const quiet = daysBetween(dayOf(last ?? since), dayOf(new Date()));
+  return quiet >= QUIET_DAYS ? quiet : null;
+}
 /** Where the shop writes to. */
 export const addressOf = ({ address }: ShopRow) => functionUrl(`shopify/${address}`);
 
