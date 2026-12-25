@@ -3,13 +3,14 @@ import type { EntryType } from '../../supabase/functions/_shared/ledger.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { simple } from './table.ts';
 
-export type ImportKind = 'orders' | 'expenses';
+export type ImportKind = 'orders' | 'expenses' | 'ads';
 /** What a column can be. `kind` is what an expense was. */
-export type Field = 'number' | 'day' | 'product' | 'units' | 'amount' | 'shipping' | 'state' | 'ended' | 'kind' | 'note';
+export type Field = 'number' | 'day' | 'product' | 'units' | 'amount' | 'shipping' | 'state' | 'ended' | 'kind' | 'note' | 'ad' | 'contacts';
 
 export const FIELDS: Record<ImportKind, ReadonlyMap<Field, MessageKey>> = {
   orders: new Map([['number', 'import.number'], ['day', 'import.day'], ['product', 'import.product'], ['units', 'import.units'], ['amount', 'import.amount'], ['shipping', 'import.shipping'], ['state', 'import.state'], ['ended', 'import.ended']]),
   expenses: new Map([['day', 'import.expense.day'], ['amount', 'import.expense.amount'], ['kind', 'import.kind'], ['product', 'import.product'], ['note', 'import.note']]),
+  ads: new Map([['ad', 'import.ad'], ['day', 'import.expense.day'], ['amount', 'import.ad.amount'], ['contacts', 'import.ad.contacts']]),
 };
 
 /** What an expense can be. A refund and a sale belong to an order. */
@@ -47,7 +48,17 @@ const NAMES: Record<ImportKind, Partial<Record<Field, readonly RegExp[]>>> = {
     product: PRODUCT,
     note: [/^(descripcion|detalle|concepto|nota|description|note|nombre de la campana|campaign name)$/],
   },
+  ads: {
+    ad: [/^(nombre del anuncio|anuncio|ad name|ad)$/],
+    // Not the first day of the report: without a row for each day, all the spending would fall on it.
+    day: [/^(fecha|dia|date|day)$/],
+    amount: [/^(importe gastado|amount spent)( (cop|usd|eur))?$/, /^(gasto|spend)$/],
+    contacts: [/^conversaciones (con mensajes )?iniciadas$/, /^(messaging )?conversations started$/, /^(resultados|results)$/, /^(clics en el enlace|link clicks)$/],
+  },
 };
+
+/** The currency that Meta writes beside the amounts, if it isn't pesos of here. */
+export const isForeign = (header: string) => /\((?!COP)[A-Z]{3}\)|\bUSD\b/.test(header);
 
 /** Who bought it, and where they live. The app never needs it. */
 const PERSONAL = /\b(cliente|comprador|destinatario|customer|buyer|telefono|tel|celular|movil|whatsapp|phone|mobile|correo|e ?mail|direccion|address|ciudad|city|municipio|departamento|barrio|provincia|cedula|documento|identificacion|nit|dni|apellidos?|billing|zip|postal)\b|^(nombre|nombres|name)$/;

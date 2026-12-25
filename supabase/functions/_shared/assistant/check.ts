@@ -1,5 +1,6 @@
 import { TARGET_MARGIN } from '../decision/money.ts';
 import type { Locale } from '../locale.ts';
+import { plain } from '../words.ts';
 
 // What the assistant wrote is shown only if every number in it was worked out by the app or said by the person. It looks at the text and not
 // at what it means: when in doubt the words are left out, and the figures of the app go without them.
@@ -47,9 +48,6 @@ const VAGUE_TOO = /^(?:du|tri|cuadru|quintu)pli[cq]|^(?:doubl|tripl|quadrupl)(?:
 
 /** What a word is worth. A few are a number in one language and something else in the other. */
 const worth = (word: string, locale: Locale): number | undefined => (word === 'once' ? (locale === 'es' ? 11 : undefined) : word === 'ten' ? (locale === 'en' ? 10 : undefined) : UNITS.get(word));
-
-/** With no accents, capitals or characters that can't be seen, so that a number can't hide in them. */
-const plain = (text: string) => text.normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** "1.234.567", "1,234,567" and "45.000,50" mean the same everywhere in the app: three digits after a mark are thousands. */
 function read(digits: string): number {
@@ -154,8 +152,8 @@ const RULES = new RegExp([
   `\\b${String(TARGET_MARGIN)} ?(?:%|por ciento|percent)`, '\\b(?:de|of) 100(?= puntos| points|[.,;:)]|$)',
 ].join('|'), 'g');
 
-/** The numbers and dates of `text` that nobody gave: neither the app nor what the person `said`. */
-export function unknownNumbers(text: string, given: Given, said: string, locale: Locale): string[] {
+/** The numbers and dates of `text` that nobody gave: neither the app nor what the person `said`. In an ad, the `rules` of the app are one more invention. */
+export function unknownNumbers(text: string, given: Given, said: string, locale: Locale, rules: RegExp | null = RULES): string[] {
   // Digits of other alphabets, and "½". The app writes none of them.
   const strange = text.match(/[^\P{N}0-9]+/gu) ?? [];
   const mine = takeDates(plain(said), locale);
@@ -167,7 +165,7 @@ export function unknownNumbers(text: string, given: Given, said: string, locale:
   return [
     ...strange,
     ...days.filter((day) => !isKnown(day)).map((day) => day.said),
-    ...find(joined(rest.replace(RULES, (rule) => ' '.repeat(rule.length))), locale).filter(({ value }) => value === null || !known.has(value)).map((number) => number.said),
+    ...find(joined(rules === null ? rest : rest.replace(rules, (rule) => ' '.repeat(rule.length))), locale).filter(({ value }) => value === null || !known.has(value)).map((number) => number.said),
   ];
 }
 
@@ -191,9 +189,9 @@ function copies(text: string, instructions: string): boolean {
 }
 
 /** Whether a text of the assistant can be shown. `names` are the ones it was given, and may be said between « ». */
-export function isFit(text: string, { given, names, said, locale }: { given: Given; names: readonly string[]; said: string; locale: Locale }, instructions: string): boolean {
+export function isFit(text: string, { given, names, said, locale, rules }: { given: Given; names: readonly string[]; said: string; locale: Locale; rules?: RegExp | null }, instructions: string): boolean {
   if (text.trim() === '') return false;
   const own = text.replace(/«([^«»]*)»/g, (whole, name: string) => (names.includes(name) ? ' ' : whole));
   const low = plain(own).replaceAll('’', "'");
-  return !LINK.test(low) && !INSIDE.test(low) && !PROMISES.some((promise) => promise.test(low)) && !copies(own, instructions) && unknownNumbers(own, given, said, locale).length === 0;
+  return !LINK.test(low) && !INSIDE.test(low) && !PROMISES.some((promise) => promise.test(low)) && !copies(own, instructions) && unknownNumbers(own, given, said, locale, rules).length === 0;
 }

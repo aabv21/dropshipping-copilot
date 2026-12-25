@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(34);
+select plan(35);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -69,6 +69,7 @@ select throws_ok($$ delete from public.product_tests $$, '42501', null, 'and a t
 -- "This isn't right".
 select lives_ok($$ insert into public.corrections (id, product_id, about, note, snapshot) values ('aaaaaaaa-2222-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'not_here', 'Most people use a car wash', '{"score": 82}') $$, 'A says where the app was wrong');
 select is((select count(*)::int from public.corrections), 1, 'and sees only their own');
+select lives_ok($$ insert into public.corrections (id, product_id, about, snapshot) values ('aaaaaaaa-2222-0000-0000-000000000009', 'aaaaaaaa-0000-0000-0000-000000000001', 'ad', '{"ad": {}}') $$, 'also about an ad');
 select throws_ok($$ update public.corrections set note = 'x' $$, '42501', null, 'a correction is not changed');
 select throws_ok($$ insert into public.corrections (id, product_id, about, snapshot) values (gen_random_uuid(), 'bbbbbbbb-0000-0000-0000-000000000001', 'price', '{}') $$, '23503', null, 'nor made about someone else''s product');
 

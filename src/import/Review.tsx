@@ -10,15 +10,15 @@ import { useProducts } from '../products/useProducts.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { useTask } from '../ui/useTask.ts';
 import type { Understood } from './ColumnsForm.tsx';
+import { MOST_PROBLEMS, Problems } from './Problems.tsx';
+import { AdsReview } from './AdsReview.tsx';
 import { type ImportExpense, type ImportOrder, productLike, sortOut } from './rows.ts';
 import { simple } from './table.ts';
 import { type Brought, type Rows, useBring, type WithId } from './useBring.ts';
 
 const STATES = new Map<OrderState, MessageKey>([['delivered', 'orders.done.delivered'], ['returned', 'orders.done.returned'], ['shipped', 'orders.shipped'], ['placed', 'orders.placed'], ['cancelled', 'orders.done.cancelled']]);
-/** The rest is said with a number: a longer list isn't read, and the file has to be corrected anyway. */
-const MOST_PROBLEMS = 50;
 
-interface Props { understood: Understood; onDone: (brought: Brought) => void; onLeave: () => void }
+interface Props { understood: Omit<Understood, 'batch'> & { batch: Rows }; onDone: (brought: Brought) => void; onLeave: () => void }
 type Sorted<T> = ReturnType<typeof sortOut<T & { id: string; state: OrderState; like: string }>>;
 
 /** The days a file is about. Its rows may come in any order. */
@@ -99,13 +99,7 @@ function Cards<T extends WithId<ImportOrder> | WithId<ImportExpense>>({ understo
             ))}
             {group(repeated, 'repeated', <p>{t('import.repeated.why')}</p>)}
             {group(skipped, 'skipped', <p>{t('import.skipped.why')}</p>)}
-            {group(problems.length, 'problems', (
-              <>
-                <table className="parts"><tbody>{problems.slice(0, MOST_PROBLEMS).map(({ at, what }) => <tr key={at}><th scope="row"><span className="num">{t('import.problems.row', { n: at })}</span></th><td>{t(what)}</td></tr>)}</tbody></table>
-                {problems.length > MOST_PROBLEMS && <p>{t('import.problems.more', { n: problems.length - MOST_PROBLEMS })}</p>}
-                <p className="muted small">{t('import.problems.why')}</p>
-              </>
-            ))}
+            {group(problems.length, 'problems', <Problems problems={problems} />)}
           </ul>
         </section>
       )}
@@ -167,8 +161,10 @@ function Expenses({ rows, ...props }: Props & { rows: readonly WithId<ImportExpe
 }
 
 /** What bringing the file will do, before doing it. */
-export function Review(props: Props) {
-  const { batch } = props.understood;
+export function Review({ understood, ...rest }: Omit<Props, 'understood'> & { understood: Understood }) {
+  const { batch } = understood;
+  if (batch.kind === 'ads') return <AdsReview rows={batch.rows} problems={understood.problems} {...rest} />;
+  const props = { ...rest, understood: { ...understood, batch } };
   if (batch.rows.length === 0) return <Cards {...props} sorted={{ fresh: [], moved: [], had: [], alike: [] }} batchOf={() => batch} />;
   return batch.kind === 'orders' ? <Orders {...props} rows={batch.rows} /> : <Expenses {...props} rows={batch.rows} />;
 }

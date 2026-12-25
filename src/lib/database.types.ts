@@ -23,19 +23,59 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "assistant_days": {
+            "ads": {
                   Row: {
-                    "cost_micros": number,"day": string,"messages": number,"refused": number,"user_id": string
+                    "angle": string,"campaign_id": string,"contacts": number | null,"counted_on": string | null,"number": number,"proposed": string,"spent_minor": number | null,"stopped_on": string | null,"text": string,"title": string,"used": boolean,"user_id": string,"written_by": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_micros"?: number,"day": string,"messages"?: number,"refused"?: number,"user_id": string
+                    "angle": string,"campaign_id": string,"contacts"?: number | null,"counted_on"?: string | null,"number": number,"proposed": string,"spent_minor"?: number | null,"stopped_on"?: string | null,"text": string,"title": string,"used"?: boolean,"user_id"?: string,"written_by"?: string
                   }
                   Update: {
-                    "cost_micros"?: number,"day"?: string,"messages"?: number,"refused"?: number,"user_id"?: string
+                    "angle"?: string,"campaign_id"?: string,"contacts"?: number | null,"counted_on"?: string | null,"number"?: number,"proposed"?: string,"spent_minor"?: number | null,"stopped_on"?: string | null,"text"?: string,"title"?: string,"used"?: boolean,"user_id"?: string,"written_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ads_user_id_campaign_id_fkey"
+      columns: ["user_id","campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"assistant_days": {
+                  Row: {
+                    "cost_micros": number,"day": string,"kind": string,"messages": number,"refused": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_micros"?: number,"day": string,"kind"?: string,"messages"?: number,"refused"?: number,"user_id": string
+                  }
+                  Update: {
+                    "cost_micros"?: number,"day"?: string,"kind"?: string,"messages"?: number,"refused"?: number,"user_id"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"campaigns": {
+                  Row: {
+                    "arrives": string | null,"brings": string,"channel": string | null,"created_at": string,"daily": number | null,"does": string,"id": string,"loss_limit": number | null,"on_delivery": boolean | null,"problem": string,"product_id": string,"seen": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrives"?: string | null,"brings"?: string,"channel"?: string | null,"created_at"?: string,"daily"?: number | null,"does"?: string,"id": string,"loss_limit"?: number | null,"on_delivery"?: boolean | null,"problem"?: string,"product_id": string,"seen"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "arrives"?: string | null,"brings"?: string,"channel"?: string | null,"created_at"?: string,"daily"?: number | null,"does"?: string,"id"?: string,"loss_limit"?: number | null,"on_delivery"?: boolean | null,"problem"?: string,"product_id"?: string,"seen"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaigns_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"corrections": {
                   Row: {
@@ -193,17 +233,23 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "amount_minor": number,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"state": string,"units": number,"updated_at": string,"user_id": string
+                    "ad_number": number | null,"amount_minor": number,"campaign_id": string | null,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"state": string,"units": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_minor": number,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units": number,"updated_at"?: string,"user_id": string
+                    "ad_number"?: number | null,"amount_minor": number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units": number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "amount_minor"?: number,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units"?: number,"updated_at"?: string,"user_id"?: string
+                    "ad_number"?: number | null,"amount_minor"?: number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "orders_ad_fkey"
+      columns: ["user_id","campaign_id","ad_number"]
+isOneToOne: false
+      referencedRelation: "ads"
+      referencedColumns: ["user_id","campaign_id","number"]
+    },{
       foreignKeyName: "orders_user_id_product_id_fkey"
       columns: ["user_id","product_id"]
 isOneToOne: false
@@ -344,8 +390,11 @@ isOneToOne: false
                            },
 "assistant_status":
 { Args: Record<PropertyKey, never>; Returns: {
-              "again_on": string,"is_on": boolean,"most": number,"used": number
+              "again_on": string,"drafts_again_on": string,"drafts_most": number,"drafts_used": number,"is_on": boolean,"most": number,"used": number
             }[]
+                           },
+"close_draft":
+{ Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
                            },
 "close_message":
 { Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
@@ -375,7 +424,7 @@ isOneToOne: false
                            },
 "manage_assistant":
 { Args: { "p_cap_micros"?: number,"p_enabled"?: boolean }; Returns: {
-              "enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
+              "drafts": number,"enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
             }[]
                            },
 "read_notices":
@@ -398,13 +447,16 @@ isOneToOne: false
         isSetofReturn: true
       } },
 "save_order":
-{ Args: { "p_amount": number,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
+{ Args: { "p_ad"?: number,"p_amount": number,"p_campaign"?: string,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
                            },
 "save_push":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "set_order_state":
 { Args: { "p_day": string,"p_order_id": string,"p_state": string }; Returns: undefined
+                           },
+"take_draft":
+{ Args: { "p_user": string }; Returns: string
                            },
 "take_message":
 { Args: { "p_user": string }; Returns: string

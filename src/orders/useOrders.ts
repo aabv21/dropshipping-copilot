@@ -8,6 +8,7 @@ import { failureOf } from '../ledger/failure.ts';
 import { ENTRIES } from '../ledger/useEntries.ts';
 import type { Database } from '../lib/database.types.ts';
 import { isOffline } from '../lib/offlineCache.ts';
+import { readAgain } from '../lib/readAgain.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type OrderArgs = Database['public']['Functions']['save_order']['Args'];
@@ -15,7 +16,7 @@ export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user
 
 /** Where every list of orders is kept. */
 export const ORDERS = ['orders'];
-const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note';
+const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note, campaign_id, ad_number';
 
 const select = () => supabase.from('orders').select(COLUMNS, { count: 'exact' });
 
@@ -48,9 +49,6 @@ export const useOrder = (id: string, wanted: boolean) => useQuery({
   queryFn: async ({ signal }) => (await readAll<OrderRow>(() => select().eq('id', id).abortSignal(signal).throwOnError()))[0] ?? null,
 });
 
-/** With a poor connection, being told that it was done matters more than seeing the lists change at the same time. */
-const LISTS_MS = 3_000;
-
 /** Both are harmless to repeat. When it was done they wait a little for the lists, so an order is rarely in two states on screen. */
 export function useWriteOrder() {
   const client = useQueryClient();
@@ -58,8 +56,8 @@ export function useWriteOrder() {
     const finish = async (result: Parameters<typeof failureOf>[0]): Promise<MessageKey | null> => {
       const failure = failureOf(result);
       // After a failure too: it may have been done.
-      const lists = Promise.all([ORDERS, ENTRIES].map((queryKey) => client.invalidateQueries({ queryKey })));
-      if (failure === null) await Promise.race([lists, new Promise((resolve) => { setTimeout(resolve, LISTS_MS); })]);
+      const lists = readAgain(client, ORDERS, ENTRIES);
+      if (failure === null) await lists;
       return failure;
     };
     return {

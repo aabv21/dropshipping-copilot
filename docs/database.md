@@ -11,17 +11,19 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `entitlements` | premium access: a grant by the owner, a purchase, or both | read their row |
 | `exchange_rates` | the official dollar rate of each day | read all |
 | `products` | what a person sells | read, add and rename theirs |
-| `orders` | each sale, from the day it is placed until it arrives or comes back | read theirs; change them with the functions below |
+| `orders` | each sale, from the day it is placed until it arrives or comes back, and the ad it came from, if the person says | read theirs; change them with the functions below |
 | `ledger_entries` | every amount in or out, written once | read theirs; add with the functions below |
 | `time_entries` | minutes worked | read, add and delete theirs |
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
 | `observations` | what they saw on each public page, by day and country | read, add and change theirs |
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
 | `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, up to which day the ads are written, the reason and the winner's own money |
-| `corrections` | where the person said the app was wrong about a product | read and add theirs |
+| `campaigns` | the ads being prepared for a product, or those of a test: what the person said about it, and how much to spend. One that began has the id of its test | read, add and change theirs |
+| `ads` | the three ads of a campaign: what they say, who wrote them, what the app proposed then, and what each one spent | read, add and change theirs |
+| `corrections` | where the person said the app was wrong about a product, or the assistant about an ad | read and add theirs |
 | `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
 | `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
-| `assistant_days` | how many messages a person wrote to the assistant each day, how many were given back, and what they cost. Never what they said | read theirs |
+| `assistant_days` | how many messages a person wrote to the assistant each day, and how many times it wrote ads for them (`kind`), how many were given back, and what they cost. Never what they said | read theirs |
 
 Rules that aren't obvious from the columns:
 
@@ -47,7 +49,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 
 | Function | What it does |
 |---|---|
-| `save_order` | adds an order, or changes what it says |
+| `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product |
 | `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
@@ -127,6 +129,7 @@ What it may cost is decided here, before anything that costs. The functions of t
 
 - `take_message()` counts a message before it is answered: `ok`, or why not: `off`, `cap` (the money of the month, for everyone), `month` or `today` (the messages of the person). It also sets aside the most a message can cost, 0.01 dollars, so many at once can't go over the limit together.
 - `close_message()` says how it ended and puts the real cost in its place. Only an answer counts for the person: one that was refused, or that failed, is given back. All of them count for the 60 tries a day.
+- `take_draft()` and `close_draft()` do the same for the ads it writes, with the same switch and the same money: 2 times a month, 20 with premium, 10 tries a day, and 0.05 dollars set aside for each. One rule serves both, in `private.assistant_take()` and `private.assistant_close()`.
 - A message that was cut halfway is never closed. It stays counted, as if it had cost all of it.
 - The month and the day are Bogotá's, for everyone.
 - `private.assistant_settings` is one row: whether it is on, the limit, and what the month has cost. The cost isn't a sum of the days, because those are erased with each account. Only `manage_assistant()` changes it, from the owner's command.

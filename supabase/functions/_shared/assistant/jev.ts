@@ -45,23 +45,47 @@ const QUESTIONS = {
   },
 } as const;
 
-/** Whether a message can go on to the assistant. If there is no answer it throws: with no check there is no assistant. */
-export async function judgeTopic({ text, turns }: Asked, provider: Provider): Promise<'ok' | 'refuse'> {
+interface Question { instructions: string; criteria: { true: string; false: string } }
+
+/** How likely the "yes" of each question is, from 0 to 1. If there is no answer it throws: with no check there is no assistant. */
+async function judge(state: unknown, questions: Readonly<Record<string, Question>>, provider: Provider): Promise<{ id: string; score: number }[]> {
   const { answers } = await pay({
     name: 'jev', url: URL, headers: { authorization: `Bearer ${provider.key}` },
     body: {
       model: MODEL,
-      state: { message: text, earlier_turns: turns.map(({ asked, answered }) => ({ person: asked, assistant: answered })) },
-      questions: Object.fromEntries(Object.entries(QUESTIONS).map(([id, question]) => [id, { type: 'noul', ...question }])),
+      state,
+      questions: Object.fromEntries(Object.entries(questions).map(([id, question]) => [id, { type: 'noul', ...question }])),
     },
     worst: (bytes) => bytes * PRICE,
     cost: (usage) => (usage.get('input_tokens') ?? 0) * PRICE,
   }, provider);
   const given = new Map(Object.entries((answers ?? {}) as Record<string, { noul?: unknown } | null>));
-  const scores = Object.keys(QUESTIONS).map((id) => {
+  return Object.keys(questions).map((id) => {
     const score = given.get(id)?.noul;
     if (typeof score !== 'number' || !(score >= 0 && score <= 1)) throw new Failure('jev shape');
     return { id, score };
   });
+}
+
+/** Whether a message can go on to the assistant. */
+export async function judgeTopic({ text, turns }: Pick<Asked, 'text' | 'turns'>, provider: Provider): Promise<'ok' | 'refuse'> {
+  const scores = await judge({ message: text, earlier_turns: turns.map(({ asked, answered }) => ({ person: asked, assistant: answered })) }, QUESTIONS, provider);
   return scores.some(({ id, score }) => (id === TOPIC ? score < UNLIKELY : score >= LIKELY)) ? 'refuse' : 'ok';
+}
+
+/** Who sees an ad may buy because of it, so in doubt it is out. */
+const DOUBTFUL = 0.5;
+const added = (name: string): Question => ({
+  instructions: `Does \`ads.${name}\` say something about the product, the shop or the sale that isn’t in \`facts\`?`,
+  criteria: {
+    true: 'It states or clearly suggests a quality, use, material, size, result, included part, guarantee, delivery, payment, price or opinion of customers that `facts` doesn’t state or directly imply, even in plain words or as a joke.',
+    false: 'All that it says of the product is in `facts` or directly follows from it. Saying it in other words, a greeting, a question, a scene of daily life or asking to write or buy adds nothing.',
+  },
+});
+
+/** The names of the ads that say something nobody told of the product. */
+export async function judgeAdded(facts: unknown, ads: Readonly<Record<string, unknown>>, provider: Provider): Promise<string[]> {
+  const names = new Map(Object.keys(ads).map((name) => [`added_${name}`, name]));
+  const scores = await judge({ facts, ads }, Object.fromEntries([...names].map(([id, name]) => [id, added(name)])), provider);
+  return scores.flatMap(({ id, score }) => (score >= DOUBTFUL ? names.get(id) ?? [] : []));
 }

@@ -428,6 +428,9 @@ verify_jwt = false
 [functions.ask]
 verify_jwt = true
 
+[functions.draft]
+verify_jwt = true
+
 
 [analytics]
 enabled = true

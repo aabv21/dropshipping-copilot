@@ -57,5 +57,7 @@ test('the assistant is no longer coming soon when it is on', async () => {
   const adds = await card('¿Qué agrega Premium?');
   await waitFor(() => { expect(adds.getByRole('row', { name: /^Asistente/ })).not.toHaveTextContent('(pronto)'); });
   expect(adds.getByRole('row', { name: /^Asistente/ })).toHaveTextContent('100 mensajes al mes500 mensajes al mes');
+  expect(adds.getByRole('row', { name: /^Anuncios escritos por el asistente/ })).toHaveTextContent('2 veces al mes20 veces al mes');
+  expect(adds.getByRole('row', { name: /^Anuncios escritos por el asistente/ })).not.toHaveTextContent('(pronto)');
   expect(adds.getByRole('row', { name: /^Reconocer fotos/ })).toHaveTextContent('(pronto)');
 });

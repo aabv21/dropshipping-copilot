@@ -41,7 +41,7 @@ export function DescribeForm({ now, submit, onSave }: { now?: Described; submit:
         <div className="said">
           <Field label={t(`add.there.${language}`)} name="there" lang={language} maxLength={120} autoComplete="off" value={typed.there} hint={t('add.there.why', { country: inSentence(typed.origin, i18n) })}
             error={problem === 'there' ? t(`add.there.${language}.missing`) : null} onChange={({ target }) => { change({ there: target.value }); }} />
-          {name !== '' && <div className="actions"><OutLink quiet to={translateLink(name, typed.origin)}>{t('add.translate')}</OutLink></div>}
+          {name !== '' && <div className="actions"><OutLink look="quiet" to={translateLink(name, typed.origin)}>{t('add.translate')}</OutLink></div>}
         </div>
       )}
       <div className="pair">

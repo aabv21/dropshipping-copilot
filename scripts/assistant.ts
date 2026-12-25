@@ -25,7 +25,7 @@ export async function runAssistant(command: AssistantCommand, client: AdminClien
   const change = command.action === 'status' ? {} : command.action === 'off' ? { p_enabled: false } : { p_enabled: true, p_cap_micros: command.cap };
   const { data } = await client.rpc('manage_assistant', change).single().throwOnError();
   const usd = (micros: number) => (micros / MICROS).toFixed(2);
-  return `${data.enabled ? 'On' : 'Off'}. This month: ${String(data.messages)} messages, about ${usd(data.spent_micros)} of ${usd(data.monthly_cap_micros)} USD.`;
+  return `${data.enabled ? 'On' : 'Off'}. This month: ${String(data.messages)} messages and ${String(data.drafts)} sets of ads, about ${usd(data.spent_micros)} of ${usd(data.monthly_cap_micros)} USD.`;
 }
 
 export const main = (argv: readonly string[], env: AdminEnv, deps: AdminDeps): Promise<number> => runAdmin(() => parseAssistantArgs(argv), runAssistant, env, deps);

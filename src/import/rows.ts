@@ -29,7 +29,7 @@ export interface ImportExpense extends Found { type: EntryType; note: string }
 export interface Wrong { at: number; what: MessageKey }
 
 /** Written as here, or as many programs do whatever the country: no text means two amounts at once. */
-const amountOf = (text: string) => parseAmount(text, 'COP', 'es') ?? parseAmount(text, 'COP', 'en');
+export const amountOf = (text: string) => parseAmount(text, 'COP', 'es') ?? parseAmount(text, 'COP', 'en');
 
 const MONTHS = new Map([['ene', 1], ['jan', 1], ['feb', 2], ['mar', 3], ['abr', 4], ['apr', 4], ['may', 5], ['jun', 6], ['jul', 7], ['ago', 8], ['aug', 8], ['sep', 9], ['set', 9], ['oct', 10], ['nov', 11], ['dic', 12], ['dec', 12]]);
 const NUMBERS = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/;
@@ -40,7 +40,7 @@ function realDay(year: number, month: number, day: number): string | null {
 }
 
 /** NOTE: the day as it is written, whatever its time zone. A report in another one would be a day off at night; none for people is. */
-function dayFrom(text: string, order: DayOrder): string | null {
+export function dayFrom(text: string, order: DayOrder): string | null {
   const [, year, month, day] = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?!\d)/.exec(text) ?? [];
   if (year !== undefined) return realDay(Number(year), Number(month), Number(day));
   const [, first, second, last = ''] = NUMBERS.exec(text) ?? [];
@@ -53,7 +53,7 @@ function dayFrom(text: string, order: DayOrder): string | null {
 }
 
 /** A cell of a row, by what its column is. Empty if there is no such column. */
-function readerOf(columns: Columns) {
+export function readerOf(columns: Columns) {
   const places = new Map([...columns].map(([index, field]) => [field, index]));
   return (row: Row, field: Field) => row.cells[places.get(field) ?? -1] ?? '';
 }

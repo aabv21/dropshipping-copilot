@@ -3,6 +3,7 @@ import { type SyntheticEvent, useRef, useState } from 'react';
 import type { OrderState } from '../../supabase/functions/_shared/kpis.ts';
 import { type EntryType, GROUP } from '../../supabase/functions/_shared/ledger.ts';
 import { formatMoney, parseAmount } from '../../supabase/functions/_shared/money.ts';
+import { useCampaigns } from '../campaigns/useCampaign.ts';
 import { dayName, dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem } from '../ledger/amounts.ts';
@@ -109,6 +110,8 @@ function ReturnCost({ order, day, onDone }: { order: OrderRow; day: string; onDo
 export function OrderSheet({ order, product, move, onClose }: { order: OrderRow; product: string; move: Move; onClose: () => void }) {
   const { locale, t } = useI18n();
   const { data: entries } = useOrderEntries(order.id);
+  const { data: campaigns = [] } = useCampaigns();
+  const from = campaigns.find(({ id }) => id === order.campaign_id)?.ads.find(({ number }) => number === order.ad_number);
   const { busy, error, run } = useTask<MessageKey>();
   const today = dayOf(new Date());
   const [day, setDay] = useState(today);
@@ -140,6 +143,7 @@ export function OrderSheet({ order, product, move, onClose }: { order: OrderRow;
         </p>
         <strong className="num">{formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)}</strong>
       </div>
+      {from !== undefined && <p>{t('order.ad.from', { n: from.number, ad: t(`camp.angle.${from.angle}`) })}</p>}
       {asksReturn && order.returned_on !== null && <ReturnCost order={order} day={order.returned_on} onDone={onClose} />}
       <Steps order={order} />
       {next.length > 0 && (

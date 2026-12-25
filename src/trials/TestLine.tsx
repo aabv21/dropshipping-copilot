@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import { stillToClose } from '../../supabase/functions/_shared/outcome.ts';
+import { AdAdvice } from '../campaigns/AdAdvice.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { pesos } from '../market/words.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -39,6 +40,7 @@ export function TestLine({ tested, act = false }: { tested: Tested; act?: boolea
           ? `${t('tests.spent', { spent: pesos(spent, i18n), limit })} ${adsPerOrder === null ? t('tests.none') : t('stop.each', { orders: sayOrders(placed, i18n), cost: pesos(Math.round(adsPerOrder), i18n) })}`
           : `${t('tests.closed', { n: arrived + back, total: placed })} ${t(left === 1 ? 'tests.missing.one' : 'tests.missing.other', { n: left })}`}
       </p>
+      {act && <AdAdvice tested={tested} />}
       {act && isRunning && <div className="actions"><Link className="btn" to={page} aria-label={t('guide.which', { do: label, step: name })}>{label}</Link></div>}
     </li>
   );

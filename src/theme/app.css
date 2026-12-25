@@ -103,7 +103,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .steps > li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border); }
 .steps > li:last-child { border: 0; }
 .steps > li > * { grid-column: 2; min-width: 0; }
-.steps > li > :is(h3, h4) { align-self: center; }
+.steps > li > :is(h2, h3, h4) { align-self: center; }
 .steps > li > .actions, .steps > li > .form { margin-top: .5rem; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
 .steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
@@ -248,8 +248,38 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 /* Something to read, not to look up: lines that aren't too long, and air before each title. */
 .text { max-width: 44rem; }
 .text > * + h2, .text > div + div { margin-top: 1rem; }
+/* How an ad would look, without copying any network: what is read first, the picture and the button. */
+.adview { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; background: var(--surface); }
+.adview > p { padding: .75rem .875rem; overflow-wrap: anywhere; white-space: pre-line; }
+.adview > .rest { display: grid; place-content: center; min-height: 11rem; background: var(--bg); color: var(--textMuted); text-align: center; }
+.adview > .shot { border-radius: 0; }
+.adview .foot { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: space-between; padding: .625rem .875rem; border-top: 1px solid var(--border); }
+.adview .foot strong { min-width: 0; flex: 1 1 8rem; line-height: 1.25; overflow-wrap: anywhere; }
+.adview .foot span { flex: none; padding: .375rem .625rem; border: 1px solid var(--textMuted); border-radius: .5rem; font-size: var(--type-caption); font-weight: 560; }
+/* A video as a ruler of seconds: each stretch is a scene, as long as it lasts. */
+.scenes .tape { height: 2.5rem; }
+.scenes .tape > span { background: var(--chart3); }
+.scenes .tape > span:nth-child(even) { background: var(--chart4); }
+.scenes .tape b { display: block; }
+.list > .scene { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+.scene > .num { flex: none; width: 4.75rem; }
+.scene > .said { flex: 1 1 9rem; min-width: 0; }
+/* What to put in each part of another page. */
+/* What each ad took of the money. The best one is what the card is about, and stripes are money that brought too little. */
+.adline { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.adline .bar > span { background: var(--chart1); }
+.adline.best .bar > span { background: var(--accent); }
+.adline.off .bar > span { background: var(--lost), var(--chart5); }
+.copies { display: grid; grid-template-columns: minmax(0, 1fr); }
+.copies > div { padding: .625rem 0; border-bottom: 1px solid var(--border); }
+.copies > div:last-child { border-bottom: 0; }
+.copies dt { font-size: var(--type-caption); color: var(--textMuted); }
+.copies dd { margin: 0; display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; }
+.copies dd > span:first-child { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.copies .btn { min-width: 2.75rem; }
+.steps details > summary { font-weight: 600; }
 /* Lists and what they add up to: one under the other, or side by side. */
-.columns, .lists, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.columns, .lists, .side, .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
 .form, .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 /* On the page before it has anything to say, so that it is read out, and without taking any room. */
@@ -261,13 +291,14 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .field textarea { resize: vertical; }
 .live { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .field.big input { font-size: var(--type-title); min-height: 3.75rem; }
-.field.bad input { border: 2px solid var(--danger); }
+.field.bad :is(input, textarea) { border: 2px solid var(--danger); }
 .field.code input { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 
 fieldset { border: 0; padding: 0; min-width: 0; }
 fieldset.card { border: 1px solid var(--border); padding: 1.125rem 1rem; }
 legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 .pick { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pick + .small { margin-top: .5rem; }
 .pick label { min-height: 2.75rem; padding: .5rem .875rem; display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; touch-action: manipulation; }
 .pick label:has(:checked) { background: var(--primary); color: var(--onPrimary); border-color: var(--primary); }
 .pick input { accent-color: var(--text); }
@@ -380,9 +411,10 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .notice.pinned { top: 5rem; }
   .main { width: 100%; max-width: 80rem; margin-inline: auto; padding: 1.75rem; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
   .main > * { grid-column: 1 / -1; }
-  .main > .c5 { grid-column: span 5; }
+  .board { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+  :is(.main, .board) > .c5 { grid-column: span 5; }
   .main > .c6 { grid-column: span 6; }
-  .main > .c7 { grid-column: span 7; }
+  :is(.main, .board) > .c7 { grid-column: span 7; }
   .bleed { margin-inline: 0; border: 1px solid var(--border); border-radius: var(--radius-card); }
   .pairs { gap: 1.25rem; }
   .said { align-content: center; }

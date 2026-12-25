@@ -1,8 +1,9 @@
 import { vi } from 'vitest';
 
-import type { Asked, Reply } from '../../supabase/functions/_shared/assistant/types.ts';
+import type { Asked, DraftAsked, DraftReply, Reply } from '../../supabase/functions/_shared/assistant/types.ts';
 import { toMain } from '../../supabase/functions/_shared/ledger.ts';
 import { rateFor } from '../../supabase/functions/_shared/rates.ts';
+import type { AdRow, CampaignRow } from '../campaigns/useCampaign.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { LessonRow } from '../lessons/useLessons.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
@@ -35,7 +36,7 @@ export function entryRow(row: Partial<EntryRow> = {}): EntryRow {
 /** An order as the database keeps it: placed today, unless it says otherwise. */
 export const orderRow = (row: Partial<OrderRow> = {}): OrderRow => ({
   id: crypto.randomUUID(), product_id: 'p-brush', units: 1, amount_minor: 89_900, state: 'placed', placed_on: '2026-12-23',
-  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, ...row,
+  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, campaign_id: null, ad_number: null, ...row,
 });
 
 /** A product being checked, with nothing found out yet. Its name comes from the product. */
@@ -79,8 +80,8 @@ interface ImportedOrder { id: string; product: string; units: number; amount: nu
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
-    /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>,
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
+    /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>,
     loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
@@ -130,7 +131,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     return done();
   };
   const saveOrder = (args: OrderArgs) => {
-    const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null };
+    const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null, campaign_id: args.p_campaign ?? null, ad_number: args.p_ad ?? null };
     let order = server.orders.find(({ id }) => id === args.p_id);
     if (order === undefined) server.orders.push(order = orderRow({ id: args.p_id }));
     Object.assign(order, said);
@@ -197,6 +198,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     if (path === '/rest/v1/rpc/import_orders') return Promise.resolve(json((body as { p_orders: ImportedOrder[] }).p_orders.map(importOrder)));
     if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/assistant_status') return Promise.resolve(json(server.assistant));
+    if (path === '/functions/v1/draft') return Promise.resolve(server.write(body as DraftAsked)).then((reply) => json(reply));
     if (path === '/functions/v1/ask') return Promise.resolve(server.assist(body as Asked)).then((reply) => json(reply));
     if (path === '/rest/v1/rpc/add_entry') return Promise.resolve(record(body as EntryArgs));
     if (path === '/rest/v1/rpc/correct_entry') return Promise.resolve(correct(body as { p_entry_id: string }));
@@ -230,6 +232,22 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       if (server.tests.some(({ id }) => id === started.id)) return Promise.resolve(new Response(null, { status: 201 }));
       if (server.tests.some((other) => other.product_id === started.product_id && (other.stopped_on === null || other.started_on === started.started_on))) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
       server.tests.unshift(testRow({ ...started, price: snapshot.costs.price }));
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/campaigns') {
+      if (method === 'GET') return Promise.resolve(page(server.campaigns, searchParams));
+      const row = body as Omit<CampaignRow, 'ads'>;
+      const now = server.campaigns.find(({ id }) => id === row.id);
+      if (now === undefined) server.campaigns.unshift({ ...row, ads: [] });
+      else Object.assign(now, row);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/ads') {
+      for (const { campaign_id: id, ...ad } of body as (AdRow & { campaign_id: string })[]) {
+        const campaign = server.campaigns.find((one) => one.id === id);
+        if (campaign === undefined) return Promise.resolve(json({ code: '23503', message: 'no campaign' }, 409));
+        campaign.ads = [...campaign.ads.filter(({ number }) => number !== ad.number), ad].sort((a, b) => a.number - b.number);
+      }
       return Promise.resolve(new Response(null, { status: 201 }));
     }
     if (path === '/rest/v1/rpc/save_push') {

@@ -29,7 +29,7 @@ const DAILY = '¿Cuánto gastarás al día?';
 test('a product worth testing starts with the limit of the budget, and says what an order may cost', async () => {
   const server = withVacuum();
   open('/radar/p-vacuum');
-  await follow('Empezar una prueba');
+  await follow('Ya tengo anuncios');
   const start = await panel('Empezar una prueba');
   expect(start.getByLabelText(LIMIT)).toHaveValue('210.000');
   expect(start.getByLabelText(DAILY)).toHaveValue('35.000');
@@ -140,7 +140,7 @@ test('a product put aside is not tested', async () => {
   withVacuum({ dismissed_on: '2026-12-20', dismissed_why: 'like' });
   open('/radar/p-vacuum?open=start');
   await screen.findByRole('heading', { name: '¿Vale la pena probarlo?' });
-  expect(screen.queryByRole('link', { name: 'Empezar una prueba' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /anuncios$/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 

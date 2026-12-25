@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(39);
+select plan(63);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -105,6 +105,50 @@ update private.assistant_settings set month = month - interval '1 month';
 select is(public.take_message(pg_temp.b()), 'ok', 'a new month starts from nothing');
 delete from auth.users where id = pg_temp.b();
 select is((select spent_micros from public.manage_assistant()), 10000::bigint, 'deleting an account does not give its money back to spend');
+
+-- Writing the ads: its own times a month, on the same money.
+delete from public.assistant_days;
+delete from public.entitlements;
+update private.assistant_settings set monthly_cap_micros = 5000000, spent_micros = 0;
+set local role authenticated;
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111');
+select throws_ok($$ select public.take_draft(pg_temp.a()) $$, '42501', null, 'a person cannot take a time to write ads by themselves');
+select throws_ok($$ select public.close_draft(pg_temp.a(), 'failed', 0) $$, '42501', null, 'nor give one back');
+select results_eq($$ select drafts_used, drafts_most, drafts_again_on from public.assistant_status() $$, $$ values (0, 2, null::date) $$, 'everyone has two a month');
+set local role service_role;
+select set_config('request.jwt.claims', '', true);
+select is(public.take_draft(pg_temp.a()), 'ok', 'one is taken');
+select is((select spent_micros from public.manage_assistant()), 50000::bigint, 'with the most it could cost set aside, which is more than a message');
+select is(public.take_message(pg_temp.a()), 'ok', 'and a message on the same day');
+select lives_ok($$ select public.close_draft(pg_temp.a(), 'answered', 21000) $$, 'the ads are written');
+select lives_ok($$ select public.close_message(pg_temp.a(), 'refused', 40) $$, 'and the message is given back');
+select results_eq($$ select kind, messages, refused, cost_micros from public.assistant_days where user_id = pg_temp.a() order by kind $$, $$ values ('draft', 1, 0, 21000::bigint), ('message', 0, 1, 40::bigint) $$, 'each one is counted apart');
+select results_eq($$ select spent_micros, messages, drafts from public.manage_assistant() $$, $$ values (21040::bigint, 0::bigint, 1::bigint) $$, 'and paid from the same money');
+select is(public.take_draft(pg_temp.a()), 'ok', 'the second of the month');
+select lives_ok($$ select public.close_draft(pg_temp.a(), 'failed', 900) $$, 'that fails');
+select is(public.take_draft(pg_temp.a()), 'ok', 'was not one');
+select is(public.take_draft(pg_temp.a()), 'month', 'the third is too many');
+select is(public.take_message(pg_temp.a()), 'ok', 'which says nothing of the messages');
+set local role authenticated;
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111');
+select results_eq($$ select used, again_on, drafts_used, drafts_again_on from public.assistant_status() $$, $$ select 1, null::date, 2, (pg_temp.month() + interval '1 month')::date $$, 'and they are told when there will be more');
+reset role;
+select set_config('request.jwt.claims', '', true);
+insert into public.entitlements (user_id, granted) values (pg_temp.a(), true);
+select is(public.take_draft(pg_temp.a()), 'ok', 'with premium there are more');
+delete from public.assistant_days;
+insert into public.assistant_days (user_id, day, kind, messages) values (pg_temp.a(), pg_temp.other_day(), 'draft', 19);
+select is(public.take_draft(pg_temp.a()), 'ok', 'up to 20');
+select is(public.take_draft(pg_temp.a()), 'month', 'and not 21');
+delete from public.assistant_days;
+insert into public.assistant_days (user_id, day, kind, messages, refused) values (pg_temp.a(), pg_temp.today(), 'draft', 1, 8), (pg_temp.a(), pg_temp.today(), 'message', 1, 40);
+select is(public.take_draft(pg_temp.a()), 'ok', 'the attempt 10 of a day goes');
+select is(public.take_draft(pg_temp.a()), 'today', 'and 11 does not');
+update private.assistant_settings set spent_micros = 4960000;
+delete from public.assistant_days;
+select is(public.take_draft(pg_temp.a()), 'cap', 'what the ads could cost does not fit');
+select is(public.take_message(pg_temp.a()), 'ok', 'though a message does');
+select throws_ok($$ insert into public.assistant_days (user_id, day, kind) values (pg_temp.a(), pg_temp.today(), 'photo') $$, '23514', null, 'nothing else is counted here');
 
 select is(private.assistant_day('2026-12-01 03:00+00'), '2026-11-30'::date, 'the day is the one in Bogotá');
 

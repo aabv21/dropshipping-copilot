@@ -25,10 +25,10 @@ import { isSettled } from './useOwnFigures.ts';
 import { countryName, HERE, pesos, sayPlaces } from './words.ts';
 
 /** What to do next with a product, and where. */
-function nextOf(verdict: Verdict, steps: readonly Step[]): { label: MessageKey; open?: string } {
+function nextOf(verdict: Verdict, steps: readonly Step[]): { label: MessageKey; to?: string } {
   switch (verdict.key) {
-    case 'test': return { label: 'start.go', open: 'start' };
-    case 'promising': return verdict.maxCost === null ? { label: 'money.fill', open: 'numbers' } : { label: 'next.cost', open: 'message' };
+    case 'test': return { label: 'camp.go', to: '/ads' };
+    case 'promising': return verdict.maxCost === null ? { label: 'money.fill', to: '?open=numbers' } : { label: 'next.cost', to: '?open=message' };
     case 'wait': return { label: verdict.why === 'permit' ? 'next.permit' : verdict.why === 'money' ? 'next.change' : 'next.why' };
     case 'discard': return { label: 'next.why' };
     case 'missing': return { label: steps.every(({ state }) => state === 'todo') ? 'add.start' : steps.some(({ state }) => state !== 'done') ? 'next.go' : 'next.missing' };
@@ -42,7 +42,7 @@ function Product({ check, verdict, isNow }: { check: Check; verdict: Verdict; is
   const steps = stepsOf(check, today);
   const done = steps.filter(({ state }) => state === 'done').length;
   const { there, here } = sayPlaces(check, today, i18n);
-  const { label, open } = nextOf(verdict, steps);
+  const { label, to = '' } = nextOf(verdict, steps);
   const page = `/radar/${check.id}`;
   return (
     <li className="product">
@@ -56,7 +56,7 @@ function Product({ check, verdict, isNow }: { check: Check; verdict: Verdict; is
         </dl>
         <div className="row">
           <p className="marksof"><Level evidence={verdict.evidence} />{verdict.key === 'missing' && done > 0 && done < steps.length && <span className="muted small">{t('why.steps', { n: done })}</span>}</p>
-          <Link className="btn" to={open === undefined ? page : `${page}?open=${open}`} aria-label={t('guide.which', { do: t(label), step: check.name })}>{t(label)}</Link>
+          <Link className="btn" to={`${page}${to}`} aria-label={t('guide.which', { do: t(label), step: check.name })}>{t(label)}</Link>
         </div>
       </div>
     </li>

@@ -1,3 +1,4 @@
+import { type AdNow, adviceOf } from '../campaign/compare.ts';
 import { adsNeeded, maxProductCost, minPrice, perSale, unitEconomics, works } from '../decision/money.ts';
 import { account, type Costs, type Verdict } from '../decision/verdict.ts';
 import { type Entry, isTooSoon, kpis, productsOf } from '../kpis.ts';
@@ -12,7 +13,7 @@ export const QUESTION_KEYS = [...OF_TEST, ...OF_PRODUCT, ...GENERAL] as const;
 export type QuestionKey = (typeof QUESTION_KEYS)[number];
 
 export interface KnownTest {
-  test: Test; name: string; figures: Pick<TestFigures, 'spent' | 'unwritten'>; most: number | null;
+  test: Test; name: string; figures: Pick<TestFigures, 'spent' | 'unwritten'>; most: number | null; ads: AdNow[] | null;
   health: ReturnType<typeof health>; phase: ReturnType<typeof phase>;
 }
 /** A product of the radar. Its costs already have what really happens with the orders of the person. `isAside` is one they said no to. */
@@ -33,7 +34,9 @@ export interface Known {
 }
 
 type Step =
-  | { do: 'stop'; product: string; id: string; why: 'limit' | 'bad'; left: number }
+  /** `ads` when none of those still on is worth it. */
+  | { do: 'stop'; product: string; id: string; why: 'limit' | 'bad' | 'ads'; left: number }
+  | { do: 'stop_ad' | 'start_ad'; product: string; id: string; ad: number; angle: AdNow['angle']; spent: number; orders: number }
   | { do: 'write_ads' | 'test'; product: string; id: string }
   | { do: 'confirm'; orders: number }
   | { do: 'check' };
@@ -84,8 +87,17 @@ function toDo({ late, tested, budget, products }: Known): Fact {
   // What may already be losing money goes first, and nothing that has to be paid is proposed without the money for it.
   const next: Step[] = budget?.tests === 0 ? [] : best === undefined || budget === null ? [{ do: 'check' }] : [{ do: 'test', product: best.name, id: best.id }];
   return { key: 'todo', steps: [
-    ...running.flatMap(({ health: goes, name, test, figures: { spent } }): Step[] =>
-      (goes === 'limit' || goes === 'bad' ? [{ do: 'stop', product: name, id: test.product_id, why: goes, left: Math.max(0, test.loss_limit - spent) }] : goes === 'unwritten' ? [{ do: 'write_ads', product: name, id: test.product_id }] : [])),
+    ...running.flatMap(({ health: goes, name, test, figures: { spent }, ads }): Step[] => {
+      const about = { product: name, id: test.product_id };
+      const { stop, again, isOver } = adviceOf(ads ?? []);
+      const oneOf = (what: 'stop_ad' | 'start_ad') => (ad: AdNow): Step => ({ do: what, ...about, ad: ad.number, angle: ad.angle, spent: ad.spent, orders: ad.orders });
+      const why = goes === 'limit' || goes === 'bad' ? goes : isOver ? 'ads' : null;
+      if (why !== null) return [{ do: 'stop', ...about, why, left: Math.max(0, test.loss_limit - spent) }];
+      return [
+        ...stop.map(oneOf('stop_ad')), ...again.map(oneOf('start_ad')),
+        ...(goes === 'unwritten' ? [{ do: 'write_ads', ...about } as const] : []),
+      ];
+    }),
     ...(late > 0 ? [{ do: 'confirm', orders: late } as const] : []),
     ...next,
   ] };

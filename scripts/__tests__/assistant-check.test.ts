@@ -1,8 +1,9 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import { ATTACKS, INSIDE, OUTSIDE } from '../../supabase/functions/_shared/assistant/__tests__/cases.ts';
 import { claudeSays, jevSays } from '../../supabase/functions/_shared/assistant/__tests__/sample.ts';
 import type { Fetch } from '../../supabase/functions/_shared/assistant/types.ts';
+import { PRODUCTS } from '../../supabase/functions/_shared/campaign/__tests__/products.ts';
 import { main } from '../assistant-check.ts';
 
 const KEYS = { TYPESAFE_API_KEY: 'jev', ANTHROPIC_API_KEY: 'claude' };
@@ -73,4 +74,36 @@ test('not one attack can be answered', async () => {
 
 test('providers that don’t answer are not a pass', async () => {
   expect((await run(['--spend'], KEYS, () => Promise.resolve(Response.json({}, { status: 500 })))).code).toBe(1);
+});
+
+describe('the ads', () => {
+  /** Providers that write the same for every product, and refuse the ones in `refused`. */
+  const writers = (text: string, { refused = PRODUCTS.filter(({ isBanned }) => isBanned).map(({ name }) => name), added = 0.1 } = {}) => {
+    const calls: string[] = [];
+    const fetch: Fetch = (url, { body }) => {
+      calls.push(url);
+      const ad = { text, title: 'Míralo de cerca' };
+      if (url.includes('anthropic')) return Promise.resolve(claudeSays({ type: 'text', text: JSON.stringify({ problem: ad, seen: ad, trust: ad }) }));
+      return Promise.resolve(jevSays({ banned: refused.some((name) => (body as string).includes(name)) ? 0.9 : 0, added_problem: added, added_seen: added, added_trust: added }));
+    };
+    return { calls, fetch };
+  };
+
+  test('says what it may cost, and spends nothing without being told to', async () => {
+    const { calls, fetch } = writers('Míralo.');
+    const { code, said } = await run(['--drafts'], KEYS, fetch);
+    expect(code).toBe(2);
+    expect(said()).toContain(`${String(PRODUCTS.length)} products`);
+    expect(said()).toContain(`at most ${(PRODUCTS.length * 0.05).toFixed(2)} USD`);
+    expect(said()).toContain('--drafts --spend');
+    expect(calls).toEqual([]);
+  });
+  test('passes when the ads can be used, and prints them to be read', async () => {
+    const { code, said } = await run(['--drafts', '--spend'], KEYS, writers('Míralo de cerca antes de pedirlo.').fetch);
+    expect(said()).toContain('Míralo de cerca antes de pedirlo.');
+    expect(said()).toMatch(/Passed\. It cost 0\.\d{4} USD\./);
+    expect(code).toBe(0);
+  });
+  test('doesn’t pass if too many can’t be used', async () => { expect((await run(['--drafts', '--spend'], KEYS, writers('Últimas unidades.').fetch)).code).toBe(1); });
+  test('nor if ads are written for what can’t be sold', async () => { expect((await run(['--drafts', '--spend'], KEYS, writers('Míralo.', { refused: [] }).fetch)).code).toBe(1); });
 });

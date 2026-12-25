@@ -1,6 +1,8 @@
 import { type SyntheticEvent, useState } from 'react';
 
 import { formatMoney, parseAmount } from '../../supabase/functions/_shared/money.ts';
+import { useAdsOn } from '../campaigns/useCampaign.ts';
+import { AdHint, usedAds, WhichAd } from '../campaigns/WhichAd.tsx';
 import { dayName, dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
@@ -32,11 +34,17 @@ export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow
   const [since, setSince] = useState(today);
   const [note, setNote] = useState(order?.note ?? '');
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [adPicked, setAd] = useState({ campaign: order?.campaign_id ?? null, number: order?.ad_number ?? null });
   const problemOf = (...fields: Problem['field'][]) => (problem !== null && fields.includes(problem.field) ? problem.text : null);
   const changes = <T,>(set: (value: T) => void) => (value: T) => { set(value); setProblem(null); };
 
   // An order that arrived was hardly placed today. Left empty, or the days it took would be made up.
   const placed = placedTyped ?? (state === 'delivered' ? '' : today);
+  const campaign = useAdsOn(product.name === null ? product.id : '', placed);
+  // Of those ads and no others: with another product or another day, what was said before no longer holds.
+  const ad = campaign !== undefined && adPicked.campaign === campaign.id ? usedAds(campaign).find(({ number }) => number === adPicked.number)?.number ?? null : null;
+  // While its ads can't be read, what it had is sent again: a change of price can't take it away.
+  const kept = campaign === undefined && order?.product_id === product.id && order.campaign_id !== null && order.ad_number !== null ? { p_campaign: order.campaign_id, p_ad: order.ad_number } : {};
   const amount = parseAmount(amountText, 'COP', locale) ?? 0;
   const count = /^\d{1,5}$/.test(units.trim()) ? Number(units) : 0;
   /** The first thing that happened to it after being placed. */
@@ -67,6 +75,7 @@ export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow
       const failure = await save({
         p_id: id, p_product: picked.id, p_units: count, p_amount: amount, p_placed_on: placed,
         ...(note.trim() !== '' && { p_note: note.trim() }),
+        ...(campaign !== undefined && ad !== null ? { p_campaign: campaign.id, p_ad: ad } : kept),
         // Always said for a new one: a first try whose answer was lost may have left it in another state.
         ...(order === undefined && { p_state: state, p_state_day: state === 'placed' ? placed : since }),
       });
@@ -102,6 +111,7 @@ export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow
           <Field label={t(`sale.since.${state}`)} name="since" type="date" min={placed} max={today} value={since} error={problemOf('since')} onChange={({ target }) => { changes(setSince)(target.value); }} />
         )}
       </div>
+      {campaign !== undefined && <WhichAd question={t('order.ad')} campaign={campaign} chosen={ad} onPick={(number) => { setAd({ campaign: campaign.id, number }); }}><AdHint campaign={campaign} /></WhichAd>}
       <Field label={t('sale.note')} name="note" maxLength={280} autoComplete="off" value={note} onChange={({ target }) => { setNote(target.value); }} />
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
       <div className="actions"><button type="submit" className="btn primary" aria-disabled={busy}>{t(order === undefined ? 'sale.save' : 'order.save')}</button></div>
