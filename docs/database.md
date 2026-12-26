@@ -26,6 +26,10 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `shops` | the shop that tells its sales: the address where it writes, and when each notice came. The key it signs with isn't here | read theirs; change it with the functions of [the shop](#the-shop) |
 | `shop_products` | which product of theirs is each one of the shop | read theirs; `tell_product` says it |
 | `shop_orders` | what the shop said last of each order, and what it waits for. Nothing about who bought it | read theirs; `tell_same` answers |
+| `meta_links` | the ad account of Meta that is read: until when, and whether its key still works. The key isn't here | read theirs; change it with the functions of [Meta](#meta) |
+| `meta_ads` | what each ad of Meta is here: of which product, of none in particular, or not of this business | read theirs; `place_meta_ads` says it |
+| `meta_days` | what each ad spent on each day, with its chats and clicks | read theirs |
+| `meta_written` | whose is what the ledger says of a product and a day: Meta's or the person's | read theirs; `tell_meta_days` answers |
 | `assistant_days` | how many messages a person wrote to the assistant each day, and how many times it wrote ads for them (`kind`), how many were given back, and what they cost. Never what they said | read theirs |
 
 Rules that aren't obvious from the columns:
@@ -165,6 +169,28 @@ What it may cost is decided here, before anything that costs. The functions of t
 - **`shop_row()`** is the row of numbers of the shop, since it was connected. Shopify numbers its orders one after another, so a hole is a sale that never came. It is the only sign, because Shopify doesn't tell when it stops sending. It begins with the first order made while connected, and before that there is no row: what comes may be about an old one. Each number is `here`, also when a file brought it; `no_sale`, a test or what the person says with `not_sales()`; `missing`; or `soon`, for the four hours that Shopify insists after a later one came. It goes 500 numbers back.
 - Connecting another shop with the same address starts the count again, because its numbers are others.
 - 5,000 new orders a day at most for each person.
+
+## Meta
+
+The function `meta` asks Meta and hands over what it said, a reading at a time, to `take_meta()`. It keeps each day of each ad, and `private.settle_meta()` leaves the accounts saying the same. It runs after each reading and after each answer of the person, holding the row of `meta_links`, so two at once wait for each other. Reading the same twice changes nothing.
+
+- **An ad is known by the name the app gave it**, `Moon lamp, anuncio 2`. Any other waits until the person says what it is, and until then its money is in no figure. They can change their answer, and its days move with it.
+- **Only days that are over go to the ledger**, three hours after midnight in the time zone of the account. One entry for each product and day, with the note `Meta`. Meta corrects its numbers for 28 days, so an entry can be put right, once every 20 hours at most.
+- **What the person wrote goes first**, before or after Meta. `meta_written.whose` says how each day was decided:
+
+| `whose` | The ledger has |
+|---|---|
+| `meta` | what Meta says, or nothing if it says nothing |
+| `person` | what they wrote, or that they said that the day was complete. If Meta says over 5% more, `meta_apart()` lists the day until they answer |
+| `both` | both: theirs was of something else, or was taken away for Meta's |
+| `kept` | what they wrote, for good. Also when they corrected an entry of Meta |
+
+- **`meta_pending()`** is what is spent and isn't in the ledger: today, almost always. The limit of a test counts it; the accounts of the month don't.
+- **`product_tests.ads_complete_to`** moves by itself to the last day that is over, because Meta knows the days with no ads. It stops before the first day of an ad that waits. `ads` gets what each one spent and its chats, or its clicks if it sells in a shop.
+- Dollars enter with the official rate of the day, as when they are written by hand. With no rate they wait.
+- What Meta leaves out of a reading stays as it was: a missing row is never a zero.
+- **The key** is in the vault, like the one of the shop, and `private.meta_keys` says which one it is. Only the server can save one, because it checks first that it can't spend.
+- `meta_turn()`, `save_meta_key()`, `choose_meta()`, `meta_key()`, `take_meta()`, `stop_meta()` and `due_meta()` are only for the function. The rest are for the person.
 
 ## The dollar rate
 

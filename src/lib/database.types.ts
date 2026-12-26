@@ -191,6 +191,86 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"meta_ads": {
+                  Row: {
+                    "ad_number": number | null,"meta_ad": string,"name": string,"place": string | null,"product_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ad_number"?: number | null,"meta_ad": string,"name": string,"place"?: string | null,"product_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "ad_number"?: number | null,"meta_ad"?: string,"name"?: string,"place"?: string | null,"product_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meta_ads_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"meta_days": {
+                  Row: {
+                    "amount_minor": number,"chats": number,"clicks": number,"currency": string,"day": string,"main_minor": number | null,"meta_ad": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"chats"?: number,"clicks"?: number,"currency": string,"day": string,"main_minor"?: number | null,"meta_ad": string,"user_id": string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"chats"?: number,"clicks"?: number,"currency"?: string,"day"?: string,"main_minor"?: number | null,"meta_ad"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meta_days_user_id_meta_ad_fkey"
+      columns: ["user_id","meta_ad"]
+isOneToOne: false
+      referencedRelation: "meta_ads"
+      referencedColumns: ["user_id","meta_ad"]
+    }
+                  ]
+                },"meta_links": {
+                  Row: {
+                    "account": string | null,"account_name": string | null,"asked_at": string | null,"currency": string | null,"has_key": boolean,"key_ends_on": string | null,"read_at": string | null,"since": string | null,"timezone": string | null,"trouble": string | null,"trouble_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account"?: string | null,"account_name"?: string | null,"asked_at"?: string | null,"currency"?: string | null,"has_key"?: boolean,"key_ends_on"?: string | null,"read_at"?: string | null,"since"?: string | null,"timezone"?: string | null,"trouble"?: string | null,"trouble_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "account"?: string | null,"account_name"?: string | null,"asked_at"?: string | null,"currency"?: string | null,"has_key"?: boolean,"key_ends_on"?: string | null,"read_at"?: string | null,"since"?: string | null,"timezone"?: string | null,"trouble"?: string | null,"trouble_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"meta_written": {
+                  Row: {
+                    "day": string,"entry_id": string | null,"id": string,"product_id": string | null,"said_at": string | null,"user_id": string,"whose": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"entry_id"?: string | null,"id"?: string,"product_id"?: string | null,"said_at"?: string | null,"user_id": string,"whose": string
+                  }
+                  Update: {
+                    "day"?: string,"entry_id"?: string | null,"id"?: string,"product_id"?: string | null,"said_at"?: string | null,"user_id"?: string,"whose"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meta_written_user_id_entry_id_fkey"
+      columns: ["user_id","entry_id"]
+isOneToOne: false
+      referencedRelation: "ledger_entries"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "meta_written_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"notices": {
                   Row: {
                     "created_at": string,"day": string,"guessed": boolean,"key": string,"kind": string,"n": number | null,"pushed_at": string | null,"seen_at": string | null,"test_id": string | null,"user_id": string
@@ -447,11 +527,17 @@ isOneToOne: false
               "again_on": string,"drafts_again_on": string,"drafts_most": number,"drafts_used": number,"is_on": boolean,"most": number,"used": number
             }[]
                            },
+"choose_meta":
+{ Args: { "p_account": string,"p_currency": string,"p_name": string,"p_timezone": string,"p_user": string }; Returns: undefined
+                           },
 "close_draft":
 { Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
                            },
 "close_message":
 { Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
+                           },
+"close_meta":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "close_shop":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -464,6 +550,9 @@ isOneToOne: false
                            },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"due_meta":
+{ Args: { "p_most": number }; Returns: string[]
                            },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -484,11 +573,32 @@ isOneToOne: false
               "drafts": number,"enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
             }[]
                            },
+"meta_apart":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day": string,"meta_minor": number,"noted_minor": number,"product_id": string
+            }[]
+                           },
+"meta_key":
+{ Args: { "p_user": string }; Returns: {
+              "account": string,"currency": string,"from_day": string,"key": string,"until_day": string
+            }[]
+                           },
+"meta_pending":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day": string,"main_minor": number,"product_id": string
+            }[]
+                           },
+"meta_turn":
+{ Args: { "p_user": string,"p_what": string }; Returns: string
+                           },
 "not_sales":
 { Args: { "p_numbers": (number)[] }; Returns: undefined
                            },
 "open_shop":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"place_meta_ads":
+{ Args: { "p_ads": (string)[],"p_number"?: number,"p_place": string,"p_product"?: string }; Returns: undefined
                            },
 "read_notices":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -512,6 +622,9 @@ isOneToOne: false
 "refuse_shop":
 { Args: { "p_address": string }; Returns: undefined
                            },
+"save_meta_key":
+{ Args: { "p_ends_on": string,"p_key": string,"p_user": string }; Returns: undefined
+                           },
 "save_order":
 { Args: { "p_ad"?: number,"p_amount": number,"p_campaign"?: string,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
                            },
@@ -534,11 +647,17 @@ isOneToOne: false
               "name": string,"number": number,"state": string
             }[]
                            },
+"stop_meta":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
 "take_draft":
 { Args: { "p_user": string }; Returns: string
                            },
 "take_message":
 { Args: { "p_user": string }; Returns: string
+                           },
+"take_meta":
+{ Args: { "p_account": string,"p_ads": Json,"p_at": string,"p_trouble": boolean,"p_user": string }; Returns: undefined
                            },
 "take_pushes":
 { Args: { "p_now"?: string }; Returns: {
@@ -547,6 +666,9 @@ isOneToOne: false
                            },
 "take_shop_order":
 { Args: { "p_address": string,"p_domain": string,"p_number": number,"p_order": Json,"p_topic": string }; Returns: string
+                           },
+"tell_meta_days":
+{ Args: { "p_answer": string,"p_days": (string)[],"p_product": string }; Returns: undefined
                            },
 "tell_product":
 { Args: { "p_product": string,"p_shop_product": string }; Returns: number
