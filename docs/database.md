@@ -190,6 +190,7 @@ The function `meta` asks Meta and hands over what it said, a reading at a time, 
 - Dollars enter with the official rate of the day, as when they are written by hand. With no rate they wait.
 - What Meta leaves out of a reading stays as it was: a missing row is never a zero.
 - **The key** is in the vault, like the one of the shop, and `private.meta_keys` says which one it is. Only the server can save one, because it checks first that it can't spend.
+- **When.** `private.read_meta()` runs every ten minutes and calls the function if somebody is due: three hours after the last time, ten people each time. It does nothing until the owner saves its address and its secret (`meta_url`, `meta_secret` in the vault). A person may ask for it every fifteen minutes.
 - `meta_turn()`, `save_meta_key()`, `choose_meta()`, `meta_key()`, `take_meta()`, `stop_meta()` and `due_meta()` are only for the function. The rest are for the person.
 
 ## The dollar rate

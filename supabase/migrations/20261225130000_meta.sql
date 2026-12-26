@@ -387,7 +387,7 @@ $$;
 
 -- Only for the function that reads. ---------------------------------------------------------------------------------------------------------
 
--- Whether Meta may be asked now. A key can be tried every three seconds, and the numbers brought every fifteen minutes: Meta doesn't have newer ones.
+-- Whether Meta may be asked now. A key can be tried once a second, and the numbers brought every fifteen minutes: Meta doesn't have newer ones.
 create function public.meta_turn(p_user uuid, p_what text)
 returns text
 language plpgsql
@@ -403,7 +403,7 @@ begin
   end if;
   update public.meta_links l set asked_at = pg_catalog.clock_timestamp()
   where l.user_id = p_user and case p_what
-    when 'key' then l.asked_at is null or l.asked_at <= pg_catalog.clock_timestamp() - interval '3 seconds'
+    when 'key' then l.asked_at is null or l.asked_at <= pg_catalog.clock_timestamp() - interval '1 second'
     else l.account is not null and (l.read_at is null or l.read_at <= pg_catalog.clock_timestamp() - interval '15 minutes') and (l.asked_at is null or l.asked_at <= pg_catalog.clock_timestamp() - interval '1 minute')
   end;
   return case when found then 'ok' else 'wait' end;
@@ -553,8 +553,39 @@ as $$
   returning l.user_id;
 $$;
 
-revoke execute on function private.forget_meta_key(), private.meta_sums(uuid), private.noted_ads(uuid, uuid, date), private.meta_pending(uuid), private.settle_meta(uuid, boolean) from public, anon, authenticated;
+-- Calls the function when somebody is due. Until the owner says where it is, nothing happens.
+create function private.read_meta()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_url text;
+  v_secret text;
+  v_status integer;
+begin
+  select max(s.decrypted_secret) filter (where s.name = 'meta_url'), max(s.decrypted_secret) filter (where s.name = 'meta_secret')
+  into v_url, v_secret from vault.decrypted_secrets s where s.name in ('meta_url', 'meta_secret');
+  if v_url is null or v_secret is null or not exists (select from public.meta_links l where l.account is not null and l.trouble is distinct from 'key' and (l.asked_at is null or l.asked_at <= pg_catalog.now() - interval '3 hours')) then
+    return;
+  end if;
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '60000');
+  select r.status into v_status from extensions.http((
+    'POST', v_url, array[extensions.http_header('x-meta-secret', v_secret)], 'application/json', '{}'
+  )::extensions.http_request) r;
+  -- Shows as failed in cron.job_run_details, with no secret in it.
+  if v_status <> 200 then
+    raise exception 'the function that reads Meta answered %', v_status;
+  end if;
+end;
+$$;
+
+revoke execute on function private.read_meta(), private.forget_meta_key(), private.meta_sums(uuid), private.noted_ads(uuid, uuid, date), private.meta_pending(uuid), private.settle_meta(uuid, boolean) from public, anon, authenticated;
 revoke execute on function public.meta_pending(), public.meta_apart(), public.close_meta(), public.place_meta_ads(text[], text, uuid, integer), public.tell_meta_days(uuid, date[], text) from public, anon;
 grant execute on function public.meta_pending(), public.meta_apart(), public.close_meta(), public.place_meta_ads(text[], text, uuid, integer), public.tell_meta_days(uuid, date[], text) to authenticated;
 revoke execute on function public.meta_turn(uuid, text), public.save_meta_key(uuid, text, date), public.choose_meta(uuid, text, text, text, text), public.meta_key(uuid), public.take_meta(uuid, text, timestamptz, boolean, jsonb), public.stop_meta(uuid), public.due_meta(integer) from public, anon, authenticated;
 grant execute on function public.meta_turn(uuid, text), public.save_meta_key(uuid, text, date), public.choose_meta(uuid, text, text, text, text), public.meta_key(uuid), public.take_meta(uuid, text, timestamptz, boolean, jsonb), public.stop_meta(uuid), public.due_meta(integer) to service_role;
+
+-- Ten people each time, so about 180 are read every three hours.
+select cron.schedule('meta', '*/10 * * * *', 'select private.read_meta()');

@@ -1,3 +1,4 @@
+import { asServer, signedInAs, toApp } from '../door.ts';
 import { Failure, type Meter, meter } from './meter.ts';
 import type { Keys } from './loop.ts';
 import type { Fetch, Unavailable } from './types.ts';
@@ -27,26 +28,15 @@ export interface Job<Asked, Done> {
 
 export async function attend<Asked, Done extends { kind: string }>(request: Request, setting: (name: string) => string, fetch: Fetch, { what, reserve, patience, read, work }: Job<Asked, Done>): Promise<Response> {
   type Reply = Done | { kind: 'refused' } | Unavailable;
-  const app = setting('APP_ORIGIN');
-  if (app === '' || request.headers.get('origin') !== app) return new Response(null, { status: 403 });
-  const headers = { 'access-control-allow-origin': app, vary: 'origin' };
+  const headers = toApp(request, setting('APP_ORIGIN'));
+  if (headers instanceof Response) return headers;
   const only = (status: number) => new Response(null, { status, headers });
   const say = (reply: Reply) => Response.json(reply, { headers });
-  if (request.method === 'OPTIONS') {
-    // The app's library adds headers from one version to the next. Only the app gets this far, so it may send the ones it asks for.
-    const asked = request.headers.get('access-control-request-headers') ?? 'authorization, apikey, content-type, x-client-info';
-    return new Response(null, { status: 204, headers: { ...headers, 'access-control-allow-headers': asked, 'access-control-allow-methods': 'POST' } });
-  }
-  if (request.method !== 'POST') return only(405);
 
   const url = setting('SUPABASE_URL');
-  const authorization = request.headers.get('authorization') ?? '';
-  const asPerson = { apikey: setting('SUPABASE_ANON_KEY'), authorization };
+  const asPerson = { apikey: setting('SUPABASE_ANON_KEY'), authorization: request.headers.get('authorization') ?? '' };
   /** The database, as the only one who counts. */
-  const count = (name: string, body: object, signal: AbortSignal) => {
-    const key = setting('SUPABASE_SERVICE_ROLE_KEY');
-    return fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', signal, headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  };
+  const count = asServer(setting, fetch);
 
   const started = Date.now();
   const waiting = new AbortController();
@@ -59,11 +49,8 @@ export async function attend<Asked, Done extends { kind: string }>(request: Requ
   let reply: Reply = { kind: 'unavailable', why: 'failed' };
   let why: string | undefined;
   try {
-    if (!authorization.startsWith('Bearer ')) return only(401);
-    const user = await fetch(`${url}/auth/v1/user`, { signal, headers: asPerson });
-    if (user.status >= 500) throw new Failure(`session ${String(user.status)}`);
-    if (!user.ok) return only(401);
-    const { id } = await user.json() as { id: string };
+    const id = await signedInAs(request, setting, fetch, signal);
+    if (id === null) return only(401);
     const asked = read(await request.text());
     if (asked === null) return only(400);
 
