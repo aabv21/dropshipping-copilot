@@ -8,7 +8,7 @@ const row = (more: Partial<PushRow>): PushRow => ({ ...base, language: 'es', det
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
 const KINDS: Partial<PushRow>[] = [{ n: 80 }, { n: 100 }, { n: 80, guessed: true }, { n: 100, guessed: true }, { kind: 'late', n: 14 }, { kind: 'done', n: null }, { kind: 'week', n: null }, { kind: 'shop', n: 14 }, { kind: 'shop', n: 0 },
-  { kind: 'meta_account', n: null }, { kind: 'meta_key', n: null }, { kind: 'meta_ends', n: null }, { kind: 'meta_quiet', n: null }, { kind: 'meta_ads', n: 14 }];
+  { kind: 'meta_account', n: null }, { kind: 'meta_key', n: null }, { kind: 'meta_ends', n: null }, { kind: 'meta_quiet', n: null }, { kind: 'meta_apart', n: 14 }, { kind: 'meta_ads', n: 14 }];
 
 test('a locked phone shows no name and no amount unless the person asked for it', () => {
   for (const language of ['es', 'en']) {
@@ -36,7 +36,7 @@ test('with details, it says which and how much', () => {
 });
 
 test('each one opens where it is solved, and takes the place of the one before about the same', () => {
-  expect(KINDS.slice(0, 1).concat(KINDS.slice(4)).map((kind) => say(row(kind)).url)).toEqual(['/radar/p1', '/ledger/orders', '/radar/p1?test=t1', '/ledger?week=2026-12-14', '/ledger/orders', '/more/shop', ...Array.from({ length: 5 }, () => '/more/meta')]);
+  expect(KINDS.slice(0, 1).concat(KINDS.slice(4)).map((kind) => say(row(kind)).url)).toEqual(['/radar/p1', '/ledger/orders', '/radar/p1?test=t1', '/ledger?week=2026-12-14', '/ledger/orders', '/more/shop', ...Array.from({ length: 6 }, () => '/more/meta')]);
   // Each one says something else to do.
   expect(new Set(KINDS.map((kind) => say(row(kind)).tag)).size).toBe(KINDS.length - 3);
   expect(say(row({ n: 80 })).tag).toBe(say(row({ n: 100 })).tag);

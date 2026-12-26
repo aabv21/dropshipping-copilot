@@ -195,7 +195,7 @@ test('what Meta says of today counts for the limit, and is said apart', async ()
   open('/radar/p-vacuum');
   const money = (await card('¿Cuánto llevas gastado?')).text();
   expect(money).toContain('$ 126.000Límite $ 210.000');
-  expect(money).toContain('De lo gastado, $ 26.000 los dice Meta y entran a tus cuentas cuando el día termina.');
+  expect(money).toContain('De lo gastado, $ 26.000 los dice Meta, y todavía no están en tus cuentas.');
   // Nobody has to write it, and it is known how old it is.
   await waitFor(async () => { expect(await how()).toContain('Lo que gastas lo dice Meta.Leído hoy, 10:20'); });
   expect(screen.queryByLabelText(/Gastaste|gastaste/)).toBeNull();

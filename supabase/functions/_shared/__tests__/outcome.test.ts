@@ -75,6 +75,10 @@ describe('while it is running', () => {
     expect(seen).toMatchObject({ spent: 210_000, health: 'limit', unwritten: [], pending: new Map([[TODAY, 110_000]]) });
     // Of a month it is spent too, though it is of no product.
     expect(adsForTests(said, []).tests).toBe(128_000);
+    // What they wrote with no product may be that same money: the test counts it, and the month doesn't count it twice.
+    const same = [entry('ad_spend', 40_000), ...pendingEntries([{ product_id: VACUUM, day: TODAY, main_minor: 40_000 }, { product_id: null, day: TODAY, main_minor: -40_000 }])].map((row, index) => (index === 0 ? { ...row, product_id: null } : row));
+    expect(see({ started_on: TODAY }, [], same).spent).toBe(40_000);
+    expect(adsForTests(same, []).tests).toBe(40_000);
   });
 
   test('with days nobody wrote, it is not said that it goes well', () => {

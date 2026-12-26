@@ -40,8 +40,9 @@ grant update (notify_meta) on public.profiles to authenticated;
 alter table public.meta_ads add column seen_at timestamptz not null default now();
 
 alter table public.notices drop constraint notices_kind_check;
--- Of Meta: the account or the key stopped; the key ends on `day`; nothing was read for days; and `n` ads that don't say what they are.
-alter table public.notices add constraint notices_kind_check check (kind in ('limit', 'late', 'done', 'week', 'shop', 'meta_account', 'meta_key', 'meta_ends', 'meta_quiet', 'meta_ads'));
+-- Of Meta: the account or the key stopped; the key ends on `day`; nothing was read for days; `n` days on which Meta says
+-- more than the person wrote; and `n` ads that don't say what they are.
+alter table public.notices add constraint notices_kind_check check (kind in ('limit', 'late', 'done', 'week', 'shop', 'meta_account', 'meta_key', 'meta_ends', 'meta_quiet', 'meta_apart', 'meta_ads'));
 
 -- What there is to say of the ad account of a person now. Each `key` is told once. The screen follows the same rules, in src/meta/useMeta.ts.
 create function private.meta_says(p_user uuid, p_now timestamptz)
@@ -64,10 +65,15 @@ as $$
     select 'meta-quiet:' || extract(epoch from l.read_at)::bigint, 'meta_quiet', t.today, null
     where l.trouble is distinct from 'key' and l.read_at <= p_now - interval '2 days'
     union all
+    -- Told again when there is a newer day, and not because they haven't answered yet.
+    select 'meta-apart:' || max(a.day), 'meta_apart', t.today, pg_catalog.count(distinct a.day)::integer
+    from private.meta_apart(l.user_id) a
+    having pg_catalog.count(*) > 0
+    union all
     select 'meta-ads:' || t.today, 'meta_ads', t.today, w.n
     from (
       select pg_catalog.count(*)::integer as n from public.meta_ads a
-      where a.user_id = l.user_id and a.place is null and exists (select from public.meta_days d where d.user_id = a.user_id and d.meta_ad = a.meta_ad and d.amount_minor > 0)
+      where a.user_id = l.user_id and a.place is null and exists (select from public.meta_days d where d.user_id = a.user_id and d.meta_ad = a.meta_ad and d.amount_minor > 0 and d.day >= l.since)
     ) w
     where w.n > 0
   ) s
@@ -174,8 +180,8 @@ begin
          where w.kind in ('done', 'week')
            or (w.kind = 'late' and exists (select 1 from public.orders o where o.user_id = w.user_id and o.state = 'shipped' and o.shipped_on <= w.day))
            or (w.kind = 'shop' and case when w.n = 0 then private.shop_stopped(w.user_id, p_now) else private.shop_needs(w.user_id, p_now) > 0 end)
-           or exists (select from private.meta_says(w.user_id, p_now) m where m.kind = w.kind and (m.kind = 'meta_ads' or m.key = w.key))
-         order by pg_catalog.array_position(array['meta_account', 'meta_key', 'done', 'late', 'shop', 'meta_ends', 'meta_quiet', 'meta_ads', 'week'], w.kind), w.created_at limit greatest(0, v_left))
+           or exists (select from private.meta_says(w.user_id, p_now) m where m.kind = w.kind and (m.kind in ('meta_apart', 'meta_ads') or m.key = w.key))
+         order by pg_catalog.array_position(array['meta_account', 'meta_key', 'done', 'late', 'shop', 'meta_ends', 'meta_quiet', 'meta_apart', 'meta_ads', 'week'], w.kind), w.created_at limit greatest(0, v_left))
       )
       select pg_catalog.array_agg(c.key) into v_keys from chosen c;
 

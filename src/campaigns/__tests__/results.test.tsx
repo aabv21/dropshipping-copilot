@@ -238,6 +238,15 @@ describe('the numbers of Meta', () => {
     expect(plain(panel.getByText(/Suman/).textContent)).toBe('Suman $ 171.000. En tus cuentas hay $ 136.000 de publicidad: faltan $ 35.000 por anotar.');
   });
 
+  test('what Meta says of a day that waits for an answer is already counted', async () => {
+    const server = uncounted();
+    server.metaPending = [{ product_id: LAMP.id, day: '2026-12-22', main_minor: 5_000 }, { product_id: LAMP.id, day: '2026-12-23', main_minor: 9_000 }];
+    open(`${RESULTS}?open=count`);
+    const panel = await sheet('Actualizar los números');
+    await fill(panel);
+    expect(plain(panel.getByText(/Suman/).textContent)).toContain('faltan $ 30.000 por anotar');
+  });
+
   test('only saving them leaves the accounts as they were', async () => {
     const server = uncounted();
     open(`${RESULTS}?open=count`);

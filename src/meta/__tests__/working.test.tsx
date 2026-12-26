@@ -35,7 +35,8 @@ test('what was spent today, when it was read, and what each ad took', async () =
   const today = await card('Hoy, según Meta');
   expect(today.text()).toContain('$ 12.000');
   expect(today.text()).toContain('Leído hoy, 10:20');
-  expect(today.text()).toContain('Ya cuenta para el límite de tu prueba. Entra a tus cuentas cuando el día termina.');
+  expect(today.text()).toContain('Lo de cada producto ya cuenta para el límite de su prueba. Entra a tus cuentas cuando el día termina.');
+  expect(today.text()).not.toContain('no cuentan');
   const ads = await card('Tus anuncios');
   expect(ads.text()).toContain('Desde el 1 de diciembre');
   const [lamp] = ads.getAllByRole('listitem').map(({ textContent }) => plain(textContent));
@@ -118,6 +119,24 @@ test('it can be of the business and of no product, or not count at all, and be c
   expect((await card('Tus anuncios')).text()).toContain('No se cuenta');
 });
 
+test('what an ad that waits took today is said not to count yet', async () => {
+  const server = connected();
+  server.metaDays.push(metaDayRow({ meta_ad: '2', amount_minor: 7_000 }));
+  open('/more/meta');
+  const today = await card('Hoy, según Meta');
+  expect(today.text()).toContain('$ 19.000');
+  expect(today.text()).toContain('De eso, $ 7.000 no cuentan todavía: falta decir de qué son.');
+});
+
+test('an ad that waits is asked about however long ago it spent', async () => {
+  const server = connected({ since: '2026-06-01' });
+  server.metaDays = [metaDayRow({ meta_ad: '1', day: '2026-07-01' }), metaDayRow({ meta_ad: '2', day: '2026-07-01', amount_minor: 45_000 })];
+  open('/more/meta');
+  expect((await card('1 anuncio no dice de qué producto es')).text()).toContain('$ 45.000');
+  // The others are shown only for the last days.
+  expect(screen.queryByText('Lámpara de luna, anuncio 1')).toBeNull();
+});
+
 test('with every ad waiting, it is not said that there was no spending', async () => {
   const server = connected();
   server.metaAds = server.metaAds.slice(1);
@@ -145,12 +164,14 @@ test('days on which Meta says more are asked once for each product, with three a
   ];
   open('/more/meta');
   const apart = await card('Meta dice más de lo que anotaste');
+  expect(apart.text()).toContain('En tus cuentas se queda lo tuyo hasta que lo digas, y para el límite de una prueba cuenta lo de Meta.');
   expect(apart.text()).toContain('En 2 días anotaste $ 60.000, y Meta dice $ 82.000');
   expect(apart.text()).toContain('El 21 de diciembre anotaste $ 5.000, y Meta dice $ 9.000');
   await userEvent.click(apart.getByRole('button', { name: 'Dejar lo de Meta: Lámpara de luna' }));
   await vi.waitFor(() => { expect(sent(server, 'tell_meta_days')).toEqual([{ p_product: 'p-lamp', p_days: ['2026-12-20', '2026-12-21'], p_answer: 'meta' }]); });
   await vi.waitFor(() => { expect(screen.queryByRole('button', { name: 'Dejar lo de Meta: Lámpara de luna' })).toBeNull(); });
-  await press('Dejar lo mío: Sin producto');
+  // It is compared with that of several products.
+  await press('Dejar lo mío: Lo que anotaste sin producto');
   await vi.waitFor(() => { expect(sent(server, 'tell_meta_days').at(-1)).toEqual({ p_product: null, p_days: ['2026-12-21'], p_answer: 'kept' }); });
   await vi.waitFor(() => { expect(screen.queryByText('Meta dice más de lo que anotaste')).toBeNull(); });
 });
@@ -164,6 +185,8 @@ test('a key that stopped says since when nothing is known and what to do', async
   expect(stopped.getByRole('link', { name: 'Cómo hacerla' })).toHaveAttribute('href', '/more/meta/connect/1');
   expect(screen.queryByText('Conectada')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Traer ahora' })).toBeNull();
+  // Nothing else comes in with that key.
+  expect(screen.queryByText(/Entra a tus cuentas cuando/)).toBeNull();
 });
 
 test('an account that Meta stopped is said, and the numbers go on', async () => {

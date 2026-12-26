@@ -244,7 +244,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       if (method === 'PATCH') Object.assign(server.profile, body);
       return Promise.resolve(json(server.profile));
     }
-    const [from = '', to = ''] = ['gte', 'lte'].map((test) => searchParams.getAll('day').find((day) => day.startsWith(test))?.slice(4));
+    const [from = '', to = '', before] = ['gte', 'lte', 'lt.'].map((test) => searchParams.getAll('day').find((day) => day.startsWith(test))?.split('.')[1]);
     if (path === '/rest/v1/time_entries') {
       const one = searchParams.get('id')?.slice(3);
       if (method === 'DELETE') server.time = server.time.filter(({ id }) => id !== one);
@@ -293,7 +293,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     }
     if (path === '/rest/v1/meta_links') return Promise.resolve(json(server.meta === null ? [] : [server.meta]));
     if (path === '/rest/v1/meta_ads') return Promise.resolve(page(server.metaAds, searchParams));
-    if (path === '/rest/v1/meta_days') return Promise.resolve(page(server.metaDays.filter(({ day }) => day >= from), searchParams));
+    if (path === '/rest/v1/meta_days') return Promise.resolve(page(server.metaDays.filter(({ day, meta_ad: ad }) => day >= from && (before === undefined || day < before) && (!searchParams.has('meta_ads.place') || server.metaAds.some((one) => one.meta_ad === ad && one.place === null))), searchParams));
     if (path === '/rest/v1/rpc/meta_apart') return Promise.resolve(json(server.metaApart));
     if (path === '/rest/v1/rpc/meta_pending') return Promise.resolve(page(server.metaPending, searchParams));
     if (path === '/rest/v1/rpc/place_meta_ads') {

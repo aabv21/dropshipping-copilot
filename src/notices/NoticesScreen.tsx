@@ -10,7 +10,7 @@ import { address } from '../ledger/place.ts';
 import { useEntries } from '../ledger/useEntries.ts';
 import { pesos } from '../market/words.ts';
 import { HERE } from '../meta/parts.tsx';
-import { isQuiet, type MetaRow, useMeta, useMetaAds } from '../meta/useMeta.ts';
+import { isQuiet, type MetaRow, useApart, useMeta, useMetaAds } from '../meta/useMeta.ts';
 import { isLate } from '../orders/steps.ts';
 import { useOpenOrders } from '../orders/useOrders.ts';
 import { useProfile } from '../profile/useProfile.ts';
@@ -114,16 +114,18 @@ function Meta(of: Of) {
   const { locale, t } = useI18n();
   const { data: meta } = useMeta();
   const { data: ads } = useMetaAds(of.notice.kind === 'meta_ads');
+  const { data: apart } = useApart(of.notice.kind === 'meta_apart');
   const { kind, day, n } = of.notice;
   const about = (): { title: string; isSo: (meta: MetaRow) => boolean; what: MessageKey; over: MessageKey } => {
     if (kind === 'meta_account') return { title: t('meta.trouble.account'), isSo: ({ trouble }) => trouble === 'account', what: 'meta.trouble.account.what', over: 'notices.meta.works' };
     if (kind === 'meta_key') return { title: t('notices.meta.key'), isSo: ({ trouble }) => trouble === 'key', what: 'notices.meta.key.what', over: 'notices.meta.works' };
     if (kind === 'meta_ends') return { title: t('notices.meta.ends', { day: dayName(day, locale) }), isSo: ({ key_ends_on: ends }) => ends === day, what: 'notices.meta.ends.what', over: 'notices.meta.changed' };
     if (kind === 'meta_quiet') return { title: t('notices.meta.quiet'), isSo: isQuiet, what: 'notices.meta.quiet.what', over: 'notices.meta.back' };
+    if (kind === 'meta_apart') return { title: t('meta.apart'), isSo: () => (apart?.length ?? 0) > 0, what: 'notices.meta.apart.what', over: 'notices.meta.answered' };
     return { title: t(n === 1 ? 'meta.waits.one' : 'meta.waits.other', { n: n ?? 0 }), isSo: () => ads?.some(({ place }) => place === null) === true, what: 'meta.waits.out', over: 'notices.meta.told' };
   };
   const { title, isSo, what, over } = about();
-  const isKnown = meta !== undefined && (kind !== 'meta_ads' || ads !== undefined);
+  const isKnown = meta !== undefined && (kind !== 'meta_ads' || ads !== undefined) && (kind !== 'meta_apart' || apart !== undefined);
   return <Line {...of} icon="chart" to={HERE} title={title}>{!isKnown ? null : t(meta === null ? 'notices.meta.closed' : isSo(meta) ? what : over)}</Line>;
 }
 

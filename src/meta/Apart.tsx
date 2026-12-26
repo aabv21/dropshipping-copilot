@@ -43,7 +43,7 @@ function Question({ name, product, days, onAnswered }: { name: string; product: 
   );
 }
 
-/** Days when Meta says more than the person wrote: theirs stays until they say otherwise, and it is asked once for each product. */
+/** Days when Meta says more than the person wrote: theirs stays in the accounts until they say otherwise, and it is asked once for each product. */
 export function Apart({ nameOf, onAnswered }: { nameOf: (product: string | null) => string; onAnswered: () => void }) {
   const { t } = useI18n();
   const { data: rows = [] } = useApart();
@@ -53,7 +53,7 @@ export function Apart({ nameOf, onAnswered }: { nameOf: (product: string | null)
     <section className="card">
       <h2>{t('meta.apart')}</h2>
       <p>{t('meta.apart.how')}</p>
-      <ul className="list">{products.map((product) => <Question key={product} name={nameOf(product)} product={product} onAnswered={onAnswered} days={rows.filter((row) => row.product_id === product)} />)}</ul>
+      <ul className="list">{products.map((product) => <Question key={product} name={product === null ? t('meta.apart.loose') : nameOf(product)} product={product} onAnswered={onAnswered} days={rows.filter((row) => row.product_id === product)} />)}</ul>
     </section>
   );
 }

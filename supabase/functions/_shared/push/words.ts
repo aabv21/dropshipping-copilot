@@ -21,6 +21,7 @@ const WORDS = {
     key: 'Tu clave de Meta dejó de servir', keyWhy: 'Pon otra para que lo que gastas siga entrando.',
     ends: 'Tu clave de Meta se acaba pronto', endsOn: (day: string) => `Tu clave de Meta se acaba el ${day}`, endsWhy: 'Pon otra antes, para que no falten días.',
     quiet: 'Hace días que no llega lo que gastas en Meta', quietWhy: 'Ábrelo para ver por qué.',
+    apart: 'Meta dice más de lo que anotaste', apartWhy: 'Di con cuál te quedas.',
     ads: 'Hay anuncios que no dicen de qué producto son', adsMany: (n: number) => (n === 1 ? '1 anuncio no dice de qué producto es' : `${String(n)} anuncios no dicen de qué producto son`), adsWhy: 'Lo que gastan no está en tus cuentas.',
     done: 'Ya puedes ver cómo salió una prueba', doneNamed: (name: string) => `${name}: ya puedes ver cómo salió`, doneWhy: 'Ábrela para decidir qué sigue.',
     week: 'Ya puedes ver cómo te fue en la semana', weekWhy: 'Mira cuánto te quedó y en qué se fue el resto.',
@@ -39,6 +40,7 @@ const WORDS = {
     key: 'Your Meta key stopped working', keyWhy: 'Use another one so that what you spend keeps coming in.',
     ends: 'Your Meta key ends soon', endsOn: (day: string) => `Your Meta key ends on ${day}`, endsWhy: 'Use another one before, so that no days are missing.',
     quiet: 'What you spend in Meta hasn’t come for days', quietWhy: 'Open it to see why.',
+    apart: 'Meta says more than you wrote', apartWhy: 'Say which one you keep.',
     ads: 'Some ads don’t say which product they are of', adsMany: (n: number) => (n === 1 ? '1 ad doesn’t say which product it is of' : `${String(n)} ads don’t say which product they are of`), adsWhy: 'What they spend isn’t in your accounts.',
     done: 'You can see how a test went', doneNamed: (name: string) => `${name}: you can see how it went`, doneWhy: 'Open it to decide what comes next.',
     week: 'You can see how your week went', weekWhy: 'See what you kept and where the rest went.',
@@ -59,6 +61,7 @@ export function say({ language, details, kind, product_id, test_id, day, n, gues
   if (kind === 'meta_key') return { title: words.key, body: words.keyWhy, ...meta };
   if (kind === 'meta_ends') return { title: details ? words.endsOn(new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day))) : words.ends, body: words.endsWhy, ...meta };
   if (kind === 'meta_quiet') return { title: words.quiet, body: words.quietWhy, ...meta };
+  if (kind === 'meta_apart') return { title: words.apart, body: words.apartWhy, ...meta };
   if (kind === 'meta_ads') return { title: details && n !== null ? words.adsMany(n) : words.ads, body: words.adsWhy, ...meta };
   if (kind === 'week') return { title: words.week, body: words.weekWhy, url: `/ledger?week=${day}`, tag: 'week' };
   const page = `/radar/${product_id ?? ''}`;

@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(37);
 -- Whoever runs this may have connected Meta, or a device, in the local database. All of it is undone at the end.
 delete from public.meta_links;
 delete from public.push_devices;
@@ -67,7 +67,10 @@ insert into public.notices (user_id, key, kind, test_id, day, n, created_at) val
 select is(pg_temp.sent('2025-12-12 11:10'), 'limit 100 100000', 'the phone says the same figure as the screen');
 insert into public.ledger_entries (id, user_id, type, day, amount_minor, currency, main_minor, product_id)
 values (gen_random_uuid(), pg_temp.a(), 'ad_spend', '2025-12-12', 5000, 'COP', 5000, 'aaaaaaaa-0000-0000-0000-000000000001');
-select is(pg_temp.limits('2025-12-12'), '80, 80 guessed', 'what they write of today takes its place, and is not added');
+select is(pg_temp.limits('2025-12-12'), '80, 100, 80 guessed, 100 guessed', 'what they write of today is a part of it: it is not added, and it hides nothing');
+insert into public.ledger_entries (id, user_id, type, day, amount_minor, currency, main_minor, product_id)
+values (gen_random_uuid(), pg_temp.a(), 'ad_spend', '2025-12-12', 12999, 'COP', 12999, 'aaaaaaaa-0000-0000-0000-000000000001');
+select is(pg_temp.limits('2025-12-12'), '80, 80 guessed', 'when they write almost the same, theirs is what counts');
 update public.product_tests set stopped_on = '2025-12-12';
 delete from public.notices;
 

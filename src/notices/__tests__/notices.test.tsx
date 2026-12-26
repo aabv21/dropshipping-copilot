@@ -118,7 +118,7 @@ test('each person chooses what they are told', async () => {
   await userEvent.click(await screen.findByRole('link', { name: 'Elegir qué me avisa' }));
   const panel = within(await screen.findByRole('dialog', { name: 'Qué me avisa' }));
   expect(panel.getAllByRole('checkbox').map((one) => [plain(one.closest('label')?.textContent), (one as HTMLInputElement).checked])).toEqual([
-    ['Una prueba cerca de su límite', true], ['Pedidos que se demoran', true], ['Ventas de mi tienda que no están en mis cuentas, o que dejan de llegar', true], ['Cuando Meta deja de decir lo que gasto, o un anuncio espera mi respuesta', true], ['Ya se puede ver cómo salió una prueba', true], ['Cómo me fue en la semana', false],
+    ['Una prueba cerca de su límite', true], ['Pedidos que se demoran', true], ['Ventas de mi tienda que no están en mis cuentas, o que dejan de llegar', true], ['Cuando Meta deja de decir lo que gasto, o algo de allá espera mi respuesta', true], ['Ya se puede ver cómo salió una prueba', true], ['Cómo me fue en la semana', false],
   ]);
   await userEvent.click(panel.getByLabelText('Pedidos que se demoran'));
   await userEvent.click(panel.getByLabelText('Cómo me fue en la semana'));
@@ -147,7 +147,7 @@ test('nor to who turned it off', async () => {
   expect(screen.queryByText(/Te avisamos/)).toBeNull();
 });
 
-const META = ['meta_account', 'meta_key', 'meta_ends', 'meta_quiet', 'meta_ads'].map((kind) => noticeRow({ key: kind, kind, day: kind === 'meta_ends' ? '2026-12-29' : '2026-12-23', n: kind === 'meta_ads' ? 2 : null }));
+const META = ['meta_account', 'meta_key', 'meta_ends', 'meta_quiet', 'meta_apart', 'meta_ads'].map((kind) => noticeRow({ key: kind, kind, day: kind === 'meta_ends' ? '2026-12-29' : '2026-12-23', n: kind === 'meta_ads' || kind === 'meta_apart' ? 2 : null }));
 
 test('what Meta leaves for the person says what to do while it is so', async () => {
   const server = fakeServer(profile);
@@ -155,21 +155,23 @@ test('what Meta leaves for the person says what to do while it is so', async () 
   server.meta = metaRow({ trouble: 'account', trouble_at: '2026-12-23T08:00:00Z', key_ends_on: '2026-12-29', read_at: '2026-12-20T15:00:00Z' });
   server.metaAds = [metaAdRow({ meta_ad: '1' })];
   server.metaDays = [metaDayRow({ meta_ad: '1' })];
+  server.metaApart = [{ product_id: null, day: '2026-12-20', meta_minor: 9_000, noted_minor: 5_000 }];
   server.notices = META.filter(({ kind }) => kind !== 'meta_key');
   open('/notices');
-  await waitFor(async () => { expect((await lines())[3]).toContain('ese gasto'); });
+  await waitFor(async () => { expect((await lines()).join(' ')).toMatch(/Di con cuál.*ese gasto/); });
   expect((await lines()).map((line) => line?.split('Hoy,')[0])).toEqual([
     'Meta detuvo tu cuenta publicitariaTus anuncios no están saliendo. Casi siempre es un pago pendiente, y se arregla allá.',
     'Tu clave de Meta se acaba el 29 de diciembrePon otra antes, para que no falten días.',
     'Hace días que no llega lo que gastas en MetaToca «Traer ahora», y te dice por qué.',
+    'Meta dice más de lo que anotasteDi con cuál te quedas. En tus cuentas está lo tuyo.',
     '2 anuncios no dicen de qué producto sonMientras no lo digas, ese gasto no está en tus cuentas.',
   ]);
-  expect((await items()).map((item) => within(item).getByRole('link').getAttribute('href'))).toEqual(Array.from({ length: 4 }, () => '/more/meta'));
+  expect((await items()).map((item) => within(item).getByRole('link').getAttribute('href'))).toEqual(Array.from({ length: 5 }, () => '/more/meta'));
 });
 
 test.each([
-  ['a key that works', metaRow(), ['Ya funciona otra vez.', 'Ya funciona otra vez.', 'Ya pusiste otra.', 'Ya volvió a llegar.', 'Ya no espera ninguno.']],
-  ['nothing connected', null, Array.from({ length: 5 }, () => 'Ya no está conectada.')],
+  ['a key that works', metaRow(), ['Ya funciona otra vez.', 'Ya funciona otra vez.', 'Ya pusiste otra.', 'Ya volvió a llegar.', 'Ya lo dijiste.', 'Ya no espera ninguno.']],
+  ['nothing connected', null, Array.from({ length: 6 }, () => 'Ya no está conectada.')],
 ])('with %s, what Meta had left is said to be over', async (_what, meta, said) => {
   const server = fakeServer(profile);
   server.premium = true;

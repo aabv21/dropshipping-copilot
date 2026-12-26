@@ -123,7 +123,7 @@ What the functions refuse, as the message of the error:
 - **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
 - **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
 - **The shop** (`private.make_shop_notice`) is told once a day at most, when a sale waits for an answer or never came, and only if there is something new since the last time: nobody is told twice about what they haven't answered. A phone gets it only while something is still pending. With `n` in 0 it says that nothing comes any more, by `private.shop_stopped()`: a week with no notice, or the last one signed with another key. That is told once for each time it stops, because a shop that was silenced leaves no hole in the numbers.
-- **Meta** (`private.make_meta_notice`) has five kinds, because each one asks for something else. `private.meta_says()` says which are true now, and a phone gets one only while it still is:
+- **Meta** (`private.make_meta_notice`) has six kinds, because each one asks for something else. `private.meta_says()` says which are true now, and a phone gets one only while it still is:
 
 | `kind` | It is so while |
 |---|---|
@@ -131,6 +131,7 @@ What the functions refuse, as the message of the error:
 | `meta_key` | the key stopped working |
 | `meta_ends` | the key ends in a week or less; `day` is that day |
 | `meta_quiet` | nothing was read for two days, and it isn't the key |
+| `meta_apart` | on `n` days Meta says more than the person wrote. Told again only when there is a newer one |
 | `meta_ads` | `n` ads that spent something wait for an answer |
 
   Each is told once for each time it begins. Without premium, or before an account is chosen, there is nothing to tell.
@@ -187,17 +188,18 @@ The function `meta` asks Meta and hands over what it said, a reading at a time, 
 
 - **An ad is known by the name the app gave it**, `Moon lamp, anuncio 2`. Any other waits until the person says what it is, and until then its money is in no figure. They can change their answer, and its days move with it.
 - **Only days that are over go to the ledger**, three hours after midnight in the time zone of the account. One entry for each product and day, with the note `Meta`. Meta corrects its numbers for 28 days, so an entry can be put right, once every 20 hours at most.
-- **What the person wrote goes first**, before or after Meta. `meta_written.whose` says how each day was decided:
+- **What the person wrote goes first.** `private.meta_book()` puts side by side, for each product and day, what Meta says and what they wrote by hand, and everything else reads from it. `meta_written.whose` says how each day was decided:
 
 | `whose` | The ledger has |
 |---|---|
 | `meta` | what Meta says, or nothing if it says nothing |
-| `person` | what they wrote, or that they said that the day was complete. If Meta says over 5% more, `meta_apart()` lists the day until they answer |
-| `both` | both: theirs was of something else, or was taken away for Meta's |
+| `person` | what they wrote before Meta's was here, or the same amount written after it, or nothing if they had said that the day was complete. If Meta says over 5% more, `meta_apart()` lists the day until they answer |
+| `both` | both: theirs was of something else. They said it, or wrote much less than Meta when Meta's was already here |
 | `kept` | what they wrote, for good. Also when they corrected an entry of Meta |
 
-- **`meta_pending()`** is what is spent and isn't in the ledger: today, almost always. The limit of a test counts it; the accounts of the month don't.
-- **`product_tests.ads_complete_to`** moves by itself to the last day that is over, because Meta knows the days with no ads. It stops before the first day of an ad that waits. `ads` gets what each one spent and its chats, or its clicks if it sells in a shop.
+- **What they wrote with no product** may be of any product that has nothing of its own that day, so it is compared with all of those together: 50,000 with no product against a lamp of 40,000 and a roller of 45,000 is one question, of 50,000 against 85,000. Its row in `meta_apart()` has no product, and the answer is for all of them.
+- **`meta_pending()`** is what is spent and isn't in the ledger: today, and what Meta says of more on a day that waits for an answer. The limit of a test and the budget count it, so a part written by hand never hides what was spent; the accounts of the month don't. What was written with no product may be that same money, so it is taken off once, in a row with no product and a negative amount.
+- **`product_tests.ads_complete_to`** moves by itself to the last day that is over, because Meta knows the days with no ads. It stops before the first day of the test on which an ad that waits spent something. `ads` gets what each one spent and its chats, or its clicks if it sells in a shop. One that isn't in Meta gets a zero only if every ad of Meta says which one it is, and what the person wrote of it stays: it may be out somewhere else.
 - Dollars enter with the official rate of the day, as when they are written by hand. With no rate they wait.
 - What Meta leaves out of a reading stays as it was: a missing row is never a zero.
 - **The key** is in the vault, like the one of the shop, and `private.meta_keys` says which one it is. Only the server can save one, because it checks first that it can't spend.

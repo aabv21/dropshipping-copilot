@@ -73,9 +73,14 @@ export const useMetaAds = (isConnected = true) => useQuery({
   queryKey: [...META, 'ads'],
   queryFn: !isConnected ? skipToken : ({ signal }) => readAll<MetaAdRow>((first, last) => supabase.from('meta_ads').select('meta_ad, name, place, product_id, ad_number', { count: 'exact' }).order('meta_ad').range(first, last).abortSignal(signal).throwOnError()),
 });
-export const useMetaDays = (since: string) => useQuery({
+const DAY = 'meta_ad, day, amount_minor, currency, main_minor, chats, clicks';
+/** The days since `since`. Of an ad that waits, all since `first`: what it spent keeps the days of a test from being complete, however long ago it was. */
+export const useMetaDays = (since: string, first: string) => useQuery({
   queryKey: [...META, 'days', since],
-  queryFn: ({ signal }) => readAll<MetaDayRow>((first, last) => supabase.from('meta_days').select('meta_ad, day, amount_minor, currency, main_minor, chats, clicks', { count: 'exact' }).gte('day', since).order('day').order('meta_ad').range(first, last).abortSignal(signal).throwOnError()),
+  queryFn: async ({ signal }) => (await Promise.all([
+    readAll<MetaDayRow>((from, to) => supabase.from('meta_days').select(DAY, { count: 'exact' }).gte('day', since).order('day').order('meta_ad').range(from, to).abortSignal(signal).throwOnError()),
+    first >= since ? [] : readAll<MetaDayRow>((from, to) => supabase.from('meta_days').select(`${DAY}, meta_ads!inner()`, { count: 'exact' }).is('meta_ads.place', null).gte('day', first).lt('day', since).order('day').order('meta_ad').range(from, to).abortSignal(signal).throwOnError()),
+  ])).flat(),
 });
 
 export function adsWith(ads: readonly MetaAdRow[], days: readonly MetaDayRow[]): MetaAd[] {
@@ -96,10 +101,10 @@ export function useByMeta(product: string): { meta: MetaRow; hasEach: boolean } 
   return { meta, hasEach: own.some(({ ad_number: number }) => number !== null) };
 }
 
-/** The days when Meta says more than the person wrote. */
-export const useApart = () => useQuery({
+/** The days when Meta says more than the person wrote. With no product, theirs is compared with what several spent. */
+export const useApart = (isConnected = true) => useQuery({
   queryKey: [...META, 'apart'],
-  queryFn: async ({ signal }): Promise<ApartRow[]> => (await supabase.rpc('meta_apart').abortSignal(signal).throwOnError()).data,
+  queryFn: !isConnected ? skipToken : async ({ signal }): Promise<ApartRow[]> => (await supabase.rpc('meta_apart').abortSignal(signal).throwOnError()).data,
 });
 
 async function askMeta(asked: MetaAsk): Promise<MetaReply | No> {

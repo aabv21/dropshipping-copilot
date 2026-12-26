@@ -90,7 +90,8 @@ function Trouble({ meta }: { meta: MetaRow }) {
   );
 }
 
-function Today({ meta, days }: { meta: MetaRow; days: readonly MetaDayRow[] }) {
+/** `waits` are the ads that count for nothing yet. */
+function Today({ meta, days, waits }: { meta: MetaRow; days: readonly MetaDayRow[]; waits: ReadonlySet<string> }) {
   const i18n = useI18n();
   const { t } = i18n;
   const { ask } = useWriteMeta();
@@ -99,6 +100,8 @@ function Today({ meta, days }: { meta: MetaRow; days: readonly MetaDayRow[] }) {
   const today = dayAt(new Date(), meta.timezone);
   // Read on another day, it says nothing of this one.
   const isKnown = meta.read_at !== null && dayAt(meta.read_at, meta.timezone) === today;
+  const taken = days.filter(({ day }) => day === today);
+  const waiting = sumOf(taken.filter(({ meta_ad: ad }) => waits.has(ad)));
   const bring = () => run(async () => {
     setSaid(null);
     const reply = await ask({ do: 'read' });
@@ -110,9 +113,10 @@ function Today({ meta, days }: { meta: MetaRow; days: readonly MetaDayRow[] }) {
   return (
     <section className="card bleed">
       <div className="top"><h2>{t('meta.today')}</h2>{meta.trouble === null && !isQuiet(meta) && <span className="chip pos"><Icon name="check" />{t('shop.connected')}</span>}</div>
-      {isKnown ? <p className="figure num">{money(sumOf(days.filter(({ day }) => day === today)), i18n)}</p> : <p className="lead">{t('went.unknown')}</p>}
+      {isKnown ? <p className="figure num">{money(sumOf(taken), i18n)}</p> : <p className="lead">{t('went.unknown')}</p>}
       <p>{sayRead(meta, i18n) ?? t('meta.read.none')}</p>
-      <p className="muted small">{t('meta.today.when')}</p>
+      {isKnown && waiting.minor > 0 && <p>{t('meta.today.waits', { amount: money(waiting, i18n) })}</p>}
+      {meta.trouble !== 'key' && <p className="muted small">{t('meta.today.when')}</p>}
       {/* That the key stopped is already said above. */}
       {error !== null && <p className={meta.trouble === 'key' ? 'hidden' : 'neg'} role="alert">{error}</p>}
       {meta.trouble !== 'key' && (
@@ -215,7 +219,7 @@ function Working({ meta }: { meta: MetaRow }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const since = shownSince(meta);
-  const [adRows, days, products] = [useMetaAds(), useMetaDays(since), useProducts()];
+  const [adRows, days, products] = [useMetaAds(), useMetaDays(since, meta.since ?? since), useProducts()];
   // Whoever has just answered: the focus goes to what is left, and not to the start of the page.
   const [answered, setAnswered] = useState(0);
   const onAnswered = () => { setAnswered((now) => now + 1); };
@@ -232,7 +236,7 @@ function Working({ meta }: { meta: MetaRow }) {
       <Trouble meta={meta} />
       <div className="columns">
         <div className="lists">
-          <Today meta={meta} days={days.data.filter(({ meta_ad: ad }) => !out.has(ad))} />
+          <Today meta={meta} days={days.data.filter(({ meta_ad: ad }) => !out.has(ad))} waits={new Set(waits.map(({ meta_ad: ad }) => ad))} />
           <div key={answered} ref={answered > 0 ? focusHere : undefined} tabIndex={-1} className="lists">
             {waits.length > 0 && <Waits ads={waits} onAnswered={onAnswered} />}
             <Apart nameOf={nameOf} onAnswered={onAnswered} />

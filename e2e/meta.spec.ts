@@ -99,7 +99,12 @@ test('the ads are connected, and what they spent enters the accounts once', asyn
   await expect(page.getByText('Lo dice Meta. Leído hoy', { exact: false })).toBeVisible();
   await checkScreen(page, 'ads that Meta tells about');
 
+  // One of long ago that nobody said what it was is still asked about.
+  await admin.from('meta_links').update({ since: dayAgo(200) }).eq('user_id', id).throwOnError();
+  await admin.from('meta_ads').insert({ user_id: id, meta_ad: '99', name: 'Promo de hace meses' }).throwOnError();
+  await admin.from('meta_days').insert({ user_id: id, meta_ad: '99', day: dayAgo(150), amount_minor: 6_000, currency: 'COP', main_minor: 6_000 }).throwOnError();
   await page.goto('/more/meta');
+  await expect(cardOf(page, '1 anuncio no dice de qué producto es')).toContainText('6.000');
   await page.getByRole('link', { name: 'Desconectar' }).click();
   await expect(page.getByRole('dialog', { name: '¿Desconectar tus anuncios?' })).toBeVisible();
   await checkScreen(page, 'closing Meta');

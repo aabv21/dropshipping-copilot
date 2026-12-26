@@ -200,7 +200,7 @@ select pg_temp.set($$ currency = 'USD' $$);
 set local role authenticated;
 select pg_temp.read('2025-12-22 09:00', pg_temp.ad('3', 'Rodillo, anuncio 2', '2025-12-21 1250 0 1', '2025-12-22 100 0 1'));
 select results_eq($$ select amount_minor, currency, main_minor from public.ledger_entries where day = '2025-12-21' $$, $$ values (1250::bigint, 'USD', 50000::bigint) $$, 'they enter with the official rate');
-select is(pg_temp.pending(), 'Rodillo 22 4000', 'and today is said in pesos');
+select is(pg_temp.pending(), 'Lámpara  de luna 15 8000, Lámpara  de luna 16 9000, Rodillo 22 4000, none 15 -8000', 'and today is said in pesos, with the days that aren''t as Meta says');
 -- A day with two currencies: the ad that was in pesos is of the account they had before.
 select pg_temp.read('2025-12-22 10:00', pg_temp.ad('3', 'Rodillo, anuncio 2', '2025-12-22 100 0 1'), pg_temp.ad('6', 'Rodillo, anuncio 1', '2025-12-17 200 0 1'));
 select is(pg_temp.book(pg_temp.roller()), '14 6100, 15 7000, 16 7000, 17 9000, 19 500, 21 50000', 'adds up in pesos');

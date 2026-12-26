@@ -31,7 +31,8 @@ export function CountSheet({ tested: { test, figures: { spent: all, pending, unw
   const { change } = useWriteTest();
   const ads = usedAds(campaign);
   const today = dayOf(new Date());
-  const entries = useEntries({ from: test.started_on, to: test.stopped_on ?? today });
+  const last = test.stopped_on ?? today;
+  const entries = useEntries({ from: test.started_on, to: last });
   // One per panel, so trying again after a lost answer can't write it twice.
   const [id] = useState(() => crypto.randomUUID());
   const [spent, setSpent] = useState(() => new Map(ads.map(({ number, spent_minor: minor }) => [number, minor === null ? '' : digits(pesos(minor, i18n))])));
@@ -42,8 +43,8 @@ export function CountSheet({ tested: { test, figures: { spent: all, pending, unw
   const amountOf = (text: string | undefined) => parseAmount(text ?? '', 'COP', locale);
   const read = ads.map((ad) => ({ ad, amount: amountOf(spent.get(ad.number)), people: contacts.get(ad.number)?.trim() ?? '' }));
   const sum = read.some(({ amount }) => amount === null) ? null : read.reduce((total, { amount }) => total + (amount ?? 0), 0);
-  // What only Meta has said isn't in the accounts, and writing it today takes its place.
-  const noted = [...pending.values()].reduce((rest, minor) => rest - minor, all);
+  // It is written on that day, and takes the place of what only Meta had said of it. What it says of the others is counted already.
+  const noted = all - (pending.get(last) ?? 0);
   const left = sum === null ? 0 : sum - noted;
   /** What was spent on ads those days with no product: it may be this same money. */
   const loose = entries.data?.filter(({ type, product_id }) => type === 'ad_spend' && product_id === null).reduce((total, { main_minor }) => total + main_minor, 0) ?? 0;
@@ -61,7 +62,7 @@ export function CountSheet({ tested: { test, figures: { spent: all, pending, unw
     const failure = await writeAds(campaign.id, read.map(({ ad, amount, people }) => ({ ...ad, spent_minor: amount, contacts: people === '' ? null : amountOf(people), counted_on: today })));
     if (failure !== null || onlySave.current || left < 0) return failure;
     if (left > 0) {
-      const refused = await write({ p_id: id, p_type: 'ad_spend', p_day: test.stopped_on ?? today, p_amount: left, p_currency: 'COP', p_product: test.product_id });
+      const refused = await write({ p_id: id, p_type: 'ad_spend', p_day: last, p_amount: left, p_currency: 'COP', p_product: test.product_id });
       if (refused !== null) return refused;
       // Opened again with the old total, it would offer the same money twice.
       await readAgain(client, ENTRIES);

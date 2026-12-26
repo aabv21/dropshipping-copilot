@@ -124,33 +124,70 @@ as $$
   ) t;
 $$;
 
--- What the person wrote of the ads of a product on a day: with that product, and with none, which may be the same money.
-create function private.noted_ads(p_user uuid, p_product uuid, p_day date)
-returns table (own bigint, loose bigint)
+-- Each product and day that Meta or the accounts speak of: what Meta says, whose the day is, and what the person wrote of it by hand. What they
+-- wrote with no product may be of any that has nothing of its own, so it is compared with all of those together, unless they said that it is
+-- of something else.
+create function private.meta_book(p_user uuid)
+returns table (
+  product_id uuid, day date, amount bigint, currency text, main bigint, whose text, entry_id uuid, said_at timestamptz,
+  -- With the product, and with none.
+  own bigint, loose bigint,
+  -- Which of the two it is compared with, and with how much of Meta. `asked_of` is the product of the first, and null for the second.
+  asked_of uuid, noted bigint, said bigint
+)
 language sql
 stable
 set search_path = ''
 as $$
-  select coalesce(sum(e.main_minor) filter (where e.product_id is not distinct from p_product), 0)::bigint, coalesce(sum(e.main_minor) filter (where e.product_id is null), 0)::bigint
-  from public.ledger_entries e
-  where e.user_id = p_user and e.day = p_day and e.type = 'ad_spend' and (e.product_id is null or e.product_id = p_product)
-    and not exists (select from public.meta_written w where w.user_id = p_user and w.day = p_day and w.entry_id in (e.id, e.reverses));
+  with noted as (
+    select e.product_id, e.day, greatest(0, sum(e.main_minor))::bigint as minor
+    from public.ledger_entries e
+    where e.user_id = p_user and e.type = 'ad_spend'
+      and not exists (select from public.meta_written w where w.user_id = p_user and w.day = e.day and w.entry_id in (e.id, e.reverses))
+    group by e.product_id, e.day
+  ), days as (
+    -- With no rate there is no amount.
+    select u.product_id, u.day, case when pg_catalog.bool_and(u.amount is not null) then max(u.amount) end as amount, max(u.currency) as currency, max(u.main) as main,
+      coalesce(max(u.whose), 'meta') as whose, max(u.entry_id::text)::uuid as entry_id, max(u.said_at) as said_at
+    from (
+      select s.product_id, s.day, s.amount, s.currency, s.main, null as whose, null::uuid as entry_id, null::timestamptz as said_at from private.meta_sums(p_user) s
+      union all
+      select w.product_id, w.day, 0, null, null, w.whose, w.entry_id, w.said_at from public.meta_written w where w.user_id = p_user
+    ) u
+    group by u.product_id, u.day
+  ), sides as (
+    select d.*, coalesce(o.minor, 0) as own,
+      case when pg_catalog.bool_or(d.whose = 'both' and coalesce(o.minor, 0) = 0) over (partition by d.day) then 0 else coalesce(n.minor, 0) end as loose
+    from days d
+    join public.meta_links l on l.user_id = p_user and l.since <= d.day
+    left join noted o on o.product_id = d.product_id and o.day = d.day
+    left join noted n on n.product_id is null and n.day = d.day
+  )
+  select s.product_id, s.day, s.amount, s.currency, s.main, s.whose, s.entry_id, s.said_at, s.own, s.loose,
+    case when s.own > 0 or s.loose = 0 then s.product_id end,
+    case when s.own > 0 then s.own else s.loose end,
+    case when s.own > 0 or s.loose = 0 then s.main else (sum(s.main) filter (where s.own = 0 and s.whose in ('meta', 'person')) over (partition by s.day))::bigint end
+  from sides s;
 $$;
 
--- What was spent and isn't in the ledger yet: today, which isn't over. With the connection closed, it is the person's to write.
+-- What was spent and isn't in the ledger: today, which isn't over, and what Meta says of more on the days that wait for an answer. A limit can't
+-- wait for it, so a test counts at least what Meta says, whatever they wrote, until they say that theirs is right. What they wrote with no product
+-- may be that same money, and is taken off once from what has none: the whole is never counted twice. With the connection closed there is nothing.
 create function private.meta_pending(p_user uuid)
 returns table (product_id uuid, day date, main_minor bigint)
 language sql
 stable
 set search_path = ''
 as $$
-  select s.product_id, s.day, s.main
-  from public.meta_links l
-  cross join lateral private.meta_sums(p_user) s
-  left join public.meta_written w on w.user_id = p_user and w.product_id is not distinct from s.product_id and w.day = s.day
-  cross join lateral private.noted_ads(p_user, s.product_id, s.day) n
-  where l.user_id = p_user and s.main > 0 and w.entry_id is null and coalesce(w.whose, 'meta') in ('meta', 'both')
-    and (w.whose is not distinct from 'both' or (n.own <= 0 and (s.product_id is null or n.loose < s.main)));
+  with book as materialized (select b.* from private.meta_book(p_user) b where b.entry_id is null and b.whose <> 'kept' and b.main > 0)
+  select p.product_id, p.day, sum(p.minor)::bigint
+  from (
+    select b.product_id, b.day, case when b.whose = 'both' or b.own = 0 then b.main when b.main * 100 > b.own * 105 then b.main - b.own else 0 end as minor from book b
+    union all
+    select null, b.day, -least(max(b.loose), sum(b.main)) from book b where b.whose <> 'both' and b.own = 0 and b.loose > 0 group by b.day
+  ) p
+  group by p.product_id, p.day
+  having sum(p.minor) <> 0;
 $$;
 
 create function public.meta_pending()
@@ -163,7 +200,20 @@ as $$
   select p.product_id, p.day, p.main_minor from private.meta_pending(private.require_user()) p order by p.day, p.product_id;
 $$;
 
--- The days when Meta says more than the person wrote, and not by a trifle. After 28 days Meta doesn't change them, and they are left alone.
+-- The days when Meta says more than the person wrote, and not by a trifle. With no product, theirs is compared with that of several.
+create function private.meta_apart(p_user uuid)
+returns table (product_id uuid, day date, meta_minor bigint, noted_minor bigint)
+language sql
+stable
+set search_path = ''
+as $$
+  select b.asked_of, b.day, sum(b.main)::bigint, max(b.noted)
+  from private.meta_book(p_user) b
+  where b.whose = 'person' and b.main > 0
+  group by b.asked_of, b.day
+  having sum(b.main) * 100 > max(b.noted) * 105;
+$$;
+
 create function public.meta_apart()
 returns table (product_id uuid, day date, meta_minor bigint, noted_minor bigint)
 language sql
@@ -171,13 +221,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select w.product_id, w.day, s.main, n.noted
-  from public.meta_links l
-  join public.meta_written w on w.user_id = l.user_id and w.whose = 'person' and w.day > l.read_at::date - 28
-  join private.meta_sums(l.user_id) s on s.product_id is not distinct from w.product_id and s.day = w.day
-  cross join lateral (select case when w.product_id is null then a.own else a.own + a.loose end as noted from private.noted_ads(l.user_id, w.product_id, w.day) a) n
-  where l.user_id = private.require_user() and s.main * 100 > n.noted * 105
-  order by w.product_id, w.day;
+  select a.product_id, a.day, a.meta_minor, a.noted_minor from private.meta_apart(private.require_user()) a order by a.product_id, a.day;
 $$;
 
 -- Leaves the accounts saying what Meta says, after a reading or an answer: the days that are over in the ledger, once each; what each ad took;
@@ -195,7 +239,6 @@ declare
   v_day record;
   v_entry public.ledger_entries;
   v_id uuid;
-  v_waits date;
 begin
   select l.* into v_link from public.meta_links l where l.user_id = p_user for update;
   if v_link.read_at is null then
@@ -216,23 +259,14 @@ begin
   on conflict do nothing;
 
   for v_day in
-    select k.*, k.whose = 'meta' and k.entry_id is not null and k.day > v_closed - 28 and n.own > 0 as is_twice
-    from (
-      select u.product_id, u.day, max(u.amount) as amount, max(u.currency) as currency, max(u.main) as main, max(u.whose) as whose, max(u.entry_id::text)::uuid as entry_id, max(u.said_at) as said_at
-      from (
-        select s.product_id, s.day, s.amount, s.currency, s.main, null as whose, null::uuid as entry_id, null::timestamptz as said_at from private.meta_sums(p_user) s
-        union all
-        select w.product_id, w.day, 0, null, null, w.whose, w.entry_id, w.said_at from public.meta_written w where w.user_id = p_user
-      ) u
-      where u.day between v_link.since and v_closed
-      group by u.product_id, u.day
-      having pg_catalog.bool_and(u.amount is not null)
-    ) k
-    left join public.ledger_entries e on e.user_id = p_user and e.id = k.entry_id
-    left join lateral private.noted_ads(p_user, k.product_id, k.day) n on k.whose = 'meta' and k.entry_id is not null and k.day > v_closed - 28
-    where coalesce(k.whose, 'meta') in ('meta', 'both') and (k.amount <> coalesce(e.amount_minor, 0) or k.currency <> e.currency or n.own > 0)
-    order by k.day, k.product_id
+    select b.*
+    from private.meta_book(p_user) b
+    left join public.ledger_entries e on e.user_id = p_user and e.id = b.entry_id
+    where b.day <= v_closed and b.amount is not null and b.whose in ('meta', 'both')
+      and (b.amount <> coalesce(e.amount_minor, 0) or b.currency <> e.currency or (b.entry_id is not null and b.whose = 'meta' and b.noted > 0))
+    order by b.day, b.product_id
   loop
+    v_entry := null;
     if v_day.entry_id is not null then
       select e.* into v_entry from public.ledger_entries e where e.user_id = p_user and e.id = v_day.entry_id;
       -- The person took it away, or put another in its place.
@@ -240,21 +274,24 @@ begin
         update public.meta_written w set whose = 'kept' where w.user_id = p_user and w.entry_id = v_day.entry_id;
         continue;
       end if;
-      -- They wrote that day by hand when it was already here. Theirs goes first, as when it was there before.
-      if v_day.is_twice then
-        perform private.reverse_entry(v_entry);
-        update public.meta_written w set whose = 'person', entry_id = null where w.user_id = p_user and w.entry_id = v_day.entry_id;
+    end if;
+    if v_day.whose = 'meta' and v_day.noted > 0 then
+      -- Theirs was there first, or is the same money written again when Meta's was already here: theirs stays.
+      if v_day.entry_id is null or v_day.noted * 105 >= v_day.said * 100 then
+        if v_day.entry_id is not null then
+          perform private.reverse_entry(v_entry);
+        end if;
+        insert into public.meta_written (user_id, product_id, day, whose) values (p_user, v_day.product_id, v_day.day, 'person')
+        on conflict on constraint meta_written_once do update set whose = 'person', entry_id = null;
         continue;
       end if;
-      -- Each change is two more lines, and Meta makes many small ones during the first days.
-      continue when not p_is_answer and v_day.said_at > v_link.read_at - interval '20 hours';
-    elsif v_day.whose is distinct from 'both' and exists (
-      select from private.noted_ads(p_user, v_day.product_id, v_day.day) n where n.own > 0 or (v_day.product_id is not null and n.loose >= v_day.main)
-    ) then
-      insert into public.meta_written (user_id, product_id, day, whose) values (p_user, v_day.product_id, v_day.day, 'person')
-      on conflict on constraint meta_written_once do update set whose = 'person';
-      continue;
+      -- Much less than what was already here is something else, like an ad in another place.
+      update public.meta_written w set whose = 'both' where w.user_id = p_user and w.entry_id = v_day.entry_id;
+      v_day.whose := 'both';
+      continue when v_day.amount = v_entry.amount_minor and v_day.currency = v_entry.currency;
     end if;
+    -- Each change is two more lines, and Meta makes many small ones during the first days.
+    continue when v_day.entry_id is not null and not p_is_answer and v_day.said_at > v_link.read_at - interval '20 hours';
 
     begin
       if v_day.entry_id is not null then
@@ -265,7 +302,7 @@ begin
         perform private.write_entry(p_user, v_id, 'ad_spend', v_day.day, v_day.amount, v_day.currency, null, v_day.product_id, null, 'Meta', v_day.entry_id);
       end if;
       insert into public.meta_written (user_id, product_id, day, whose, entry_id, said_at)
-      values (p_user, v_day.product_id, v_day.day, coalesce(v_day.whose, 'meta'), v_id, v_link.read_at)
+      values (p_user, v_day.product_id, v_day.day, v_day.whose, v_id, v_link.read_at)
       on conflict on constraint meta_written_once do update set entry_id = excluded.entry_id, said_at = excluded.said_at;
     exception when raise_exception then
       -- There is no rate for that day, which `write_entry` says. All of it is undone, and the next reading tries again.
@@ -275,19 +312,20 @@ begin
     end;
   end loop;
 
-  select min(d.day) into v_waits
-  from public.meta_ads a join public.meta_days d on d.user_id = a.user_id and d.meta_ad = a.meta_ad and d.amount_minor > 0
-  where a.user_id = p_user and a.place is null;
-
-  -- What each ad took since its test began. One that never went out spent nothing, unless some ad is waiting: it may be that one.
+  -- What each ad took since its test began. One that isn't in Meta spent nothing there, if every ad says which one it is. What the person wrote of
+  -- it stays: it may be out somewhere else.
   update public.ads x set spent_minor = r.spent, contacts = r.contacts, counted_on = r.last
   from (
-    select t.id, n.number, t.last, pg_catalog.count(a.meta_ad) as many,
+    select t.id, n.number, t.last, t.is_sure, pg_catalog.count(a.meta_ad) as many,
       coalesce(sum(d.main_minor), 0)::bigint as spent, coalesce(sum(case c.channel when 'shop' then d.clicks else d.chats end), 0)::integer as contacts
     from (
       select p.id, p.product_id, p.started_on as first, least(v_today, p.stopped_on) as last,
         -- A day shared by two tests is of the one that began.
-        (select min(o.started_on) - 1 from public.product_tests o where o.user_id = p_user and o.product_id = p.product_id and o.started_on > p.started_on) as before_next
+        (select min(o.started_on) - 1 from public.product_tests o where o.user_id = p_user and o.product_id = p.product_id and o.started_on > p.started_on) as before_next,
+        not exists (
+          select from public.meta_ads w join public.meta_days g on g.user_id = w.user_id and g.meta_ad = w.meta_ad and g.amount_minor > 0
+          where w.user_id = p_user and (w.place is null or (w.product_id = p.product_id and w.ad_number is null)) and g.day >= p.started_on
+        ) as is_sure
       from public.product_tests p where p.user_id = p_user and p.started_on between v_link.since and v_today
     ) t
     join public.campaigns c on c.user_id = p_user and c.id = t.id
@@ -295,17 +333,21 @@ begin
     left join public.meta_ads a on a.user_id = p_user and a.product_id = t.product_id and a.ad_number = n.number
     left join public.meta_days d on d.user_id = p_user and d.meta_ad = a.meta_ad and d.day between t.first and least(t.last, t.before_next)
     where exists (select from public.meta_ads k where k.user_id = p_user and k.product_id = t.product_id and k.ad_number is not null)
-    group by t.id, n.number, t.last
+    group by t.id, n.number, t.last, t.is_sure
     -- With a day in dollars and no rate, the total isn't known.
     having pg_catalog.count(d.day) = pg_catalog.count(d.main_minor)
   ) r
-  where x.user_id = p_user and x.campaign_id = r.id and x.number = r.number and (r.many > 0 or v_waits is null)
+  where x.user_id = p_user and x.campaign_id = r.id and x.number = r.number and (r.many > 0 or (r.is_sure and coalesce(x.spent_minor, 0) = 0 and coalesce(x.contacts, 0) = 0))
     and (x.spent_minor, x.contacts, x.counted_on) is distinct from (r.spent, r.contacts, r.last);
 
-  -- A day with nothing had no ads, as long as no ad is waiting that spent something by then.
+  -- A day with nothing had no ads, as long as no ad is waiting that spent something in the test by then.
   update public.product_tests t set ads_complete_to = r.last
   from (
-    select p.id, least(v_closed, v_waits - 1, p.stopped_on) as last
+    select p.id, least(v_closed, p.stopped_on, (
+      select min(d.day) - 1
+      from public.meta_ads a join public.meta_days d on d.user_id = a.user_id and d.meta_ad = a.meta_ad and d.amount_minor > 0
+      where a.user_id = p_user and a.place is null and d.day >= greatest(p.started_on, v_link.since)
+    )) as last
     from public.product_tests p
     where p.user_id = p_user and v_link.since <= greatest(p.started_on, p.ads_complete_to + 1)
       and exists (select from public.meta_ads a where a.user_id = p_user and a.product_id = p.product_id)
@@ -349,6 +391,7 @@ end;
 $$;
 
 -- What to do with the days when Meta says more than the person wrote: `meta` puts Meta's in place of theirs, `both` adds it, and `kept` leaves theirs.
+-- With no product it answers for what they wrote with none, and for all the products that it was compared with.
 create function public.tell_meta_days(p_product uuid, p_days date[], p_answer text)
 returns void
 language plpgsql
@@ -366,11 +409,14 @@ begin
   perform from public.meta_links l where l.user_id = v_user for update;
   -- Only those that are still asked: another device may have answered.
   with told as (
-    update public.meta_written w set whose = case p_answer when 'kept' then 'kept' else 'both' end
-    where w.user_id = v_user and w.product_id is not distinct from p_product and w.day = any (p_days) and w.whose = 'person'
+    -- Of what they wrote with no product nothing was said, if they were asked about the one with it.
+    update public.meta_written w set whose = case when p_answer = 'meta' and p_product is not null and b.loose > 0 then 'both' else p_answer end
+    from private.meta_book(v_user) b
+    where b.whose = 'person' and b.asked_of is not distinct from p_product and b.day = any (p_days)
+      and w.user_id = v_user and w.product_id is not distinct from b.product_id and w.day = b.day
     returning w.day
   )
-  select pg_catalog.array_agg(o.day) into v_days from told o;
+  select pg_catalog.array_agg(distinct o.day) into v_days from told o;
   if p_answer = 'meta' then
     for v_entry in
       select e.* from public.ledger_entries e
@@ -581,7 +627,7 @@ begin
 end;
 $$;
 
-revoke execute on function private.read_meta(), private.forget_meta_key(), private.meta_sums(uuid), private.noted_ads(uuid, uuid, date), private.meta_pending(uuid), private.settle_meta(uuid, boolean) from public, anon, authenticated;
+revoke execute on function private.read_meta(), private.forget_meta_key(), private.meta_sums(uuid), private.meta_book(uuid), private.meta_pending(uuid), private.meta_apart(uuid), private.settle_meta(uuid, boolean) from public, anon, authenticated;
 revoke execute on function public.meta_pending(), public.meta_apart(), public.close_meta(), public.place_meta_ads(text[], text, uuid, integer), public.tell_meta_days(uuid, date[], text) from public, anon;
 grant execute on function public.meta_pending(), public.meta_apart(), public.close_meta(), public.place_meta_ads(text[], text, uuid, integer), public.tell_meta_days(uuid, date[], text) to authenticated;
 revoke execute on function public.meta_turn(uuid, text), public.save_meta_key(uuid, text, date), public.choose_meta(uuid, text, text, text, text), public.meta_key(uuid), public.take_meta(uuid, text, timestamptz, boolean, jsonb), public.stop_meta(uuid), public.due_meta(integer) from public, anon, authenticated;
