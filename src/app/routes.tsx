@@ -9,6 +9,8 @@ import { LearnedScreen } from '../lessons/LearnedScreen.tsx';
 import { CameraScreen } from '../market/CameraScreen.tsx';
 import { ProductScreen } from '../market/ProductScreen.tsx';
 import { RadarScreen } from '../market/RadarScreen.tsx';
+import { MetaConnectScreen } from '../meta/MetaConnectScreen.tsx';
+import { MetaScreen } from '../meta/MetaScreen.tsx';
 import { MoreScreen } from '../more/MoreScreen.tsx';
 import { NoticesScreen } from '../notices/NoticesScreen.tsx';
 import { NumbersScreen } from '../numbers/NumbersScreen.tsx';
@@ -49,6 +51,8 @@ export const routes: RouteObject[] = [
       { path: 'more', element: <MoreScreen /> },
       { path: 'more/learned', element: <LearnedScreen /> },
       { path: 'more/plan', element: <PlanScreen /> },
+      { path: 'more/meta', element: <MetaScreen /> },
+      { path: 'more/meta/connect/:step', element: <MetaConnectScreen /> },
       { path: 'more/shop', element: <ShopScreen /> },
       { path: 'more/shop/connect/:step', element: <ConnectScreen /> },
       { path: 'privacy', element: <PrivacyScreen /> },

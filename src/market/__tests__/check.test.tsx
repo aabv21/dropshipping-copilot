@@ -88,16 +88,16 @@ test('the whole check, from the first page to the answer', async () => {
   const server = checking();
   open('/radar/p-roller');
   expect(await screen.findByRole('link', { name: 'Google Trends, Estados Unidos' })).toHaveAttribute('href', expect.stringContaining('geo=US&q=Pet%20hair%20roller'));
-  const here = screen.getByRole('link', { name: 'Google Trends, Colombia' });
+  const here = screen.getByRole('link', { name: 'Google Trends, tu país' });
   expect(here).toHaveAttribute('target', '_blank');
   expect(here).toHaveAttribute('rel', 'noreferrer');
 
   await press('Guardar y seguir');
   expect(await screen.findByText('Responde las dos preguntas, o salta este paso.')).toBeVisible();
   await pick('¿Cómo va el interés en Estados Unidos?', 'Sube');
-  await pick('¿Y en Colombia?', 'Casi nadie busca');
+  await pick('¿Y en tu país?', 'Casi nadie busca');
   await press('Guardar y seguir');
-  expect(await screen.findByText('El interés sube en Estados Unidos, y casi nadie lo busca en Colombia.')).toBeVisible();
+  expect(await screen.findByText('El interés sube en Estados Unidos, y casi nadie lo busca en tu país.')).toBeVisible();
   expect(server.seen).toMatchObject([{ source: 'trends_origin', country: 'US', day: DAY, trend: 'up' }, { source: 'trends_here', country: 'CO', day: DAY, trend: 'none' }]);
   expect(await answer()).toContain('Llevas 1 de 5 pasos');
 
@@ -143,7 +143,7 @@ test('each thing seen says when and where, and can be looked at again', async ()
   open('/radar/p-roller');
   const seen = await card('Lo que viste');
   expect(seen.text()).toContain('22 ofertas, entre $ 79.900 y $ 139.900.');
-  expect(seen.text()).toContain('5 anuncios activos en Colombia.');
+  expect(seen.text()).toContain('5 anuncios activos en tu país.');
   expect(seen.getAllByText('Visto por ti el 23 dic')).toHaveLength(4);
   expect(seen.getByRole('link', { name: 'Mercado Libre' })).toHaveAttribute('href', 'https://listado.mercadolibre.com.co/rodillo-quitapelos');
 
@@ -155,7 +155,7 @@ test('each thing seen says when and where, and can be looked at again', async ()
   await press('Guardar');
   await waitFor(async () => { expect(await answer()).toContain('Espera'); });
   expect(server.seen.filter(({ source }) => source === 'offers_here')).toMatchObject([{ offers: 900, low: 79_900, high: 139_900 }]);
-  expect((await card('Por qué 61 de 100')).text()).toContain('Hay espacio en Colombia6 de 25');
+  expect((await card('Por qué 61 de 100')).text()).toContain('Hay espacio en tu país6 de 25');
 });
 
 test('a week later it is another look, and the one before stays', async () => {
@@ -222,7 +222,7 @@ test.each([
 test('when nobody sells it, the next step is saying what it would be sold for', async () => {
   checking([RISING, { ...QUIET_HERE, trend: 'up' }, BEST, { ...NO_VIDEOS, found: true }, { ...OFFERS, offers: 0, low: null, high: null }, ADS], ANSWERS);
   open('/radar/p-roller');
-  expect(await answer()).toContain('Nadie lo vende en Colombia, así que no hay un precio para comparar. Di a cuánto lo venderías tú.');
+  expect(await answer()).toContain('Nadie lo vende en tu país, así que no hay un precio para comparar. Di a cuánto lo venderías tú.');
   await userEvent.click(screen.getByRole('link', { name: 'Hacer las cuentas' }));
   const panel = within(await screen.findByRole('dialog', { name: 'Las cuentas de este producto' }));
   for (const [label, text] of [['A cuánto lo vendes', '119.900'], ['Enviarlo', '14.600'], ['Si lo devuelven', '9.000'], ['Comisiones', '4.800']] as const) await userEvent.type(panel.getByLabelText(label), text);
@@ -246,7 +246,7 @@ test('a step can be skipped, and done later', async () => {
   await press('Saltar este paso');
   expect(await screen.findByRole('group', { name: '¿Sale en Amazon?' })).toBeVisible();
   await press('Hacer este paso: Google Trends');
-  expect(await screen.findByRole('group', { name: '¿Y en Colombia?' })).toBeVisible();
+  expect(await screen.findByRole('group', { name: '¿Y en tu país?' })).toBeVisible();
 });
 
 test('with no connection nothing typed is lost, and saving again leaves one', async () => {
@@ -258,7 +258,7 @@ test('with no connection nothing typed is lost, and saving again leaves one', as
   expect(await screen.findByText(/no sabemos si se guardó/)).toBeVisible();
   expect(screen.getByLabelText('Cuántos anuncios activos salen')).toHaveValue('5');
   await press('Guardar y seguir');
-  expect(await screen.findByText('5 anuncios activos en Colombia.')).toBeVisible();
+  expect(await screen.findByText('5 anuncios activos en tu país.')).toBeVisible();
   expect(server.seen.filter(({ source }) => source === 'ads_here')).toHaveLength(1);
 });
 
@@ -341,6 +341,6 @@ test('in English, a country is said the way it is in a sentence', async () => {
   checking(ALL, ANSWERS);
   localStorage.setItem('locale', 'en');
   open('/radar/p-roller');
-  expect(await screen.findByText('Interest is rising in the United States, and almost nobody searches for it in Colombia.')).toBeVisible();
+  expect(await screen.findByText('Interest is rising in the United States, and almost nobody searches for it in your country.')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Google Trends, United States' })).toBeVisible();
 });

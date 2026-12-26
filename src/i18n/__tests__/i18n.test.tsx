@@ -18,6 +18,11 @@ test('Spanish and English have the same messages with the same blanks, and none 
   }
 });
 
+test('the app reads as anyone’s: only the law of the privacy page names a country, or its offices', () => {
+  const named = Object.values(catalogs).flatMap((catalog) => Object.entries(catalog).filter(([, text]) => /colombia|invima|m[ée]xic|per[uú]\b|chile/i.test(text)).map(([key]) => key));
+  expect([...new Set(named)]).toEqual(['privacy.law']);
+});
+
 test('the first supported language of the device wins, and any other opens in Spanish', () => {
   expect(resolveLocale(['en-US', 'es-CO'])).toBe('en');
   expect(resolveLocale(['fr-FR', 'en-GB'])).toBe('en');

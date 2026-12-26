@@ -87,6 +87,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .btn.full { width: 100%; }
 .btn:is([disabled], [aria-disabled='true']) { color: var(--textMuted); background: var(--bg); border-color: var(--border); cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions > [role='status'] { align-self: center; }
 .top { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
 /* Beside the title, and beside the other buttons where there is room for all. */
 .top > :is(.btn, .actions) { margin-left: auto; }

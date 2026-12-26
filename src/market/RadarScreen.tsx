@@ -22,7 +22,7 @@ import { type Step, stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
 import { type Judge, useJudge } from './useJudge.ts';
 import { isSettled } from './useOwnFigures.ts';
-import { countryName, HERE, pesos, sayPlaces } from './words.ts';
+import { countryName, pesos, sayPlaces } from './words.ts';
 
 /** What to do next with a product, and where. */
 function nextOf(verdict: Verdict, steps: readonly Step[]): { label: MessageKey; to?: string } {
@@ -52,7 +52,7 @@ function Product({ check, verdict, isNow }: { check: Check; verdict: Verdict; is
         <p className="marksof"><VerdictChip verdict={verdict} />{isNow && <span className="chip now">{t('radar.now')}</span>}</p>
         <dl className="pair">
           <div><dt>{countryName(check.origin, i18n)}</dt><dd>{there}</dd></div>
-          <div><dt>{countryName(HERE, i18n)}</dt><dd>{here}</dd></div>
+          <div><dt>{t('radar.here')}</dt><dd>{here}</dd></div>
         </dl>
         <div className="row">
           <p className="marksof"><Level evidence={verdict.evidence} />{verdict.key === 'missing' && done > 0 && done < steps.length && <span className="muted small">{t('why.steps', { n: done })}</span>}</p>

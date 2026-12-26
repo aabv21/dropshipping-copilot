@@ -1,15 +1,17 @@
 # Dropshipping Copilot
 
-A web app, for phone and desktop, that helps someone who sells by dropshipping in Latin America decide what to sell, test it with a loss limit, and know whether it really made money. The name is provisional.
+A web app, for phone and desktop, that helps someone who sells by dropshipping decide what to sell, test it with a loss limit, and know whether it really made money. The name is provisional.
 
 **It works with no outside service connected.** The only thing it needs is its own database and sign-in. Automatic market data, AI and store connections are optional extras, switched off by default.
+
+**It supports the work, it doesn't do it.** Selling, answering customers, shipping and publishing ads happen in the tools each person already uses.
 
 ## Status
 
 The foundation is done. It isn't published yet. Someone with an invitation can:
 
 - sign in with a code sent to their email, with no password;
-- answer five short steps: where they sell, their test budget, their channels, what they like to sell, and their experience;
+- answer four short steps: their test budget, their channels, what they like to sell, and their experience;
 - see how many product tests that budget allows, and change it at any time;
 - record a sale and follow it until it arrives or comes back: it counts as income only when it is delivered, and what it cost is kept with it;
 - record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;
@@ -24,6 +26,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - work out what a product would leave, the most to pay for it and to spend on ads per order, and send the supplier a message that is already written;
 - prepare the ads of a product by answering a few questions: three texts, each one starting from something different, a video to record with the phone scene by scene, a warning about what Meta or the law may not allow, how much to spend and when to stop, worked out with the numbers of that product, and what to put in each part of Meta, ready to copy: the app publishes nothing, the person does;
 - let each sale of their Shopify store come in by itself, as it happens, with nothing to install and no way into the store; the name, the phone and the address of who bought it are thrown away without being kept;
+- let what they spend on Meta come in by itself, ad by ad, with a key that can only read: today's spending counts for the limit of a test from the first hour, and what the person wrote by hand is never written over;
 - see which of those ads sells: say which one each order came from, copy what Meta says of each or bring its file, and be told which works best, which to turn off and why; the next product of that category starts from the one that worked best;
 - test a product with a limit on what they can lose: write what was spent each day, see whether it goes well, be told when to turn the ads off, and learn how it went once the orders arrive or come back; and see all of them in one list, with how often the app was right;
 - be told, inside the app, when a test gets close to its limit, when an order takes long and when a result is known, and choose which of those they want; and get them on the phone too, at most two a day, never at night, and with no names or amounts on a locked screen unless they ask;

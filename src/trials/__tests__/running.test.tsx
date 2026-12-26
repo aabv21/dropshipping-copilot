@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { arrive, card, open, plain } from '../../test/screen.tsx';
-import { testRow } from '../../test/server.ts';
+import { metaAdRow, metaRow, testRow } from '../../test/server.ts';
 import { placed, running, spent, VACUUM, withVacuum } from '../../test/vacuum.ts';
 
 beforeEach(arrive);
@@ -177,4 +177,50 @@ test('without the accounts nothing is said about the test', async () => {
   open('/radar/p-vacuum');
   await waitFor(() => { expect(screen.getByRole('status')).toBeInTheDocument(); });
   expect(screen.queryByRole('heading', { name: '¿Cómo va la prueba?' })).not.toBeInTheDocument();
+});
+
+/** The same test with an ad that Meta tells about, and what it says of today. */
+function byMeta(main_minor: number, row: Parameters<typeof metaRow>[0] = {}) {
+  const server = running();
+  server.premium = true;
+  server.entries.pop();
+  server.meta = metaRow(row);
+  server.metaAds = [metaAdRow({ place: 'product', product_id: VACUUM.id })];
+  server.metaPending = main_minor === 0 ? [] : [{ product_id: VACUUM.id, day: '2026-12-23', main_minor }];
+  return server;
+}
+
+test('what Meta says of today counts for the limit, and is said apart', async () => {
+  byMeta(26_000);
+  open('/radar/p-vacuum');
+  const money = (await card('¿Cuánto llevas gastado?')).text();
+  expect(money).toContain('$ 126.000Límite $ 210.000');
+  expect(money).toContain('De lo gastado, $ 26.000 los dice Meta, y todavía no están en tus cuentas.');
+  // Nobody has to write it, and it is known how old it is.
+  await waitFor(async () => { expect(await how()).toContain('Lo que gastas lo dice Meta.Leído hoy, 10:20'); });
+  expect(screen.queryByLabelText(/Gastaste|gastaste/)).toBeNull();
+  expect(screen.getByRole('link', { name: 'Parar la prueba' })).toBeVisible();
+});
+
+test('today alone can reach the limit', async () => {
+  byMeta(110_000);
+  open('/radar/p-vacuum');
+  expect((await card('Llegaste a tu límite')).text()).toContain('Meta');
+});
+
+test.each([
+  ['the key stopped', { trouble: 'key' as const, trouble_at: '2026-12-23T16:00:00Z' }], ['nothing was read for days', { read_at: '2026-12-21T09:00:00Z' }],
+])('when %s, the person writes it, and theirs takes the place of what Meta had said', async (_why, row) => {
+  byMeta(5_000, row);
+  open('/radar/p-vacuum');
+  expect(await screen.findByLabelText('¿Cuánto gastaste hoy?')).toBeVisible();
+  expect(await how()).not.toContain('ya anotaste');
+});
+
+test('a day that Meta said nothing of is still asked', async () => {
+  const server = byMeta(26_000);
+  server.entries.pop();
+  open('/radar/p-vacuum');
+  expect(await screen.findByLabelText('¿Cuánto gastaste ese día?')).toBeVisible();
+  expect(screen.getByLabelText('Qué día')).toHaveValue('2026-12-22');
 });

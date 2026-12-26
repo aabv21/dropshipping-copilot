@@ -211,7 +211,7 @@ test('the message for the supplier is ready, can be changed, and nobody sends it
   const panel = within(await screen.findByRole('dialog', { name: 'Mensaje para el proveedor' }));
   const text = panel.getByLabelText<HTMLTextAreaElement>('Puedes cambiarlo antes de enviarlo');
   expect(text.value).toContain('Mini impresora térmica');
-  expect(text.value).not.toContain('INVIMA');
+  expect(text.value).not.toContain('registro sanitario');
   await user.type(text, ' Soy Ana.');
   await user.click(panel.getByRole('button', { name: 'Copiar el mensaje' }));
   expect(await panel.findByRole('status')).toHaveTextContent('Copiado');
@@ -230,7 +230,7 @@ test('a permit is settled by the person, and can be taken back', async () => {
   open('/radar/p-printer');
   expect(await answer()).toContain('Espera');
   const permit = await card('Averigua si necesita permiso');
-  expect(permit.getByRole('link', { name: 'Buscar en el INVIMA' })).toHaveAttribute('href', 'https://www.invima.gov.co/consulta-registros-sanitarios');
+  expect(permit.getByRole('link', { name: 'Buscar el registro' })).toHaveAttribute('href', 'https://www.invima.gov.co/consulta-registros-sanitarios');
   await press('Ya lo confirmé');
   await waitFor(async () => { expect(await answer()).toContain('Promete'); });
   expect(screen.getByRole('heading', { name: '¿Vale la pena probarlo?' })).toHaveFocus();

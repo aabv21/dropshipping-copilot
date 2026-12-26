@@ -1,4 +1,4 @@
-import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
+import { type SyntheticEvent, useRef, useState } from 'react';
 
 import { SUGGESTED_USD, testsAvailable } from '../../supabase/functions/_shared/budget.ts';
 import { REGION } from '../../supabase/functions/_shared/locale.ts';
@@ -26,24 +26,19 @@ function TestsThatFit({ monthly, loss }: { monthly: number; loss: number }) {
 }
 
 /** Only what the person wrote; the rest still follows their saved budget or the suggestion. */
-export type TypedBudget = { monthly?: string; loss?: string };
+type TypedBudget = { monthly?: string; loss?: string };
 
 type Problems = { monthly?: string; loss?: string };
 
-/**
- * The one place where the budget is set, in the first steps and later. `children` are the other buttons of the form, and
- * `draft` keeps what was typed for a screen that takes the form away and brings it back.
- */
-export function BudgetForm({ profile, suggestion, draft, action, onSaved, children }: {
-  profile: Profile; suggestion?: Suggestion | null | undefined; draft?: [TypedBudget, (typed: TypedBudget) => void];
-  action: string; onSaved: () => void; children?: ReactNode;
+/** The one place where the budget is set, in the first steps and later. */
+export function BudgetForm({ profile, suggestion, action, onSaved }: {
+  profile: Profile; suggestion?: Suggestion | null | undefined; action: string; onSaved: () => void;
 }) {
   const { locale, t } = useI18n();
   const save = useSaveProfile();
   const { busy, error, run } = useTask<SaveError>();
   const pesos = (minor: number | undefined) => (minor === undefined ? '' : formatMoney({ minor, currency: 'COP' }, locale));
-  const own = useState<TypedBudget>({});
-  const [typed, setTyped] = draft ?? own;
+  const [typed, setTyped] = useState<TypedBudget>({});
   const monthlyText = typed.monthly ?? pesos(profile.monthly_test_budget ?? suggestion?.monthly);
   const lossText = typed.loss ?? pesos(profile.max_loss_per_test ?? suggestion?.maxLossPerTest);
   const [problems, setProblems] = useState<Problems>({});
@@ -91,7 +86,6 @@ export function BudgetForm({ profile, suggestion, draft, action, onSaved, childr
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
       <div className="actions">
         <button type="submit" className="btn primary" aria-disabled={busy}>{action}</button>
-        {children}
       </div>
     </form>
   );

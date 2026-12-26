@@ -96,6 +96,27 @@ It has no key and no cost of its own, and only people with premium can use it. U
 
 To stop it for everyone: `pnpm supabase functions delete shopify`. To see how it goes, look at the log of the function: it has one word for each notice. Many `refused` in a row are somebody trying, or a key copied badly.
 
+## Let people bring what Meta spent
+
+It costs nothing, and only people with premium can use it. Until the function is published, the screen says that it couldn't reach Meta. The file of Meta works the same without it.
+
+1. Make a secret, once, and put it with the address of the app, with no slash at the end, in `.env.meta`, which git ignores: `printf 'META_SECRET=%s\nAPP_ORIGIN=https://<the app>\n' "$(openssl rand -hex 32)" > .env.meta`.
+2. Publish it: `pnpm supabase secrets set --env-file .env.meta` and `pnpm supabase functions deploy meta`. `verify_jwt` is off for it in `supabase/config.toml`, because the schedule has no account: it says the secret. People are asked for their session by the function itself.
+3. In the SQL editor, tell the database where it is, so that it reads by itself every three hours. Then delete the file:
+
+   ```sql
+   select vault.create_secret('https://<project>.supabase.co/functions/v1/meta', 'meta_url');
+   select vault.create_secret('<META_SECRET>', 'meta_secret');
+   ```
+
+4. Before offering it, connect your own ad account and compare a week with Meta's page: what each ad spent, and the chats. How Meta answers was read in its documentation, never seen. Check above all that:
+   - a new app of Meta can be given to a system user, and its key made with only `ads_read`;
+   - the app accepts that key, because it asks Meta what the key can do with the key itself;
+   - an account in pesos has the right amounts, and an ad that was deleted is there too;
+   - the names of the first step (`meta.make.` in `src/i18n/es.ts`) are the ones that Meta shows.
+
+To stop reading by itself: `delete from vault.secrets where name in ('meta_url', 'meta_secret');`. To stop it for everyone: `pnpm supabase functions delete meta`. The log of the function has one word for each reading. Meta keeps each version of its address for about two years: the one in use is in `supabase/functions/_shared/meta/graph.ts`.
+
 ## Publish it for the first time
 
 Nothing is published yet. In this order, because each step needs the one before. Steps 1 to 4 can't be checked locally, and step 5 checks them.

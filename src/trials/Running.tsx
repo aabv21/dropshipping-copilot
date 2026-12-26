@@ -55,7 +55,7 @@ function HowItGoes({ tested, health, moved, onMoved }: { tested: Tested; health:
 }
 
 /** What is spent of the limit, and each day of the test. */
-function Spent({ tested: { test, figures: { spent, placed, adsPerOrder, days, unwritten } }, title, children }: { tested: Tested; title: string; children?: ReactNode }) {
+function Spent({ tested: { test, figures: { spent, pending, placed, adsPerOrder, days, unwritten } }, title, children }: { tested: Tested; title: string; children?: ReactNode }) {
   const i18n = useI18n();
   const { t } = i18n;
   const left = test.loss_limit - spent;
@@ -67,6 +67,7 @@ function Spent({ tested: { test, figures: { spent, placed, adsPerOrder, days, un
       <LimitBar value={spent} limit={test.loss_limit} label={t('test.limit', { amount: pesos(test.loss_limit, i18n) })} />
       {left > 0 ? <p>{t(unwritten.length > 0 ? 'test.left.noted' : more === 0 ? 'test.left' : more === 1 ? 'test.left.one' : 'test.left.other', { left: pesos(left, i18n), n: more })}</p>
         : <p>{adsPerOrder === null ? t('stop.none') : t('stop.each', { orders: sayOrders(placed, i18n), cost: pesos(Math.round(adsPerOrder), i18n) })}</p>}
+      {pending.size > 0 && <p className="muted small">{t('test.pending', { amount: pesos([...pending.values()].reduce((sum, minor) => sum + minor, 0), i18n) })}</p>}
       <h3>{t('test.days')}</h3>
       <Days from={test.started_on} days={days} />
       {children}

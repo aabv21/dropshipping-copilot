@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import type { EntryType } from '../../supabase/functions/_shared/ledger.ts';
 import type { Period } from '../../supabase/functions/_shared/kpis.ts';
 import type { Currency } from '../../supabase/functions/_shared/money.ts';
+import { pendingEntries, type TestEntry } from '../../supabase/functions/_shared/outcome.ts';
 import { readAll } from '../../supabase/functions/_shared/readAll.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import type { Database } from '../lib/database.types.ts';
@@ -38,6 +39,12 @@ export const useEntriesOf = (products: readonly string[], from: string) => useQu
   queryKey: [...ENTRIES, 'of', from, ...products],
   enabled: products.length > 0,
   queryFn: ({ signal }) => readAll<EntryRow>((first, last) => select().in('product_id', products).gte('day', from).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
+});
+
+/** What Meta says was spent and isn't here yet. It is read again with the entries: what is written of a day takes its place. */
+export const usePending = () => useQuery({
+  queryKey: [...ENTRIES, 'pending'],
+  queryFn: async ({ signal }): Promise<TestEntry[]> => pendingEntries((await supabase.rpc('meta_pending', undefined, { get: true }).abortSignal(signal).throwOnError()).data),
 });
 
 /** Records an entry, corrects one, or cancels it when there is nothing to put in its place. Null when it was done. */

@@ -11,7 +11,7 @@ import { Field } from '../ui/Field.tsx';
 import { Ask, CheckForm, type Problem } from './CheckForm.tsx';
 import type { StepId } from './steps.ts';
 import { type Check, useWriteCheck } from './useChecks.ts';
-import { countryName, HERE, inSentence, pesos } from './words.ts';
+import { HERE, inSentence, pesos } from './words.ts';
 
 // Each form keeps only what changed in it. The rest follows what is saved, which another device may have moved on.
 
@@ -35,7 +35,7 @@ function TrendsForm({ check, ...step }: StepProps) {
       {() => (
         <>
           <Ask question={t('step.trends.there', { country: inSentence(check.origin, i18n) })} options={TRENDS} chosen={there} onPick={(trend) => { setPicked({ ...picked, there: trend }); }} />
-          <Ask question={t('step.trends.here', { country: countryName(HERE, i18n) })} options={TRENDS} chosen={here} onPick={(trend) => { setPicked({ ...picked, here: trend }); }} />
+          <Ask question={t('step.trends.here')} options={TRENDS} chosen={here} onPick={(trend) => { setPicked({ ...picked, here: trend }); }} />
         </>
       )}
     </CheckForm>

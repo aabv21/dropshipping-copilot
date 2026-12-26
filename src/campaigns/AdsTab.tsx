@@ -3,11 +3,14 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { type AdNow, adviceOf } from '../../supabase/functions/_shared/campaign/compare.ts';
 import { ENOUGH_PLACED } from '../../supabase/functions/_shared/outcome.ts';
+import { dayAt } from '../../supabase/functions/_shared/days.ts';
 import { dayName, dayOf, moveDay } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { ADS_PAGES } from '../market/links.ts';
 import { usePhoto } from '../market/usePhoto.ts';
 import { formatNumber, pesos } from '../market/words.ts';
+import { HERE, sayRead } from '../meta/parts.tsx';
+import { useByMeta } from '../meta/useMeta.ts';
 import { type Tested, useTested } from '../trials/useTested.ts';
 import { sayGot, sayOrders } from '../trials/words.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
@@ -184,13 +187,15 @@ function TextsSheet({ campaign, onClose }: { campaign: CampaignRow; onClose: () 
 
 /** The ads of a test: which one sells, which one to turn off, and where their numbers come from. */
 export function AdsTab({ id }: { id: string }) {
-  const { locale, t } = useI18n();
+  const i18n = useI18n();
+  const { locale, t } = i18n;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { tested: all, query } = useTested();
   const { data: campaigns } = useCampaigns();
   const tested = all?.find(({ test }) => test.id === id);
   const campaign = campaigns?.find((one) => one.id === id);
+  const by = useByMeta(tested?.test.product_id ?? '');
   if (tested === undefined) return <DataNotice query={query} />;
   const { ads, test, figures: { untold } } = tested;
   if (ads === null || campaign === undefined) return <Navigate to={`/radar/${test.product_id}`} replace />;
@@ -202,6 +207,9 @@ export function AdsTab({ id }: { id: string }) {
   // Up to the day that all of those still on have in common.
   const [counted] = campaign.ads.flatMap(({ used, stopped_on, counted_on }) => (used && (stopped_on === null || test.stopped_on !== null) ? counted_on ?? [] : [])).sort();
   const isOld = test.stopped_on === null && counted !== undefined && counted <= moveDay(dayOf(new Date()), -OLD_DAYS);
+  // Meta says it by itself, if these are the numbers of its last reading.
+  const readOn = by === null ? '' : dayAt(by.meta.read_at ?? '', by.meta.timezone);
+  const isByMeta = by?.hasEach === true && counted === (test.stopped_on !== null && test.stopped_on < readOn ? test.stopped_on : readOn);
   const panel = params.get('open');
   return (
     <>
@@ -210,9 +218,9 @@ export function AdsTab({ id }: { id: string }) {
       <section className="card c7">
         <div className="row">
           <h2>{t(YOURS[ads.length - 1] ?? 'went.yours.three')}</h2>
-          {counted !== undefined && !isOld && <span className="muted small">{t('went.until', { day: dayName(counted, locale) })}</span>}
+          {isByMeta ? <span className="muted small">{t('went.meta')} {sayRead(by.meta, i18n)}</span> : counted !== undefined && !isOld && <span className="muted small">{t('went.until', { day: dayName(counted, locale) })}</span>}
         </div>
-        {isOld && <p>{t('went.old', { day: dayName(counted, locale) })}</p>}
+        {isOld && !isByMeta && <p>{t('went.old', { day: dayName(counted, locale) })}</p>}
         <ul className="list">
           {ads.toSorted((a, b) => PLACE.indexOf(a.state) - PLACE.indexOf(b.state) || b.spent - a.spent).map((ad) => <Went key={ad.number} ad={ad} widest={widest} tested={tested} campaign={campaign} />)}
         </ul>
@@ -220,7 +228,7 @@ export function AdsTab({ id }: { id: string }) {
           <div className="aside row"><p>{t(untold.length === 1 ? 'went.untold.one' : 'went.untold.other', { n: untold.length })}</p><Link className="btn quiet" to={open('untold')} preventScrollReset>{t('went.untold.tell')}</Link></div>
         )}
         <div className="actions">
-          <Link className="btn primary" to={open('count')} preventScrollReset>{t('went.count')}</Link>
+          {isByMeta ? <Link className="btn" to={HERE}>{t('meta.title')}</Link> : <Link className="btn primary" to={open('count')} preventScrollReset>{t('went.count')}</Link>}
           <Link className="btn quiet" to={open('texts')} preventScrollReset>{t('went.texts')}</Link>
         </div>
       </section>

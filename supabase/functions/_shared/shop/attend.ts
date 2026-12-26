@@ -1,7 +1,8 @@
 import { Buffer } from 'node:buffer';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 
 import type { Fetch } from '../assistant/types.ts';
+import { asServer, bodyWithin, isSecret } from '../door.ts';
 import { readOrder, type ShopOrder } from './order.ts';
 
 // A notice of a shop, from the door to the answer. Anyone can write to the address, so nothing of it is believed before its signature, and
@@ -25,25 +26,8 @@ export interface Deps {
   log: (outcome: Outcome) => void;
 }
 
-/** The body, or null as soon as it is too big: what it says of its own size may not be true. */
-async function read(request: Request): Promise<Uint8Array | null> {
-  if (Number(request.headers.get('content-length')) > MOST_BYTES) return null;
-  const parts: Uint8Array[] = [];
-  let size = 0;
-  // Leaving the loop also stops whoever is sending.
-  for await (const part of request.body ?? []) {
-    size += part.byteLength;
-    if (size > MOST_BYTES) return null;
-    parts.push(part);
-  }
-  return Buffer.concat(parts);
-}
-
-/** Compared as text, because Node reads almost anything as base64. It takes the same time whatever is wrong with it. */
-function isSigned(body: Uint8Array, given: string | null, key: string): boolean {
-  const [one, other] = [Buffer.from(given ?? ''), Buffer.from(createHmac('sha256', key).update(body).digest('base64'))];
-  return one.length === other.length && timingSafeEqual(one, other);
-}
+/** Compared as text, because Node reads almost anything as base64. */
+const isSigned = (body: Uint8Array, given: string | null, key: string) => isSecret(given, createHmac('sha256', key).update(body).digest('base64'));
 
 function parsed(body: Uint8Array): unknown {
   try { return JSON.parse(Buffer.from(body).toString('utf8')); } catch { return undefined; }
@@ -58,7 +42,7 @@ export async function attendNotice(request: Request, { keyOf, refuse, take, log 
   const address = /\/shopify\/([0-9a-f]{32})$/.exec(new URL(request.url).pathname)?.[1];
   if (address === undefined) return answer(404);
   try {
-    const body = await read(request);
+    const body = await bodyWithin(request, MOST_BYTES);
     if (body === null) return answer(413, 'refused');
     const shop = await keyOf(address);
     if (shop === null) return answer(404);
@@ -86,11 +70,8 @@ export async function attendNotice(request: Request, { keyOf, refuse, take, log 
 export function handleNotice(request: Request, setting: (name: string) => string, fetch: Fetch): Promise<Response> {
   // One wait for all that is asked of it. It starts with the first question, not while the body arrives.
   let signal: AbortSignal | undefined;
-  const ask = (name: string, body: object) => {
-    const key = setting('SUPABASE_SERVICE_ROLE_KEY');
-    signal ??= AbortSignal.timeout(PATIENCE_MS);
-    return fetch(`${setting('SUPABASE_URL')}/rest/v1/rpc/${name}`, { method: 'POST', signal, headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  };
+  const server = asServer(setting, fetch);
+  const ask = (name: string, body: object) => server(name, body, signal ??= AbortSignal.timeout(PATIENCE_MS));
   const failed = (name: string, { status }: Response) => new Error(`${name} answered ${String(status)}`);
   return attendNotice(request, {
     async keyOf(address) {

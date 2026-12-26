@@ -19,7 +19,7 @@ export type ShownAd = AdRow & { own: Pick<AdRow, 'text' | 'title' | 'proposed'> 
 /** The person wrote it from other answers, or with another price. */
 export const isOld = ({ written_by, proposed, own }: ShownAd) => written_by !== 'app' && proposed !== own.proposed;
 
-const CAMPAIGNS = ['campaigns'];
+export const CAMPAIGNS = ['campaigns'];
 const COLUMNS = 'id, product_id, problem, does, seen, brings, channel, on_delivery, arrives, loss_limit, daily, ads(number, angle, text, title, used, written_by, proposed, spent_minor, contacts, counted_on, stopped_on)';
 const NOTHING: Omit<CampaignRow, 'id' | 'product_id' | 'ads'> = { problem: '', does: '', seen: '', brings: '', channel: null, on_delivery: null, arrives: null, loss_limit: null, daily: null };
 

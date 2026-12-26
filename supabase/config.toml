@@ -428,6 +428,10 @@ verify_jwt = false
 [functions.shopify]
 verify_jwt = false
 
+# The schedule has no account here, only a secret. For a person, the function itself asks who is signed in.
+[functions.meta]
+verify_jwt = false
+
 # The assistant: only for someone signed in.
 [functions.ask]
 verify_jwt = true

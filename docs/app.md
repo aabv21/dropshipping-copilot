@@ -129,6 +129,16 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - An order says its number, and one with several products says the whole and its parts (`OtherParts.tsx`). What is marked in one is marked in its parcel, which the screen says before and after. What it cost to come back is asked once for each parcel.
 - Closing it stops the new sales, deletes the key and keeps what is in the accounts. The app has no way to delete the notices in Shopify, so it says that the person has to.
 
+### What is spent on Meta
+
+`/more/meta`, with Premium: the person pastes a key of their own Meta, and what each ad spends comes in by itself. [`architecture.md`](architecture.md#what-meta-spends) says how. Without Premium the same page offers the file of Meta.
+
+- **Three steps, each with its address** (`/more/meta/connect/1` to `3`): making the key, pasting it, and choosing the account. `parts.tsx` says before anything what the key can do and what it can't. What is wrong with a key is said beside it, and the key is never in an address, in the copy on the device or in an error; a test looks for it.
+- **An ad that waits** is asked about first (`PlaceForm.tsx`): a product, all of them, or not this business. Several can be answered at once. Until then its money is in no figure, and the page says how much it is, also of today. It is asked however long ago it spent, because the days of a test aren't complete without it. Any answer can be changed.
+- **When Meta and the person don't agree** (`Apart.tsx`), over 5 % in a day, both amounts are shown and the person says which one stays, or that they are different things. Until then theirs stays in the accounts, a test counts what Meta says, and there is a notice.
+- **Today isn't in the accounts yet**, because the day isn't over. `usePending()` gives what is missing, and `pendingEntries()` makes entries of it for what looks at a limit: the test, the budget and the assistant. The ledger, Numbers and the reports only have what is written. The page of a test says how much of its total is still only in Meta. So is what Meta says of more on a day that waits for an answer.
+- **Nobody is asked for what Meta says.** `useByMeta()` is who tells the spending of a product. With it, the page of the test says when it was read in place of asking, and the ads say so in place of asking for their numbers. If the key stops or nothing is read for two days, both ask again.
+
 ## Checking a product
 
 `/radar/:id` is one product, from its name to the answer. No page is read by the app: the person looks, and says what they saw.
@@ -188,6 +198,7 @@ Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is t
 `/notices` is the list of what needs attention, and Home says how many are new. The database decides what to tell ([`database.md`](database.md#notices)); the screen adds the names and the figures of today, so an old notice never says something that has stopped being true.
 
 - Each one leads to where it is solved. One that was already solved, or a limit that is no longer reached, says so.
+- What Meta leaves for the person says what to do while it is so, and that it is over when it is.
 - What was new on arriving stays in bold until the next visit.
 - `?open=choose` is where each person turns a kind on or off.
 
@@ -203,7 +214,7 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 `/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, and `?open=new` adds one.
 
 - The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
-- **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
+- **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, with what only Meta has told of today, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
 - A product with a test leaves the list: it isn't one more to go for. The tests have their own list, the most urgent first, and Home has the ones that aren't over.
 - How often the app is right counts only the tests it advised, once 10 of them have won or lost.
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.

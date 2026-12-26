@@ -4,7 +4,7 @@ For people and AI agents. `CLAUDE.md` only points here.
 
 ## Project
 
-A web app that helps dropshipping sellers in Latin America choose products, test them with a loss limit, and see their real profit. See [`README.md`](README.md).
+A web app that helps dropshipping sellers choose products, test them with a loss limit, and see their real profit. See [`README.md`](README.md).
 
 ## Commands
 
@@ -36,6 +36,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/ask/` | asking the app from any screen, by text or voice, and its answers |
 | `src/import/` | orders, expenses and ads from a file: reading it, understanding its columns, and saying what it will bring |
 | `src/shop/` | the shop that tells its sales: connecting it step by step, what only the person can answer of its sales, how it goes, and closing it |
+| `src/meta/` | what is spent on Meta: connecting the ad account step by step, what each ad is, the days when Meta and the person don't agree, and closing it |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
 | `src/market/` | the products a person is thinking of selling: the radar that lists them, the guided check and its answer |
 | `src/lessons/` | what the app learned from the person: what it offers to learn, where it counted, and the list to change it |
@@ -61,6 +62,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `supabase/functions/ask/`, `supabase/functions/draft/` | the servers that start it: for a message, and for the ads of a product |
 | `supabase/functions/_shared/shop/` | what a shop says: reading an order, sharing its total among its products, and who may tell one |
 | `supabase/functions/shopify/` | the server that listens to the shops |
+| `supabase/functions/_shared/meta/` | what Meta says: asking it with a key that can only read, and what is done with the answer |
+| `supabase/functions/meta/` | the server that asks Meta, for a person or on its schedule |
 | `supabase/functions/send-push/` | the server that sends the notices to the phones |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |
@@ -68,6 +71,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 ## Guardrails
 
 - **Free first.** The app must be complete with no outside service connected. Build the manual path before the integration, and keep the integration off by default.
+- **It supports, it doesn't run the business.** Nothing in it takes orders, answers customers, buys from suppliers or publishes.
+- **It reads as anyone's.** Its searches, currency and rate are Colombia's, the only country for now, but the texts say "your country". Name it only in what the person copies or sends, in what the assistant is told, and in the law of the privacy page. `src/i18n/__tests__/i18n.test.tsx` checks the texts.
 - **Money is whole minor units.** Read it with `parseAmount`, write it with `formatMoney`, and never round what a person typed.
 - **The ledger only grows.** A fix is a reversal plus a new entry, through `correct_entry`. Totals add `main_minor` and come from `kpis.ts`.
 - **Never invent a number.** If a value is missing, the screen says so. Every figure shows where it comes from.

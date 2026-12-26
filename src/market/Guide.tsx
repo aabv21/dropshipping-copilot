@@ -9,14 +9,14 @@ import { PermitSaid } from './Permit.tsx';
 import { FORMS } from './StepForms.tsx';
 import { type Step, type StepId, STEPS } from './steps.ts';
 import type { Check } from './useChecks.ts';
-import { countryName, HERE, sayStep } from './words.ts';
+import { countryName, sayStep } from './words.ts';
 
 function StepLinks({ check, id }: { check: Check; id: StepId }) {
   const i18n = useI18n();
   const { t } = i18n;
   const links = searchLinks(check);
   const labels = {
-    trends_origin: `Google Trends, ${countryName(check.origin, i18n)}`, trends_here: `Google Trends, ${countryName(HERE, i18n)}`,
+    trends_origin: `Google Trends, ${countryName(check.origin, i18n)}`, trends_here: t('step.trends.link'),
     amazon: 'Amazon', tiktok: 'TikTok', offers_here: 'Mercado Libre', ads_here: t('step.ads.link'),
   };
   return STEPS[id].map((source) => <OutLink key={source} to={links[source]}>{labels[source]}</OutLink>);

@@ -9,7 +9,13 @@ export interface Test {
   /** The person said that, up to this day, all they spent on ads is written: a day with nothing had no ads. */
   ads_complete_to: string | null;
 }
-export type TestEntry = Entry & { product_id: string | null };
+export type TestEntry = Entry & {
+  product_id: string | null;
+  /** Meta says that it was spent, and it isn't in the ledger yet. */
+  isPending?: true;
+};
+/** What Meta says was spent and isn't in the ledger yet, to be counted with what is. */
+export const pendingEntries = (rows: readonly Pick<TestEntry, 'day' | 'main_minor' | 'product_id'>[]): TestEntry[] => rows.map((row) => ({ ...row, type: 'ad_spend', order_id: null, isPending: true }));
 /** `campaign_id` and `ad_number` say which ad it came from. Null when nobody said. */
 export type TestOrder = Order & { product_id: string; units: number; campaign_id: string | null; ad_number: number | null };
 /** The costs that can be taken from the numbers of the product when nobody wrote them down. */
@@ -17,6 +23,8 @@ export type CostPart = 'product' | 'shipping' | 'fees';
 
 export interface TestFigures {
   spent: number;
+  /** What of that isn't in the ledger yet, by day. */
+  pending: ReadonlyMap<string, number>;
   placed: number; arrived: number; back: number; onRoad: number;
   /** Null with no orders. */
   adsPerOrder: number | null;
@@ -79,8 +87,10 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
   const totals: Record<EntryGroup, number> = { income: 0, product: 0, shipping: 0, fees: 0, ads: 0, other: 0 };
   const days = new Map<string, { spent: number; orders: number }>();
   const onDay = (day: string) => days.get(day) ?? { spent: 0, orders: 0 };
-  for (const { type, day, main_minor } of counted) {
+  const pending = new Map<string, number>();
+  for (const { type, day, main_minor, isPending } of counted) {
     totals[GROUP[type]] += main_minor;
+    if (isPending === true) pending.set(day, (pending.get(day) ?? 0) + main_minor);
     if (type === 'ad_spend') days.set(day, { ...onDay(day), spent: onDay(day).spent + main_minor });
   }
   for (const { placed_on: day } of placed) days.set(day, { ...onDay(day), orders: onDay(day).orders + 1 });
@@ -115,7 +125,7 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
   const count = (wanted: OrderState) => placed.filter(({ state }) => state === wanted).length;
   const [arrived, back] = [count('delivered'), count('returned')];
   return {
-    spent: parts.ads, placed: placed.length, arrived, back, onRoad: placed.length - arrived - back,
+    spent: parts.ads, pending, placed: placed.length, arrived, back, onRoad: placed.length - arrived - back,
     adsPerOrder: placed.length === 0 ? null : parts.ads / placed.length,
     byAd, untold: placed.filter((order) => told(order) === null).map((order) => order.id),
     days, lastClosed: placed.flatMap(({ delivered_on, returned_on }) => returned_on ?? delivered_on ?? []).sort().at(-1) ?? null,

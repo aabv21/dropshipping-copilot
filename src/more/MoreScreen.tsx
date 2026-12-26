@@ -56,7 +56,6 @@ function ProfileCard({ profile }: { profile: Profile }) {
       <h2>{t('profile.title')}</h2>
       <Lines rows={[
         [t('profile.name'), profile.display_name ?? t('profile.unset')],
-        [t('profile.country'), t('country.co')],
         [t('profile.channels'), sentence(CHANNELS.filter((key) => profile.sells_on.includes(key)).map((key) => ({ key, name: t(`channel.${key}`) })))],
         [t('niches.liked'), niches(profile.niches_liked)],
         [t('niches.never'), niches(profile.niches_never)],
@@ -70,10 +69,21 @@ function ProfileCard({ profile }: { profile: Profile }) {
 function ShopCard() {
   const { t } = useI18n();
   return (
-    <section className="card shop">
+    <section className="card">
       <h2>{t('shop.title')}</h2>
       <p>{t('shop.more')}</p>
       <div className="actions"><Link className="btn" to="/more/shop">{t('shop.more.go')}</Link></div>
+    </section>
+  );
+}
+
+function MetaCard() {
+  const { t } = useI18n();
+  return (
+    <section className="card">
+      <h2>{t('meta.title')}</h2>
+      <p>{t('meta.more')}</p>
+      <div className="actions"><Link className="btn" to="/more/meta">{t('meta.more.go')}</Link></div>
     </section>
   );
 }
@@ -142,7 +152,7 @@ export function MoreScreen() {
       <DataNotice query={query} />
       <div className="settings">
         {profile !== undefined && <><BudgetCard profile={profile} /><ProfileCard profile={profile} /></>}
-        <ShopCard />
+        <div className="shop lists"><ShopCard /><MetaCard /></div>
         <PreferencesCard />
         <AccountCard />
       </div>

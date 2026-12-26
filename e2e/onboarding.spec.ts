@@ -10,13 +10,9 @@ test('from the invitation to a budget of their own, and it is there after a relo
   await signIn(page, await invite());
   const next = page.getByRole('button', { name: 'Seguir' });
 
-  await expect(page.getByRole('heading', { name: '¿Dónde vendes?' })).toBeVisible();
-  await checkScreen(page, 'country');
+  await expect(page.getByText(/^Sugerencia, 200 dólares a la tasa oficial/)).toBeVisible();
   // One narrow column, however wide the screen.
   expect((await page.getByRole('main').boundingBox())?.width).toBeLessThanOrEqual(544);
-  await next.click();
-
-  await expect(page.getByText(/^Sugerencia, 200 dólares a la tasa oficial/)).toBeVisible();
   await checkScreen(page, 'budget');
   await page.getByLabel('Presupuesto del mes').fill('1.5');
   await next.click();

@@ -1,7 +1,8 @@
 import type { Known } from '../ask/facts.ts';
-import { aroundMonth, moveDay } from '../days.ts';
+import { aroundMonth, dayAt, moveDay } from '../days.ts';
 import { budgetOf, type CampaignColumns, type CheckColumns, isLate, judging, knownProduct, type OrderDays, ownFigures, type SeenColumns, type TestColumns, testedOf, toCheck } from '../known.ts';
 import type { Lesson, Result } from '../lessons.ts';
+import { pendingEntries, type TestEntry } from '../outcome.ts';
 import { readAll } from '../readAll.ts';
 import { Failure } from './meter.ts';
 import type { Fetch } from './types.ts';
@@ -12,6 +13,7 @@ export interface Business { known: Known; lessons: readonly Lesson[]; results: r
 interface Profile { timezone: string | null; niches_never: string[]; monthly_test_budget: number | null; max_loss_per_test: number | null }
 type Entry = Known['entries'][number];
 type Order = Known['orders'][number];
+type Pending = Pick<TestEntry, 'day' | 'main_minor' | 'product_id'>;
 /** Some twice: from a day, and to another. */
 type Search = readonly (readonly [name: string, value: string])[];
 type LessonColumns = Omit<Lesson, 'created_on'> & { created_at: string };
@@ -25,12 +27,6 @@ const SEEN = 'product_id,source,country,day,trend,rank,found,offers,low,high,ads
 const LESSON = 'id,kind,niche,price_from,points,text,other_way,source,reason,state,created_at';
 /** Older than this, the screens don't look at what was seen either. */
 const SEEN_DAYS = 90;
-
-/** The day of a moment where the person is. Without a place, or with one nobody knows, in Bogotá. */
-function dayAt(moment: string, timezone: string | null): string {
-  const say = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(moment));
-  try { return say(timezone ?? 'America/Bogota'); } catch { return say('America/Bogota'); }
-}
 
 /**
  * What the screens read, asked for in the name of the person: the database gives each one only what is theirs. The figures come from the
@@ -51,7 +47,7 @@ export async function readBusiness(today: string, { fetch, url, headers, signal 
   });
 
   const months = aroundMonth(today.slice(0, 7));
-  const [profile, entries, orders, open, tests, campaigns, rows, seen, names, lessonRows] = await Promise.all([
+  const [profile, entries, orders, open, tests, campaigns, rows, seen, names, lessonRows, unwritten] = await Promise.all([
     get('profiles', [['select', 'timezone,niches_never,monthly_test_budget,max_loss_per_test']], { accept: 'application/vnd.pgrst.object+json' }).then((response) => response.json() as Promise<Profile>),
     all<Entry>('ledger_entries', ENTRY, 'created_at,id', ['day', `gte.${months.from}`], ['day', `lte.${months.to}`]),
     all<Order>('orders', ORDER, 'created_at,id', ['or', `(${['placed_on', 'delivered_on', 'returned_on', 'cancelled_on'].map((day) => `and(${day}.gte.${months.from},${day}.lte.${months.to})`).join(',')})`]),
@@ -62,6 +58,7 @@ export async function readBusiness(today: string, { fetch, url, headers, signal 
     all<SeenColumns>('observations', SEEN, 'created_at,product_id,source,country', ['day', `gte.${moveDay(today, -SEEN_DAYS)}`]),
     all<{ id: string; name: string }>('products', 'id,name', 'created_at.desc,id'),
     all<LessonColumns>('lessons', LESSON, 'created_at.desc,id'),
+    all<Pending>('rpc/meta_pending', 'product_id,day,main_minor', 'day,product_id'),
   ]);
 
   // A test looks at everything of its product since it began, also from before those months.
@@ -73,8 +70,9 @@ export async function readBusiness(today: string, { fetch, url, headers, signal 
   ]);
 
   const checks = rows.map((row) => toCheck(row, seen));
+  const pending = pendingEntries(unwritten);
   const own = ownFigures(entries, orders, { from: months.from, to: today });
-  const tested = testedOf(tests, { checks, entries: testEntries, orders: testOrders, campaigns, own, today });
+  const tested = testedOf(tests, { checks, entries: [...testEntries, ...pending], orders: testOrders, campaigns, own, today });
   const results = tested.flatMap(({ result }) => result ?? []);
   const lessons = lessonRows.map(({ created_at, ...row }) => ({ ...row, created_on: dayAt(created_at, profile.timezone) }));
   const judge = judging({ own, lessons, results, never: profile.niches_never, today });
@@ -83,7 +81,7 @@ export async function readBusiness(today: string, { fetch, url, headers, signal 
     known: {
       today, from: months.from, entries, orders, tested,
       late: open.filter((order) => isLate(order, today)).length,
-      budget: budgetOf(profile, entries, tested, today.slice(0, 7)),
+      budget: budgetOf(profile, [...entries, ...pending], tested, today.slice(0, 7)),
       products: checks.map((check) => knownProduct(check, judge)),
       names: new Map(names.map(({ id, name }) => [id, name])),
     },

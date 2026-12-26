@@ -14,6 +14,7 @@ A static React app, built with Vite, that talks to a Supabase project of its own
 - `supabase/functions/ask/`: answers the messages that aren't one of the fixed questions. It is off until the owner turns it on: see [the assistant](#the-assistant).
 - `supabase/functions/draft/`: writes the ads of a product, for who asks for it. It is on and off together with `ask`: see [the ads of a product](#the-ads-of-a-product).
 - `supabase/functions/shopify/`: listens to a shop that tells each sale as it happens. It needs no key of ours: see [a shop](#a-shop).
+- `supabase/functions/meta/`: asks Meta what each ad spent, with the key of each person. See [what Meta spends](#what-meta-spends).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.
 
 Two rules shape everything else:
@@ -38,7 +39,7 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 ## Who decides what
 
 - **The database decides what each person may read and write.** The app only decides what to show. Changing the app in the browser gains nothing.
-- There are four servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` and `draft` read as the person who asks, never as the server, and write nothing but how many times they were used. `shopify` checks who signs, and the database decides what the order is. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
+- There are five servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` and `draft` read as the person who asks, never as the server, and write nothing but how many times they were used. `shopify` checks who signs, and the database decides what the order is. `meta` asks and hands over the answer, and the database decides what enters the accounts. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
 - `ui/`, `i18n/`, `theme/` and `lib/` never import from a part of the app; the parts import from them.
 
 ## A shop
@@ -65,6 +66,23 @@ The log says how each one ended, `taken`, `test`, `refused`, `ignored` or `faile
 - **An order with two products is two orders here,** because the app follows each product: what sells, its test and its costs. So a parcel with two counts as two in "Orders", and the ads per order look a little lower than they are.
 - **What the shop can't say, the person does:** which product it is when it has another name, whether it is a sale they had written, and what became of one that never came. Until then it is in no figure, and the app says so.
 - **Without premium** a notice is answered and thrown away. If it weren't answered, Shopify would remove it, and coming back would be starting over.
+
+## What Meta spends
+
+With no key, the person copies what Meta says or brings its file. With Premium they can paste a key of their own Meta, and from then on it comes in by itself.
+
+`supabase/functions/_shared/meta/attend.ts` does the work. `meta/index.ts` only starts it, so all of it runs in the tests. Two may ask: a person, with their session, and the schedule of the database, with a secret, for whoever hasn't been read for three hours.
+
+1. **The key is checked before it is kept.** `graph.ts` asks Meta what it can do. One that could spend, publish or read messages is refused, and never stored: `ads_read` is all it needs. Then it goes to the vault, and nothing gives it back.
+2. **Only questions are sent**, always `GET`, and to one address. The key goes in a header, except when Meta is asked about the key itself: that question only takes it in the address.
+3. **A reading is whole or it isn't.** The last 28 days of each ad come in pages. If one is missing, late or strange, nothing is saved, and the last good numbers stay with their date.
+4. **The database decides** what each day is in the accounts: [`database.md`](database.md#meta) has the rules.
+
+The log has one word for each: `accounts`, `read`, `no:` with the reason, or `failed`.
+
+- **A key and not a "Connect" button**, because the button needs Meta to review the app and the company behind it. The person makes the key in their own Meta, and can delete it there.
+- **The app can't spend, by construction.** It doesn't promise not to: the key it accepts isn't able to.
+- **What Meta calls each ad is all that joins both sides.** The name the app gives to an ad says of which product it is. Any other is asked, once.
 
 ## The assistant
 
@@ -95,7 +113,7 @@ The log says how each one ended, `taken`, `test`, `refused`, `ignored` or `faile
 
 [Interactive page](diagrams/campaign.html) · [source](diagrams/campaign.json)
 
-Everything but the drafts works with no server of ours and no model. **The app never talks to Meta**: what is published, paid or turned off there, the person does.
+Everything but the drafts works with no server of ours and no model. **The app changes nothing in Meta**: what is published, paid or turned off there, the person does. With Premium it can read [what was spent](#what-meta-spends).
 
 `_shared/campaign/draft.ts` writes another version of the three ads. It goes through the same door as a message (`attend.ts`), and then:
 

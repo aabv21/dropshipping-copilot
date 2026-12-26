@@ -22,10 +22,14 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `ads` | the three ads of a campaign: what they say, who wrote them, what the app proposed then, and what each one spent | read, add and change theirs |
 | `corrections` | where the person said the app was wrong about a product, or the assistant about an ad | read and add theirs |
 | `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
-| `notices` | what they were told: a test near its limit, orders that take long, a result, a week, sales of the shop that aren't in the accounts. No amounts and no names | read theirs, and say that they saw them |
+| `notices` | what they were told: a test near its limit, orders that take long, a result, a week, sales of the shop that aren't in the accounts, something of Meta. No amounts and no names | read theirs, and say that they saw them |
 | `shops` | the shop that tells its sales: the address where it writes, and when each notice came. The key it signs with isn't here | read theirs; change it with the functions of [the shop](#the-shop) |
 | `shop_products` | which product of theirs is each one of the shop | read theirs; `tell_product` says it |
 | `shop_orders` | what the shop said last of each order, and what it waits for. Nothing about who bought it | read theirs; `tell_same` answers |
+| `meta_links` | the ad account of Meta that is read: until when, and whether its key still works. The key isn't here | read theirs; change it with the functions of [Meta](#meta) |
+| `meta_ads` | what each ad of Meta is here: of which product, of none in particular, or not of this business | read theirs; `place_meta_ads` says it |
+| `meta_days` | what each ad spent on each day, with its chats and clicks | read theirs |
+| `meta_written` | whose is what the ledger says of a product and a day: Meta's or the person's | read theirs; `tell_meta_days` answers |
 | `assistant_days` | how many messages a person wrote to the assistant each day, and how many times it wrote ads for them (`kind`), how many were given back, and what they cost. Never what they said | read theirs |
 
 Rules that aren't obvious from the columns:
@@ -33,7 +37,7 @@ Rules that aren't obvious from the columns:
 - **Money is whole numbers in minor units** (pesos have no cents, dollars have two), next to its currency. Never a decimal.
 - `profiles.premium_interest_at` is when the person asked to be told about Premium. It gives them nothing.
 - `profiles.palette` is one of the five colors of the app, blue at first.
-- `profiles.country` and `main_currency` accept one value each for now. Adding a country means a migration, and rates for its currency.
+- `profiles.country` and `main_currency` accept one value each, Colombia and its peso. No screen asks for them.
 - A niche can't be liked and refused at once, and the loss allowed per test can't pass the monthly budget.
 - A rule of `lessons` is worth 10 points, more or less, and a reminder none. Whether a rule still holds isn't a column: [`decision.md`](decision.md#what-it-learns) says how it is worked out.
 - `onboarding_completed_at` is set only by `complete_onboarding()`, which refuses with `budget_required` when there is no budget.
@@ -115,10 +119,22 @@ What the functions refuse, as the message of the error:
 `read_notices()` first writes what there is to tell the person who asks, and then returns the last 60 days, at most 100. It works with nothing configured.
 
 - The key of each notice says what it is about, so the same thing is told once.
-- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
+- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. What only Meta has told, `private.meta_pending()`, counts as written. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
 - **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
 - **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
 - **The shop** (`private.make_shop_notice`) is told once a day at most, when a sale waits for an answer or never came, and only if there is something new since the last time: nobody is told twice about what they haven't answered. A phone gets it only while something is still pending. With `n` in 0 it says that nothing comes any more, by `private.shop_stopped()`: a week with no notice, or the last one signed with another key. That is told once for each time it stops, because a shop that was silenced leaves no hole in the numbers.
+- **Meta** (`private.make_meta_notice`) has six kinds, because each one asks for something else. `private.meta_says()` says which are true now, and a phone gets one only while it still is:
+
+| `kind` | It is so while |
+|---|---|
+| `meta_account` | Meta stopped the ad account, so the ads aren't out |
+| `meta_key` | the key stopped working |
+| `meta_ends` | the key ends in a week or less; `day` is that day |
+| `meta_quiet` | nothing was read for two days, and it isn't the key |
+| `meta_apart` | on `n` days Meta says more than the person wrote. Told again only when there is a newer one |
+| `meta_ads` | `n` ads that spent something wait for an answer |
+
+  Each is told once for each time it begins. Without premium, or before an account is chosen, there is nothing to tell.
 - Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
 - A kind the person turned off isn't written at all.
 
@@ -165,6 +181,30 @@ What it may cost is decided here, before anything that costs. The functions of t
 - **`shop_row()`** is the row of numbers of the shop, since it was connected. Shopify numbers its orders one after another, so a hole is a sale that never came. It is the only sign, because Shopify doesn't tell when it stops sending. It begins with the first order made while connected, and before that there is no row: what comes may be about an old one. Each number is `here`, also when a file brought it; `no_sale`, a test or what the person says with `not_sales()`; `missing`; or `soon`, for the four hours that Shopify insists after a later one came. It goes 500 numbers back.
 - Connecting another shop with the same address starts the count again, because its numbers are others.
 - 5,000 new orders a day at most for each person.
+
+## Meta
+
+The function `meta` asks Meta and hands over what it said, a reading at a time, to `take_meta()`. It keeps each day of each ad, and `private.settle_meta()` leaves the accounts saying the same. It runs after each reading and after each answer of the person, holding the row of `meta_links`, so two at once wait for each other. Reading the same twice changes nothing.
+
+- **An ad is known by the name the app gave it**, `Moon lamp, anuncio 2`. Any other waits until the person says what it is, and until then its money is in no figure. They can change their answer, and its days move with it.
+- **Only days that are over go to the ledger**, three hours after midnight in the time zone of the account. One entry for each product and day, with the note `Meta`. Meta corrects its numbers for 28 days, so an entry can be put right, once every 20 hours at most.
+- **What the person wrote goes first.** `private.meta_book()` puts side by side, for each product and day, what Meta says and what they wrote by hand, and everything else reads from it. `meta_written.whose` says how each day was decided:
+
+| `whose` | The ledger has |
+|---|---|
+| `meta` | what Meta says, or nothing if it says nothing |
+| `person` | what they wrote before Meta's was here, or the same amount written after it, or nothing if they had said that the day was complete. If Meta says over 5% more, `meta_apart()` lists the day until they answer |
+| `both` | both: theirs was of something else. They said it, or wrote much less than Meta when Meta's was already here |
+| `kept` | what they wrote, for good. Also when they corrected an entry of Meta |
+
+- **What they wrote with no product** may be of any product that has nothing of its own that day, so it is compared with all of those together: 50,000 with no product against a lamp of 40,000 and a roller of 45,000 is one question, of 50,000 against 85,000. Its row in `meta_apart()` has no product, and the answer is for all of them.
+- **`meta_pending()`** is what is spent and isn't in the ledger: today, and what Meta says of more on a day that waits for an answer. The limit of a test and the budget count it, so a part written by hand never hides what was spent; the accounts of the month don't. What was written with no product may be that same money, so it is taken off once, in a row with no product and a negative amount.
+- **`product_tests.ads_complete_to`** moves by itself to the last day that is over, because Meta knows the days with no ads. It stops before the first day of the test on which an ad that waits spent something. `ads` gets what each one spent and its chats, or its clicks if it sells in a shop. One that isn't in Meta gets a zero only if every ad of Meta says which one it is, and what the person wrote of it stays: it may be out somewhere else.
+- Dollars enter with the official rate of the day, as when they are written by hand. With no rate they wait.
+- What Meta leaves out of a reading stays as it was: a missing row is never a zero.
+- **The key** is in the vault, like the one of the shop, and `private.meta_keys` says which one it is. Only the server can save one, because it checks first that it can't spend.
+- **When.** `private.read_meta()` runs every ten minutes and calls the function if somebody is due: three hours after the last time, ten people each time. It does nothing until the owner saves its address and its secret (`meta_url`, `meta_secret` in the vault). A person may ask for it every fifteen minutes.
+- `meta_turn()`, `save_meta_key()`, `choose_meta()`, `meta_key()`, `take_meta()`, `stop_meta()` and `due_meta()` are only for the function. The rest are for the person.
 
 ## The dollar rate
 
