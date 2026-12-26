@@ -1,5 +1,5 @@
 import type { Known } from '../ask/facts.ts';
-import { aroundMonth, moveDay } from '../days.ts';
+import { aroundMonth, dayAt, moveDay } from '../days.ts';
 import { budgetOf, type CampaignColumns, type CheckColumns, isLate, judging, knownProduct, type OrderDays, ownFigures, type SeenColumns, type TestColumns, testedOf, toCheck } from '../known.ts';
 import type { Lesson, Result } from '../lessons.ts';
 import { readAll } from '../readAll.ts';
@@ -25,12 +25,6 @@ const SEEN = 'product_id,source,country,day,trend,rank,found,offers,low,high,ads
 const LESSON = 'id,kind,niche,price_from,points,text,other_way,source,reason,state,created_at';
 /** Older than this, the screens don't look at what was seen either. */
 const SEEN_DAYS = 90;
-
-/** The day of a moment where the person is. Without a place, or with one nobody knows, in Bogotá. */
-function dayAt(moment: string, timezone: string | null): string {
-  const say = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(moment));
-  try { return say(timezone ?? 'America/Bogota'); } catch { return say('America/Bogota'); }
-}
 
 /**
  * What the screens read, asked for in the name of the person: the database gives each one only what is theirs. The figures come from the

@@ -21,7 +21,7 @@ type TestChange = Pick<Tables['product_tests']['Update'], 'loss_limit' | 'stoppe
 type NewTest = Pick<TestRow, 'id' | 'product_id' | 'loss_limit' | 'daily' | 'started_on'>;
 type NewCorrection = Pick<CorrectionRow, 'id' | 'product_id' | 'about' | 'note'>;
 
-const TESTS = ['tests'];
+export const TESTS = ['tests'];
 const COLUMNS = 'id, product_id, loss_limit, daily, started_on, stopped_on, verdict, reason, reason_note, own_budget, ads_complete_to, price:snapshot->costs->price';
 
 /** Every product the person has tested or is testing, the newest first. */

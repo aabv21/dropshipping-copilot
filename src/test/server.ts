@@ -2,12 +2,14 @@ import { vi } from 'vitest';
 
 import type { Asked, DraftAsked, DraftReply, Reply } from '../../supabase/functions/_shared/assistant/types.ts';
 import { toMain } from '../../supabase/functions/_shared/ledger.ts';
+import type { MetaAsk, MetaReply } from '../../supabase/functions/_shared/meta/attend.ts';
 import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { AdRow, CampaignRow } from '../campaigns/useCampaign.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { LessonRow } from '../lessons/useLessons.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
 import type { PhotoRow } from '../market/usePhoto.ts';
+import type { ApartRow, MetaAdRow, MetaDayRow, MetaRow, PendingRow } from '../meta/useMeta.ts';
 import type { NoticeRow } from '../notices/useNotices.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
@@ -82,6 +84,18 @@ export const shopRow = (row: Partial<ShopRow> = {}): ShopRow => ({
   address: 'a1b2c3d4'.repeat(4), domain: null, since: '2026-12-23T15:00:00Z', created_told_at: null, updated_told_at: null, last_at: null, refused_at: null, has_key: false, ...row,
 });
 
+/** An ad account in pesos that was read today at 10:20. */
+export const metaRow = (row: Partial<MetaRow> = {}): MetaRow => ({
+  has_key: true, key_ends_on: null, account: '1111', account_name: 'Mi tienda', currency: 'COP', timezone: 'America/Bogota', since: '2026-12-01', read_at: '2026-12-23T15:20:00Z', trouble: null, trouble_at: null, ...row,
+});
+/** An ad of Meta that nobody has said what it is. */
+export const metaAdRow = (row: Partial<MetaAdRow> = {}): MetaAdRow => ({ meta_ad: '120001', name: 'Promo de diciembre', place: null, product_id: null, ad_number: null, ...row });
+/** What it spent today, in pesos. */
+export const metaDayRow = (row: Partial<MetaDayRow> = {}): MetaDayRow => {
+  const amount = row.amount_minor ?? 12_000;
+  return { meta_ad: '120001', day: '2026-12-23', amount_minor: amount, currency: 'COP', main_minor: amount, chats: 0, clicks: 0, ...row };
+};
+
 interface ImportedOrder { id: string; number: string | null; product: string; units: number; amount: number; day: string; state: OrderRow['state']; state_day: string; shipping: number | null }
 
 /**
@@ -92,7 +106,7 @@ interface ImportedOrder { id: string; number: string | null; product: string; un
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The ad account, its ads and what each one spent. */ meta: null as MetaRow | null, metaAds: [] as MetaAdRow[], metaDays: [] as MetaDayRow[], /** The days when Meta says more than was written, and what isn't in the ledger yet. */ metaApart: [] as ApartRow[], metaPending: [] as PendingRow[], /** What our server answers after asking Meta. */ askMeta: (() => ({ kind: 'no', why: 'failed' })) as (asked: MetaAsk) => MetaReply | Promise<MetaReply>, /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
     /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>,
     loseAnswer: false, readsHang: false };
 
@@ -276,6 +290,26 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       server.shop = server.shopKey = null;
       return Promise.resolve(done());
     }
+    if (path === '/rest/v1/meta_links') return Promise.resolve(json(server.meta === null ? [] : [server.meta]));
+    if (path === '/rest/v1/meta_ads') return Promise.resolve(page(server.metaAds, searchParams));
+    if (path === '/rest/v1/meta_days') return Promise.resolve(page(server.metaDays.filter(({ day }) => day >= from), searchParams));
+    if (path === '/rest/v1/rpc/meta_apart') return Promise.resolve(json(server.metaApart));
+    if (path === '/rest/v1/rpc/meta_pending') return Promise.resolve(json(server.metaPending));
+    if (path === '/rest/v1/rpc/place_meta_ads') {
+      const { p_ads: ads, p_place: place, p_product: product_id = null, p_number: ad_number = null } = body as { p_ads: string[]; p_place: MetaAdRow['place']; p_product?: string; p_number?: number };
+      server.metaAds = server.metaAds.map((row) => (ads.includes(row.meta_ad) ? { ...row, place, product_id, ad_number } : row));
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/rpc/tell_meta_days') {
+      const { p_product: product, p_days: days } = body as { p_product: string | null; p_days: string[] };
+      server.metaApart = server.metaApart.filter((row) => row.product_id !== product || !days.includes(row.day));
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/rpc/close_meta') {
+      server.meta = null;
+      return Promise.resolve(done());
+    }
+    if (path === '/functions/v1/meta') return Promise.resolve(server.askMeta(body as MetaAsk)).then((reply) => json(reply));
     if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/assistant_status') return Promise.resolve(json(server.assistant));
     if (path === '/functions/v1/draft') return Promise.resolve(server.write(body as DraftAsked)).then((reply) => json(reply));
