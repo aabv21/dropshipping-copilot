@@ -1,4 +1,4 @@
-import type { Locale } from '../locale.ts';
+import { type Locale, REGION } from '../locale.ts';
 import { formatMoney } from '../money.ts';
 import type { PushRow } from './send.ts';
 
@@ -17,6 +17,11 @@ const WORDS = {
     late: 'Hay pedidos por confirmar', lateMany: (n: number) => (n === 1 ? 'Confirma 1 pedido' : `Confirma ${String(n)} pedidos`), lateWhy: 'Llevan más de 5 días en camino. ¿Llegaron o volvieron?',
     shop: 'Hay ventas de tu tienda sin contar', shopMany: (n: number) => (n === 1 ? '1 venta de tu tienda no está en tus cuentas' : `${String(n)} ventas de tu tienda no están en tus cuentas`), shopWhy: 'Mira qué les falta para que cuenten.',
     silent: 'Revisa la conexión con tu tienda', silentWhy: 'Hace días que no llega un aviso, o llegó con otra clave.',
+    account: 'Meta detuvo tu cuenta publicitaria', accountWhy: 'Tus anuncios no están saliendo. Casi siempre es un pago pendiente.',
+    key: 'Tu clave de Meta dejó de servir', keyWhy: 'Pon otra para que lo que gastas siga entrando.',
+    ends: 'Tu clave de Meta se acaba pronto', endsOn: (day: string) => `Tu clave de Meta se acaba el ${day}`, endsWhy: 'Pon otra antes, para que no falten días.',
+    quiet: 'Hace días que no llega lo que gastas en Meta', quietWhy: 'Ábrelo para ver por qué.',
+    ads: 'Hay anuncios que no dicen de qué producto son', adsMany: (n: number) => (n === 1 ? '1 anuncio no dice de qué producto es' : `${String(n)} anuncios no dicen de qué producto son`), adsWhy: 'Lo que gastan no está en tus cuentas.',
     done: 'Ya puedes ver cómo salió una prueba', doneNamed: (name: string) => `${name}: ya puedes ver cómo salió`, doneWhy: 'Ábrela para decidir qué sigue.',
     week: 'Ya puedes ver cómo te fue en la semana', weekWhy: 'Mira cuánto te quedó y en qué se fue el resto.',
   },
@@ -30,6 +35,11 @@ const WORDS = {
     late: 'Some orders need an answer', lateMany: (n: number) => (n === 1 ? 'Confirm 1 order' : `Confirm ${String(n)} orders`), lateWhy: 'They were sent more than 5 days ago. Did they arrive or come back?',
     shop: 'Some sales from your store aren’t counted', shopMany: (n: number) => (n === 1 ? '1 sale from your store isn’t in your accounts' : `${String(n)} sales from your store aren’t in your accounts`), shopWhy: 'See what they need to count.',
     silent: 'Check the connection with your store', silentWhy: 'No notice has come for days, or one came with another key.',
+    account: 'Meta stopped your ad account', accountWhy: 'Your ads aren’t running. It is almost always a pending payment.',
+    key: 'Your Meta key stopped working', keyWhy: 'Use another one so that what you spend keeps coming in.',
+    ends: 'Your Meta key ends soon', endsOn: (day: string) => `Your Meta key ends on ${day}`, endsWhy: 'Use another one before, so that no days are missing.',
+    quiet: 'What you spend in Meta hasn’t come for days', quietWhy: 'Open it to see why.',
+    ads: 'Some ads don’t say which product they are of', adsMany: (n: number) => (n === 1 ? '1 ad doesn’t say which product it is of' : `${String(n)} ads don’t say which product they are of`), adsWhy: 'What they spend isn’t in your accounts.',
     done: 'You can see how a test went', doneNamed: (name: string) => `${name}: you can see how it went`, doneWhy: 'Open it to decide what comes next.',
     week: 'You can see how your week went', weekWhy: 'See what you kept and where the rest went.',
   },
@@ -44,6 +54,12 @@ export function say({ language, details, kind, product_id, test_id, day, n, gues
   if (kind === 'late') return { title: details && n !== null ? words.lateMany(n) : words.late, body: words.lateWhy, url: '/ledger/orders', tag: 'late' };
   if (kind === 'shop' && n === 0) return { title: words.silent, body: words.silentWhy, url: '/more/shop', tag: 'shop-stopped' };
   if (kind === 'shop') return { title: details && n !== null ? words.shopMany(n) : words.shop, body: words.shopWhy, url: '/ledger/orders', tag: 'shop' };
+  const meta = { url: '/more/meta', tag: kind };
+  if (kind === 'meta_account') return { title: words.account, body: words.accountWhy, ...meta };
+  if (kind === 'meta_key') return { title: words.key, body: words.keyWhy, ...meta };
+  if (kind === 'meta_ends') return { title: details ? words.endsOn(new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day))) : words.ends, body: words.endsWhy, ...meta };
+  if (kind === 'meta_quiet') return { title: words.quiet, body: words.quietWhy, ...meta };
+  if (kind === 'meta_ads') return { title: details && n !== null ? words.adsMany(n) : words.ads, body: words.adsWhy, ...meta };
   if (kind === 'week') return { title: words.week, body: words.weekWhy, url: `/ledger?week=${day}`, tag: 'week' };
   const page = `/radar/${product_id ?? ''}`;
   if (kind === 'done') return { title: named === null ? words.done : words.doneNamed(named), body: words.doneWhy, url: `${page}?test=${test_id ?? ''}`, tag: `done:${test_id ?? ''}` };

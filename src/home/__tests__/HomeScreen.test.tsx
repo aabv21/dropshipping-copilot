@@ -147,6 +147,14 @@ test('the budget subtracts what ads have spent this month', async () => {
   expect([...document.querySelectorAll<HTMLElement>('.tests > span')].map(({ className, style }) => [className, style.flexGrow])).toEqual([['spent', '466000'], ['', '210000'], ['spare', '14000']]);
 });
 
+test('what Meta says of today is not counted as free', async () => {
+  home().metaPending = [{ product_id: null, day: '2026-12-23', main_minor: 40_000 }];
+  open('/');
+  const budget = await card('Presupuesto de pruebas');
+  expect(row(budget, 'Ya gastado en publicidad')).toBe('-$ 40.000');
+  expect(row(budget, 'Libre')).toBe('$ 650.000');
+});
+
 test('a budget already passed says by how much', async () => {
   home().entries = [entryRow({ amount_minor: 700_000 })];
   open('/');

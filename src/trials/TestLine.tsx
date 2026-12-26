@@ -4,6 +4,7 @@ import { stillToClose } from '../../supabase/functions/_shared/outcome.ts';
 import { AdAdvice } from '../campaigns/AdAdvice.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { pesos } from '../market/words.ts';
+import { useByMeta } from '../meta/useMeta.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { LimitBar } from '../ui/Ruler.tsx';
 import { LOOK } from './Running.tsx';
@@ -27,7 +28,8 @@ export function TestLine({ tested, act = false }: { tested: Tested; act?: boolea
   const isRunning = phase === 'running';
   const limit = pesos(test.loss_limit, i18n);
   const left = stillToClose(figures);
-  const label = t(health === 'limit' ? 'stop.now' : health === 'unwritten' ? 'test.unwritten.write' : 'tests.note');
+  const isByMeta = useByMeta(test.product_id) !== null;
+  const label = t(health === 'limit' ? 'stop.now' : health === 'unwritten' ? 'test.unwritten.write' : isByMeta ? 'talk.see.test' : 'tests.note');
   return (
     <li>
       <div className="row">

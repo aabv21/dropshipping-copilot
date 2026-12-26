@@ -35,7 +35,7 @@ test('what was spent today, when it was read, and what each ad took', async () =
   const today = await card('Hoy, según Meta');
   expect(today.text()).toContain('$ 12.000');
   expect(today.text()).toContain('Leído hoy, 10:20');
-  expect(today.text()).toContain('Entra a tus cuentas cuando el día termina');
+  expect(today.text()).toContain('Ya cuenta para el límite de tu prueba. Entra a tus cuentas cuando el día termina.');
   const ads = await card('Tus anuncios');
   expect(ads.text()).toContain('Desde el 1 de diciembre');
   const [lamp] = ads.getAllByRole('listitem').map(({ textContent }) => plain(textContent));
@@ -202,4 +202,11 @@ test('someone whose Premium ended knows that it no longer reads, and can close i
   const alone = await card('Que el gasto llegue solo');
   expect(alone.text()).toContain('Tus anuncios siguen conectados, pero sin Premium la app no los lee.');
   expect(alone.getByRole('link', { name: 'Desconectar' })).toBeVisible();
+});
+
+test.each([['2026-12-21T09:00:00Z', true], ['2026-12-22T14:00:00Z', false]])('nothing read since %s', async (read_at, isQuiet) => {
+  connected({ read_at });
+  open('/more/meta');
+  await card('Tu cuenta');
+  expect(screen.queryByRole('heading', { name: 'Hace días que no se lee nada' }) !== null).toBe(isQuiet);
 });

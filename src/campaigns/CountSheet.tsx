@@ -22,7 +22,7 @@ import { usedAds } from './WhichAd.tsx';
 const MOST_CONTACTS = 1_000_000_000;
 
 /** What Meta says of each ad since it began. They are totals, so a day that was missed doesn't matter; what the accounts lack is offered. */
-export function CountSheet({ tested: { test, figures: { spent: noted, unwritten } }, campaign, onClose }: { tested: Tested; campaign: CampaignRow; onClose: () => void }) {
+export function CountSheet({ tested: { test, figures: { spent: all, pending, unwritten } }, campaign, onClose }: { tested: Tested; campaign: CampaignRow; onClose: () => void }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const client = useQueryClient();
@@ -42,6 +42,8 @@ export function CountSheet({ tested: { test, figures: { spent: noted, unwritten 
   const amountOf = (text: string | undefined) => parseAmount(text ?? '', 'COP', locale);
   const read = ads.map((ad) => ({ ad, amount: amountOf(spent.get(ad.number)), people: contacts.get(ad.number)?.trim() ?? '' }));
   const sum = read.some(({ amount }) => amount === null) ? null : read.reduce((total, { amount }) => total + (amount ?? 0), 0);
+  // What only Meta has said isn't in the accounts, and writing it today takes its place.
+  const noted = [...pending.values()].reduce((rest, minor) => rest - minor, all);
   const left = sum === null ? 0 : sum - noted;
   /** What was spent on ads those days with no product: it may be this same money. */
   const loose = entries.data?.filter(({ type, product_id }) => type === 'ad_spend' && product_id === null).reduce((total, { main_minor }) => total + main_minor, 0) ?? 0;

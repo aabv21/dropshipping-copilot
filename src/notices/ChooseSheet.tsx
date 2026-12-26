@@ -9,7 +9,7 @@ import { usePush } from './push.ts';
 import { ThisDevice } from './ThisDevice.tsx';
 
 const KINDS = [
-  ['notify_limit', 'notices.limit'], ['notify_late', 'notices.late'], ['notify_shop', 'notices.shop'], ['notify_done', 'notices.done'], ['notify_week', 'notices.week'],
+  ['notify_limit', 'notices.limit'], ['notify_late', 'notices.late'], ['notify_shop', 'notices.shop'], ['notify_meta', 'notices.meta'], ['notify_done', 'notices.done'], ['notify_week', 'notices.week'],
 ] as const satisfies readonly (readonly [keyof Profile, MessageKey])[];
 
 /** What the person is told, here and on their phone. */

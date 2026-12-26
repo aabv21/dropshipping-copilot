@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Costs } from '../decision/verdict.ts';
 import type { EntryType } from '../ledger.ts';
-import { adsForTests, finishedOn, health, heldByTests, mostPerOrder, outcome, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
+import { adsForTests, finishedOn, health, heldByTests, mostPerOrder, outcome, pendingEntries, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
 
 const VACUUM = 'vacuum';
 const TODAY = '2026-12-23';
@@ -67,6 +67,14 @@ describe('while it is running', () => {
 
   test('without the costs of the product nothing is said', () => {
     expect(now(times(7, () => order('placed')), [entry('ad_spend', 126_000)], none).health).toBe('unknown');
+  });
+
+  test('what Meta says that is not in the accounts counts, and it is known how much it is', () => {
+    const said = pendingEntries([{ product_id: VACUUM, day: TODAY, main_minor: 110_000 }, { product_id: 'other', day: TODAY, main_minor: 9_000 }, { product_id: null, day: TODAY, main_minor: 9_000 }]);
+    const seen = see({ started_on: '2026-12-22' }, [], [entry('ad_spend', 100_000, '2026-12-22'), ...said]);
+    expect(seen).toMatchObject({ spent: 210_000, health: 'limit', unwritten: [], pending: new Map([[TODAY, 110_000]]) });
+    // Of a month it is spent too, though it is of no product.
+    expect(adsForTests(said, []).tests).toBe(128_000);
   });
 
   test('with days nobody wrote, it is not said that it goes well', () => {

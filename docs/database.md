@@ -22,7 +22,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `ads` | the three ads of a campaign: what they say, who wrote them, what the app proposed then, and what each one spent | read, add and change theirs |
 | `corrections` | where the person said the app was wrong about a product, or the assistant about an ad | read and add theirs |
 | `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
-| `notices` | what they were told: a test near its limit, orders that take long, a result, a week, sales of the shop that aren't in the accounts. No amounts and no names | read theirs, and say that they saw them |
+| `notices` | what they were told: a test near its limit, orders that take long, a result, a week, sales of the shop that aren't in the accounts, something of Meta. No amounts and no names | read theirs, and say that they saw them |
 | `shops` | the shop that tells its sales: the address where it writes, and when each notice came. The key it signs with isn't here | read theirs; change it with the functions of [the shop](#the-shop) |
 | `shop_products` | which product of theirs is each one of the shop | read theirs; `tell_product` says it |
 | `shop_orders` | what the shop said last of each order, and what it waits for. Nothing about who bought it | read theirs; `tell_same` answers |
@@ -119,10 +119,21 @@ What the functions refuse, as the message of the error:
 `read_notices()` first writes what there is to tell the person who asks, and then returns the last 60 days, at most 100. It works with nothing configured.
 
 - The key of each notice says what it is about, so the same thing is told once.
-- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
+- **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. What only Meta has told, `private.meta_pending()`, counts as written. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
 - **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
 - **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
 - **The shop** (`private.make_shop_notice`) is told once a day at most, when a sale waits for an answer or never came, and only if there is something new since the last time: nobody is told twice about what they haven't answered. A phone gets it only while something is still pending. With `n` in 0 it says that nothing comes any more, by `private.shop_stopped()`: a week with no notice, or the last one signed with another key. That is told once for each time it stops, because a shop that was silenced leaves no hole in the numbers.
+- **Meta** (`private.make_meta_notice`) has five kinds, because each one asks for something else. `private.meta_says()` says which are true now, and a phone gets one only while it still is:
+
+| `kind` | It is so while |
+|---|---|
+| `meta_account` | Meta stopped the ad account, so the ads aren't out |
+| `meta_key` | the key stopped working |
+| `meta_ends` | the key ends in a week or less; `day` is that day |
+| `meta_quiet` | nothing was read for two days, and it isn't the key |
+| `meta_ads` | `n` ads that spent something wait for an answer |
+
+  Each is told once for each time it begins. Without premium, or before an account is chosen, there is nothing to tell.
 - Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
 - A kind the person turned off isn't written at all.
 

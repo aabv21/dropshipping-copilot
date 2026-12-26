@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { handle } from '../handle.ts';
+import { readBusiness } from '../read.ts';
 import type { Fetch } from '../types.ts';
 import { claudeSays, jevSays, TODAY } from './sample.ts';
 
@@ -54,6 +55,22 @@ test('the whole way: an answer with its figures, counted once with what it cost'
   expect(response.headers.get('access-control-allow-origin')).toBe(APP);
   expect(await response.json()).toMatchObject({ kind: 'answer', text: 'Entraron 45.231 pesos.', facts: [{ fact: { key: 'month', cameIn: 45_231 } }] });
   expect(all.closed()).toEqual([{ p_user: ANA, p_outcome: 'answered', p_cost_micros: 1_000 * 0.042 + 2 * (100 + 25) }]);
+});
+
+test('what Meta says of today counts in its answers as on the screen', async () => {
+  const { known } = await readBusiness(TODAY, { url: 'https://db.example.com', headers: {}, signal: AbortSignal.timeout(5_000), fetch: (url) => {
+    const table = new URL(url).pathname.split('/').at(-1) ?? '';
+    if (table === 'profiles') return Promise.resolve(Response.json(PROFILE));
+    const rows = {
+      product_tests: [{ id: 't1', product_id: BRUSH, loss_limit: 150_000, daily: 30_000, started_on: TODAY, stopped_on: null, own_budget: null, ads_complete_to: null, reason: null, price: null }],
+      meta_pending: [{ product_id: BRUSH, day: TODAY, main_minor: 30_000 }],
+    }[table] ?? [];
+    return Promise.resolve(Response.json(rows, { headers: { 'content-range': `0-${String(rows.length)}/${String(rows.length)}` } }));
+  } });
+  expect(known.tested[0]?.figures.spent).toBe(30_000);
+  expect(known.budget).toMatchObject({ spent: 30_000, held: 120_000, free: 450_000 });
+  // It isn't in the ledger, so it isn't in the figures of the month either.
+  expect(known.entries).toEqual([]);
 });
 
 describe('who can ask', () => {

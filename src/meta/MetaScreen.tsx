@@ -19,7 +19,7 @@ import { Apart } from './Apart.tsx';
 import { CloseSheet } from './CloseSheet.tsx';
 import { Alone, Can, FILE, HERE, sayNo, sayRead, stepTo, WithFile } from './parts.tsx';
 import { PlaceForm } from './PlaceForm.tsx';
-import { adsWith, endsSoon, type MetaAd, type MetaDayRow, type MetaRow, shownSince, sumOf, useMeta, useMetaAds, useMetaDays, useWriteMeta } from './useMeta.ts';
+import { adsWith, endsSoon, isQuiet, type MetaAd, type MetaDayRow, type MetaRow, shownSince, sumOf, useMeta, useMetaAds, useMetaDays, useWriteMeta } from './useMeta.ts';
 
 const CLOSE = '?open=close';
 /** An account may have many ads from before the app. The rest of them is one touch away. */
@@ -77,13 +77,14 @@ function Unfinished() {
 function Trouble({ meta }: { meta: MetaRow }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
-  const card = (title: string, what: string, actions: ReactNode) => <section className="card bleed"><h2>{title}</h2><p>{what}</p><div className="actions">{actions}</div></section>;
+  const card = (title: string, what: string, actions: ReactNode) => <section className="card bleed"><h2>{title}</h2><p>{what}</p>{actions !== null && <div className="actions">{actions}</div>}</section>;
   const newKey = <><Link className="btn primary" to={stepTo(2)}>{t('meta.key.other')}</Link><Link className="btn quiet" to={stepTo(1)}>{t('meta.key.how')}</Link></>;
   const { trouble, key_ends_on: ends, read_at: at, timezone } = meta;
   if (trouble === 'key') return card(t('meta.trouble.key'), at === null ? t('meta.trouble.key.never') : t('meta.trouble.key.what', { day: dayName(dayAt(at, timezone), locale) }), newKey);
   return (
     <>
       {trouble === 'account' && card(t('meta.trouble.account'), t('meta.trouble.account.what'), <OutLink to={ADS_PAGES.meta} look="primary">{t('meta.open')}</OutLink>)}
+      {at !== null && isQuiet(meta) && card(t('meta.quiet'), t('meta.quiet.what', { day: dayName(dayAt(at, timezone), locale) }), null)}
       {ends !== null && endsSoon(meta) && card(ends === dayAt(new Date(), timezone) ? t('meta.ends.today') : t('meta.ends.soon', { day: dayName(ends, locale) }), t('meta.ends.what'), newKey)}
     </>
   );
@@ -108,7 +109,7 @@ function Today({ meta, days }: { meta: MetaRow; days: readonly MetaDayRow[] }) {
   });
   return (
     <section className="card bleed">
-      <div className="top"><h2>{t('meta.today')}</h2>{meta.trouble === null && <span className="chip pos"><Icon name="check" />{t('shop.connected')}</span>}</div>
+      <div className="top"><h2>{t('meta.today')}</h2>{meta.trouble === null && !isQuiet(meta) && <span className="chip pos"><Icon name="check" />{t('shop.connected')}</span>}</div>
       {isKnown ? <p className="figure num">{money(sumOf(days.filter(({ day }) => day === today)), i18n)}</p> : <p className="lead">{t('went.unknown')}</p>}
       <p>{sayRead(meta, i18n) ?? t('meta.read.none')}</p>
       <p className="muted small">{t('meta.today.when')}</p>
@@ -214,7 +215,7 @@ function Working({ meta }: { meta: MetaRow }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const since = shownSince(meta);
-  const [adRows, days, products] = [useMetaAds(since), useMetaDays(since), useProducts()];
+  const [adRows, days, products] = [useMetaAds(), useMetaDays(since), useProducts()];
   // Whoever has just answered: the focus goes to what is left, and not to the start of the page.
   const [answered, setAnswered] = useState(0);
   const onAnswered = () => { setAnswered((now) => now + 1); };

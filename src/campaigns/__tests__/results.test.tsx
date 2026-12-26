@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LAMP, lampRunning } from '../../test/lamp.ts';
 import { arrive, card, open, plain } from '../../test/screen.tsx';
-import { entryRow, orderRow, testRow } from '../../test/server.ts';
+import { entryRow, metaAdRow, metaRow, orderRow, testRow } from '../../test/server.ts';
 
 beforeEach(arrive);
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -229,6 +229,15 @@ describe('the numbers of Meta', () => {
     expect(again.queryByRole('button', { name: /anotar/ })).not.toBeInTheDocument();
   });
 
+  test('copying them by hand counts what is in the accounts, and not what is only in Meta', async () => {
+    const server = uncounted();
+    server.metaPending = [{ product_id: LAMP.id, day: '2026-12-23', main_minor: 9_000 }];
+    open(`${RESULTS}?open=count`);
+    const panel = await sheet('Actualizar los números');
+    await fill(panel);
+    expect(plain(panel.getByText(/Suman/).textContent)).toBe('Suman $ 171.000. En tus cuentas hay $ 136.000 de publicidad: faltan $ 35.000 por anotar.');
+  });
+
   test('only saving them leaves the accounts as they were', async () => {
     const server = uncounted();
     open(`${RESULTS}?open=count`);
@@ -365,5 +374,35 @@ describe('the question of each order', () => {
     await screen.findByLabelText('Cuánto paga el cliente');
     await screen.findByRole('option', { name: LAMP.name });
     expect(screen.queryByRole('group', { name: ASKED })).not.toBeInTheDocument();
+  });
+});
+
+describe('what Meta tells by itself', () => {
+  const byMeta = (row: Parameters<typeof metaRow>[0] = {}, ad_number: number | null = 1) => {
+    const server = lampRunning();
+    server.premium = true;
+    server.meta = metaRow(row);
+    server.metaAds = [metaAdRow({ place: 'product', product_id: LAMP.id, ad_number })];
+    return server;
+  };
+
+  test('says when it was read, and nobody has to copy it', async () => {
+    byMeta();
+    open(RESULTS);
+    const all = await card('Tus tres anuncios');
+    await waitFor(() => { expect(all.text()).toContain('Lo dice Meta. Leído hoy, 10:20'); });
+    expect(all.text()).not.toContain('Hasta el');
+    expect(all.queryByRole('link', { name: 'Actualizar los números' })).toBeNull();
+    expect(all.getByRole('link', { name: 'Tus anuncios en Meta' })).toHaveAttribute('href', '/more/meta');
+  });
+
+  test.each([
+    ['the key stopped', { trouble: 'key' as const, trouble_at: '2026-12-23T16:00:00Z' }, 1], ['it does not say which of them each one is', {}, null], ['it was read on another day than the numbers', { read_at: '2026-12-22T15:00:00Z' }, 1],
+  ])('when %s, they are copied as always', async (_why, row, number) => {
+    byMeta(row, number);
+    open(RESULTS);
+    expect((await card('Tus tres anuncios')).getByRole('link', { name: 'Actualizar los números' })).toBeVisible();
+    await new Promise((done) => { setTimeout(done, 50); });
+    expect((await card('Tus tres anuncios')).text()).toContain('Hasta el 23 de diciembre');
   });
 });

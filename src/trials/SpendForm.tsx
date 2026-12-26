@@ -8,7 +8,10 @@ import { amountProblem } from '../ledger/amounts.ts';
 import { useWriteEntry } from '../ledger/useEntries.ts';
 import { CheckForm, type Problem } from '../market/CheckForm.tsx';
 import { pesos } from '../market/words.ts';
+import { HERE, sayRead } from '../meta/parts.tsx';
+import { useByMeta } from '../meta/useMeta.ts';
 import { Field } from '../ui/Field.tsx';
+import { focusHere } from '../ui/focusHere.ts';
 import { useTask } from '../ui/useTask.ts';
 import type { Tested } from './useTested.ts';
 import { useWriteTest } from './useTests.ts';
@@ -47,11 +50,24 @@ export function SpendForm({ tested, focus = false, onMoved, onSaved }: { tested:
   const [day, setDay] = useState<string | null>(null);
   const [noted, setNoted] = useState<number | null>(null);
   const amount = parseAmount(text, 'COP', locale) ?? 0;
-  const already = figures.days.get(today)?.spent ?? 0;
+  // What they write takes the place of what Meta said, so only what is theirs is already there.
+  const already = (figures.days.get(today)?.spent ?? 0) - (figures.pending.get(today) ?? 0);
+  const by = useByMeta(test.product_id);
   const [missing] = figures.unwritten;
   const when = day ?? missing ?? last;
   const asksDay = day !== null || missing !== undefined;
+  const stop = test.stopped_on === null && <Link className="btn quiet" to="?open=stop">{t('test.stop')}</Link>;
 
+  // Not in front of someone who is already writing.
+  if (by !== null && !asksDay && noted === null && text === '') {
+    return (
+      <>
+        <p ref={focus ? focusHere : undefined} tabIndex={-1}>{t('test.meta')}</p>
+        <p className="muted small">{sayRead(by.meta, i18n)}</p>
+        <div className="actions"><Link className="btn" to={HERE}>{t('meta.title')}</Link>{stop}</div>
+      </>
+    );
+  }
   const problem = (): Problem => {
     if (amount === 0) return { field: 'amount', text: amountProblem(text, 'COP', i18n) };
     if (when >= test.started_on && when <= last) return null;
@@ -72,7 +88,7 @@ export function SpendForm({ tested, focus = false, onMoved, onSaved }: { tested:
           <button type="submit" className="btn primary" aria-disabled={busy}>{t('guide.save.one')}</button>
           {missing !== undefined && <AllWritten tested={tested} onMoved={onMoved} />}
           {!asksDay && <button type="button" className="btn quiet" onClick={() => { setDay(today); }}>{t('test.day.other')}</button>}
-          {test.stopped_on === null && <Link className="btn quiet" to="?open=stop">{t('test.stop')}</Link>}
+          {stop}
         </>
       )}>
       {(errorOf) => (

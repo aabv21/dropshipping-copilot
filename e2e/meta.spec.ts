@@ -34,6 +34,7 @@ const cardOf = (page: Page, name: string) => page.locator('section', { has: page
 test('the ads are connected, and what they spent enters the accounts once', async ({ page }) => {
   const { id, lamp } = await withPremium(page);
   const test = { id: crypto.randomUUID(), user_id: id, product_id: lamp };
+  await admin.from('product_checks').insert({ product_id: lamp, user_id: id, niche: 'home', price: 89_900, cost: 24_000, fees: 3_600, shipping: 14_500, back: 9_000, arrives: 80 }).throwOnError();
   await admin.from('campaigns').insert({ ...test, channel: 'whatsapp' }).throwOnError();
   await admin.from('ads').insert({ user_id: id, campaign_id: test.id, number: 1, angle: 'problem', text: 'Texto', title: 'Título', proposed: 'Texto' }).throwOnError();
   await admin.from('product_tests').insert({ ...test, loss_limit: 100_000, daily: 20_000, started_on: dayAgo(4), verdict: 'test', snapshot: {} }).throwOnError();
@@ -88,6 +89,15 @@ test('the ads are connected, and what they spent enters the accounts once', asyn
   expect([...sums].sort()).toEqual([[dayAgo(3), 16_000], [dayAgo(2), 12_000]]);
   await page.goto(`/ledger?month=${dayAgo(2).slice(0, 7)}`);
   await expect(page.getByRole('main')).toContainText('12.000');
+  // But today counts for the limit of the test already, and nobody has to write it.
+  await page.goto(`/radar/${lamp}`);
+  await expect(cardOf(page, '¿Cuánto llevas gastado?')).toContainText('31.000');
+  await expect(cardOf(page, '¿Cuánto llevas gastado?')).toContainText('3.000 los dice Meta');
+  await expect(page.getByText('Lo que gastas lo dice Meta.')).toBeVisible();
+  await checkScreen(page, 'a test that Meta tells about');
+  await page.goto(`/radar/${lamp}/results`);
+  await expect(page.getByText('Lo dice Meta. Leído hoy', { exact: false })).toBeVisible();
+  await checkScreen(page, 'ads that Meta tells about');
 
   await page.goto('/more/meta');
   await page.getByRole('link', { name: 'Desconectar' }).click();
@@ -108,6 +118,11 @@ test('a key that ends, and one that stopped, say what to do', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Meta detuvo tu cuenta publicitaria' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Tu clave se acaba el/ })).toBeVisible();
   await checkScreen(page, 'a stopped account and a key that ends');
+  await page.goto('/notices');
+  await expect(page.getByRole('list', { name: 'Avisos' }).getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByRole('link', { name: '1 anuncio no dice de qué producto es' })).toBeVisible();
+  await checkScreen(page, 'what Meta left for the person');
+  await page.goto('/more/meta');
   // Later, Meta no longer takes the key.
   await admin.from('meta_links').update({ read_at: new Date(Date.now() - 3_600_000).toISOString(), asked_at: null }).eq('user_id', id).throwOnError();
   meta.fails = { path: '/insights', status: 400, error: { code: 190 } };

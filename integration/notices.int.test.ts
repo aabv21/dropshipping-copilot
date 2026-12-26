@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'vitest';
 
 import type { OrderState } from '../supabase/functions/_shared/kpis.ts';
-import { mayHaveSpent, phase, type TestEntry, testFigures, type TestOrder } from '../supabase/functions/_shared/outcome.ts';
+import { mayHaveSpent, pendingEntries, phase, type TestEntry, testFigures, type TestOrder } from '../supabase/functions/_shared/outcome.ts';
 import { admin, removeInvited, signedIn } from './stack.ts';
 
 afterAll(removeInvited);
@@ -56,10 +56,12 @@ test('the database and the app agree on which tests have a result', async () => 
 
 test('the database and the app agree on how much of its limit a running test may have reached', async () => {
   const { person, id: user_id } = await signedIn();
-  // How many days ago it began, those with ads written, up to when they said that all is written, and one amount corrected to nothing.
-  const cases: { began: number; days: number[]; complete?: number; undone?: number }[] = [
+  // How many days ago it began, those with ads written, up to when they said that all is written, one amount corrected to nothing,
+  // and those that only Meta has told.
+  const cases: { began: number; days: number[]; complete?: number; undone?: number; meta?: number[] }[] = [
     { began: 0, days: [] }, { began: 4, days: [] }, { began: 5, days: [] }, { began: 4, days: [0] }, { began: 6, days: [6, 5] }, { began: 6, days: [6, 5, 4, 3, 2, 1] },
     { began: 9, days: [9], complete: 3 }, { began: 9, days: [9], complete: 5 }, { began: 9, days: [2], complete: 5 }, { began: 9, days: [9, 1], complete: 1 }, { began: 5, days: [4], undone: 4 }, { began: 6, days: [4, 4, 4, 4] },
+    { began: 0, days: [], meta: [0, 0, 0, 0] }, { began: 4, days: [4, 3, 2, 1], meta: [0] }, { began: 4, days: [4, 3, 2], meta: [1, 0] }, { began: 4, days: [4, 3, 2, 1, 0], meta: [0] }, { began: 5, days: [5], meta: [0] },
   ];
   const products = cases.map((_one, index) => ({ id: crypto.randomUUID(), user_id, name: `Product ${String(index)}` }));
   const tests = cases.map(({ began, complete }, index) => ({
@@ -77,13 +79,21 @@ test('the database and the app agree on how much of its limit a running test may
   await admin.from('product_tests').insert(tests).throwOnError();
   await admin.from('ledger_entries').insert(entries).throwOnError();
 
+  await admin.from('meta_links').insert({ user_id, has_key: true, account: '1', account_name: 'Shop', currency: 'COP', timezone: 'America/Bogota', since: ago(20), read_at: new Date().toISOString() }).throwOnError();
+  const ads = cases.flatMap(({ meta = [] }, index) => meta.map((day, one) => ({ meta_ad: String(index * 10 + one), product_id: products[index]?.id ?? '', day: ago(day) })));
+  await admin.from('meta_ads').insert(ads.map(({ meta_ad, product_id }) => ({ user_id, meta_ad, name: 'Ad', place: 'product', product_id }))).throwOnError();
+  await admin.from('meta_days').insert(ads.map(({ meta_ad, day }) => ({ user_id, meta_ad, day, amount_minor: 40_000, currency: 'COP', main_minor: 40_000 }))).throwOnError();
+  const pending = pendingEntries((await person.rpc('meta_pending').throwOnError()).data);
+  // Of the one that was written by hand today, what they wrote.
+  expect(pending).toHaveLength(5);
+
   const known = tests.flatMap((one) => {
-    const figures = testFigures(one, { entries: entries satisfies TestEntry[], orders: [], costs: COSTS, today: ago(0), tests });
+    const figures = testFigures(one, { entries: [...entries satisfies TestEntry[], ...pending], orders: [], costs: COSTS, today: ago(0), tests });
     const reached = [100, 80].find((level) => mayHaveSpent(one, figures) * 100 >= one.loss_limit * level);
     return reached === undefined ? [] : [`${one.id} ${String(reached)} ${String(figures.spent * 100 < one.loss_limit * reached)}`];
   });
   const { data } = await person.rpc('read_notices').throwOnError();
-  expect(data.map(({ test_id, n, guessed }) => `${test_id ?? ''} ${String(n)} ${String(guessed)}`).sort()).toEqual(known.sort());
+  expect(data.filter(({ kind }) => kind === 'limit').map(({ test_id, n, guessed }) => `${test_id ?? ''} ${String(n)} ${String(guessed)}`).sort()).toEqual(known.sort());
   expect(known.length).toBeGreaterThan(4);
   expect(known.length).toBeLessThan(cases.length);
 });

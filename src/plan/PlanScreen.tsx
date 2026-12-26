@@ -10,8 +10,8 @@ import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { useTask } from '../ui/useTask.ts';
 
-const ADDS = ['reports', 'shop', 'picks', 'photos', 'assistant', 'ads'] as const;
-const READY = new Set<string>(['reports', 'shop']);
+const ADDS = ['reports', 'shop', 'meta', 'picks', 'photos', 'assistant', 'ads'] as const;
+const READY = new Set<string>(['reports', 'shop', 'meta']);
 /** What only exists while the assistant is on. */
 const OF_ASSISTANT = new Set<string>(['assistant', 'ads']);
 

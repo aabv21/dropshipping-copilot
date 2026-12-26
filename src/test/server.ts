@@ -3,13 +3,14 @@ import { vi } from 'vitest';
 import type { Asked, DraftAsked, DraftReply, Reply } from '../../supabase/functions/_shared/assistant/types.ts';
 import { toMain } from '../../supabase/functions/_shared/ledger.ts';
 import type { MetaAsk, MetaReply } from '../../supabase/functions/_shared/meta/attend.ts';
+import type { TestEntry } from '../../supabase/functions/_shared/outcome.ts';
 import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { AdRow, CampaignRow } from '../campaigns/useCampaign.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { LessonRow } from '../lessons/useLessons.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
 import type { PhotoRow } from '../market/usePhoto.ts';
-import type { ApartRow, MetaAdRow, MetaDayRow, MetaRow, PendingRow } from '../meta/useMeta.ts';
+import type { ApartRow, MetaAdRow, MetaDayRow, MetaRow } from '../meta/useMeta.ts';
 import type { NoticeRow } from '../notices/useNotices.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
@@ -106,7 +107,7 @@ interface ImportedOrder { id: string; number: string | null; product: string; un
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The ad account, its ads and what each one spent. */ meta: null as MetaRow | null, metaAds: [] as MetaAdRow[], metaDays: [] as MetaDayRow[], /** The days when Meta says more than was written, and what isn't in the ledger yet. */ metaApart: [] as ApartRow[], metaPending: [] as PendingRow[], /** What our server answers after asking Meta. */ askMeta: (() => ({ kind: 'no', why: 'failed' })) as (asked: MetaAsk) => MetaReply | Promise<MetaReply>, /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The ad account, its ads and what each one spent. */ meta: null as MetaRow | null, metaAds: [] as MetaAdRow[], metaDays: [] as MetaDayRow[], /** The days when Meta says more than was written, and what isn't in the ledger yet. */ metaApart: [] as ApartRow[], metaPending: [] as Pick<TestEntry, 'day' | 'main_minor' | 'product_id'>[], /** What our server answers after asking Meta. */ askMeta: (() => ({ kind: 'no', why: 'failed' })) as (asked: MetaAsk) => MetaReply | Promise<MetaReply>, /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
     /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>,
     loseAnswer: false, readsHang: false };
 
@@ -294,7 +295,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     if (path === '/rest/v1/meta_ads') return Promise.resolve(page(server.metaAds, searchParams));
     if (path === '/rest/v1/meta_days') return Promise.resolve(page(server.metaDays.filter(({ day }) => day >= from), searchParams));
     if (path === '/rest/v1/rpc/meta_apart') return Promise.resolve(json(server.metaApart));
-    if (path === '/rest/v1/rpc/meta_pending') return Promise.resolve(json(server.metaPending));
+    if (path === '/rest/v1/rpc/meta_pending') return Promise.resolve(page(server.metaPending, searchParams));
     if (path === '/rest/v1/rpc/place_meta_ads') {
       const { p_ads: ads, p_place: place, p_product: product_id = null, p_number: ad_number = null } = body as { p_ads: string[]; p_place: MetaAdRow['place']; p_product?: string; p_number?: number };
       server.metaAds = server.metaAds.map((row) => (ads.includes(row.meta_ad) ? { ...row, place, product_id, ad_number } : row));

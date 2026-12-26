@@ -20,11 +20,10 @@ type Tables = Database['public']['Tables'];
 type Functions = Database['public']['Functions'];
 export type MetaRow = Omit<Tables['meta_links']['Row'], 'user_id' | 'asked_at' | 'currency' | 'trouble'> & { currency: Currency | null; trouble: 'key' | 'account' | null };
 /** An ad of Meta. `place` is null until somebody says what it is. */
-export type MetaAdRow = Omit<Tables['meta_ads']['Row'], 'user_id' | 'place'> & { place: 'product' | 'none' | 'out' | null };
+export type MetaAdRow = Omit<Tables['meta_ads']['Row'], 'user_id' | 'place' | 'seen_at'> & { place: 'product' | 'none' | 'out' | null };
 export type MetaDayRow = Omit<Tables['meta_days']['Row'], 'user_id' | 'currency'> & { currency: Currency };
 /** With no product, it is of none in particular. The database says so too, but its types don't. */
 export type ApartRow = Omit<Functions['meta_apart']['Returns'][number], 'product_id'> & { product_id: string | null };
-export type PendingRow = Omit<Functions['meta_pending']['Returns'][number], 'product_id'> & { product_id: string | null };
 /** Why Meta's answer didn't come. */
 export type No = { kind: 'no'; why: Why | 'offline'; extra?: string[] };
 
@@ -37,6 +36,7 @@ const LINK = 'has_key, key_ends_on, account, account_name, currency, timezone, s
 const SHOWN_DAYS = 90;
 /** From this many days before a key ends, it is said. The notice follows the same rule. */
 const SOON_DAYS = 7;
+const QUIET_MS = 2 * 86_400_000;
 
 /** The ad account, or null. A key that was refused leaves a row with nothing in it. */
 export const useMeta = () => useQuery({
@@ -49,6 +49,8 @@ export const useMeta = () => useQuery({
 
 /** The first day that is shown. */
 export const shownSince = ({ since, timezone }: MetaRow) => [since ?? '', moveDay(dayAt(new Date(), timezone), -SHOWN_DAYS)].sort().at(-1) ?? '';
+/** Nothing was read for days, and Meta gave no reason: its answers may be failing. The notice follows the same rule. */
+export const isQuiet = ({ read_at: at, trouble }: MetaRow) => trouble !== 'key' && at !== null && Date.now() - Date.parse(at) >= QUIET_MS;
 /** The key ends soon, or has ended. */
 export const endsSoon = ({ key_ends_on: ends, timezone }: MetaRow) => ends !== null && daysBetween(dayAt(new Date(), timezone), ends) <= SOON_DAYS;
 
@@ -67,9 +69,9 @@ export function sumOf(days: readonly MetaDayRow[]): Pick<MetaAd, 'minor' | 'curr
   return total;
 }
 
-export const useMetaAds = (since: string) => useQuery({
-  queryKey: [...META, 'ads', since],
-  queryFn: ({ signal }) => readAll<MetaAdRow>((first, last) => supabase.from('meta_ads').select('meta_ad, name, place, product_id, ad_number', { count: 'exact' }).order('meta_ad').range(first, last).abortSignal(signal).throwOnError()),
+export const useMetaAds = (isConnected = true) => useQuery({
+  queryKey: [...META, 'ads'],
+  queryFn: !isConnected ? skipToken : ({ signal }) => readAll<MetaAdRow>((first, last) => supabase.from('meta_ads').select('meta_ad, name, place, product_id, ad_number', { count: 'exact' }).order('meta_ad').range(first, last).abortSignal(signal).throwOnError()),
 });
 export const useMetaDays = (since: string) => useQuery({
   queryKey: [...META, 'days', since],
@@ -83,6 +85,15 @@ export function adsWith(ads: readonly MetaAdRow[], days: readonly MetaDayRow[]):
     const own = byAd.get(ad.meta_ad);
     return own === undefined ? [] : [{ ...ad, ...sumOf(own) }];
   }).sort((a, b) => b.minor - a.minor || a.name.localeCompare(b.name));
+}
+
+/** Who says what a product spends, when it isn't the person. `hasEach` is that it is known what each of its ads took. */
+export function useByMeta(product: string): { meta: MetaRow; hasEach: boolean } | null {
+  const { data: meta = null } = useMeta();
+  const { data: ads = [] } = useMetaAds(meta !== null);
+  const own = ads.filter(({ product_id: of }) => of === product);
+  if (meta === null || meta.read_at === null || meta.trouble === 'key' || isQuiet(meta) || own.length === 0) return null;
+  return { meta, hasEach: own.some(({ ad_number: number }) => number !== null) };
 }
 
 /** The days when Meta says more than the person wrote. */
@@ -107,12 +118,12 @@ export const useAccounts = (hasKey: boolean) => useQuery({
 export function useWriteMeta() {
   const client = useQueryClient();
   return useMemo(() => {
-    const readAll = () => readAgain(client, META, ENTRIES, TESTS, CAMPAIGNS);
+    const refresh = () => readAgain(client, META, ENTRIES, TESTS, CAMPAIGNS);
     const write = async (ask: () => PromiseLike<{ error: { message: string } | null; status: number }>): Promise<MessageKey | null> => {
       if (isOffline()) return 'save.offline';
       const failure = failureOf(await ask());
       // After a failure too: it may have been said on another device.
-      const lists = readAll();
+      const lists = refresh();
       if (failure === null) await lists;
       return failure;
     };
@@ -121,7 +132,7 @@ export function useWriteMeta() {
       ask: async (asked: MetaAsk): Promise<MetaReply | No> => {
         const reply = await askMeta(asked);
         if (reply.kind === 'accounts') client.setQueryData(ACCOUNTS, reply);
-        await readAll();
+        await refresh();
         return reply;
       },
       place: (ads: readonly string[], place: 'product' | 'none' | 'out', product?: string, number?: number) =>
