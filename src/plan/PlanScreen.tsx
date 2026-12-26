@@ -10,7 +10,8 @@ import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { useTask } from '../ui/useTask.ts';
 
-const ADDS = ['reports', 'picks', 'photos', 'assistant', 'ads'] as const;
+const ADDS = ['reports', 'shop', 'picks', 'photos', 'assistant', 'ads'] as const;
+const READY = new Set<string>(['reports', 'shop']);
 /** What only exists while the assistant is on. */
 const OF_ASSISTANT = new Set<string>(['assistant', 'ads']);
 
@@ -58,7 +59,7 @@ export function PlanScreen() {
           <tbody>
             {ADDS.map((what) => (
               <tr key={what}>
-                <th scope="row">{t(`plan.${what}`)}{what !== 'reports' && !(OF_ASSISTANT.has(what) && hasAssistant) && <span className="muted small"> {t('plan.soon')}</span>}</th>
+                <th scope="row">{t(`plan.${what}`)}{!READY.has(what) && !(OF_ASSISTANT.has(what) && hasAssistant) && <span className="muted small"> {t('plan.soon')}</span>}</th>
                 <td data-plan={t('plan.free')}>{t(`plan.${what}.free`)}</td>
                 <td data-plan={t('plan.premium')}>{t(`plan.${what}.premium`)}</td>
               </tr>

@@ -13,7 +13,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const SECTIONS = ['Qué guardamos', 'Quién lo ve', 'Dónde está', 'Por cuánto tiempo', 'Qué puedes hacer', 'Qué puede y qué no puede la app'];
+const SECTIONS = ['Qué guardamos', 'Quién lo ve', 'Dónde está', 'Si conectas tu tienda', 'Por cuánto tiempo', 'Qué puedes hacer', 'Qué puede y qué no puede la app'];
 
 test('it can be read before giving an email', async () => {
   localStorage.clear();

@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Dropshipping Copilot: the way of a sale",
+    "locale": "en",
+    "output": "docs/diagrams/sale.html",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1360,
+      874
+    ]
+  },
+  "participants": [
+    {
+      "id": "person",
+      "type": "frontend",
+      "label": "The person"
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "The app"
+    },
+    {
+      "id": "store",
+      "type": "external",
+      "label": "The shop"
+    },
+    {
+      "id": "fn",
+      "type": "security",
+      "label": "shopify, our server"
+    },
+    {
+      "id": "way",
+      "type": "database",
+      "label": "shop_orders"
+    },
+    {
+      "id": "book",
+      "type": "database",
+      "label": "orders, ledger"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 252,
+      "label": "By hand"
+    },
+    {
+      "from": 264,
+      "to": 356,
+      "label": "With a file"
+    },
+    {
+      "from": 368,
+      "to": 496,
+      "label": "Told by the shop"
+    },
+    {
+      "from": 508,
+      "to": 672,
+      "label": "Only if it can’t say"
+    },
+    {
+      "from": 684,
+      "to": 776,
+      "label": "When it arrives"
+    }
+  ],
+  "messages": [
+    {
+      "from": "person",
+      "to": "app",
+      "y": 190,
+      "label": "a sale",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "book",
+      "y": 226,
+      "label": "save_order()"
+    },
+    {
+      "from": "person",
+      "to": "app",
+      "y": 294,
+      "label": "a file",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "book",
+      "y": 330,
+      "label": "import_orders(): bring_sale()"
+    },
+    {
+      "from": "store",
+      "to": "fn",
+      "y": 398,
+      "label": "an order, signed",
+      "variant": "emphasis"
+    },
+    {
+      "from": "fn",
+      "to": "way",
+      "y": 434,
+      "label": "take_shop_order(): no customer",
+      "variant": "security"
+    },
+    {
+      "from": "way",
+      "to": "book",
+      "y": 470,
+      "label": "bring_sale(), if all is known"
+    },
+    {
+      "from": "way",
+      "to": "app",
+      "y": 538,
+      "label": "which product? the same one?",
+      "variant": "return"
+    },
+    {
+      "from": "person",
+      "to": "app",
+      "y": 574,
+      "label": "the answer",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "way",
+      "y": 610,
+      "label": "tell_product(), tell_same()"
+    },
+    {
+      "from": "way",
+      "to": "book",
+      "y": 646,
+      "label": "bring_sale()"
+    },
+    {
+      "from": "person",
+      "to": "app",
+      "y": 714,
+      "label": "it arrived",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "book",
+      "y": 750,
+      "label": "set_order_state(): the sale, in the ledger"
+    }
+  ]
+}

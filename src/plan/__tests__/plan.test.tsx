@@ -19,6 +19,7 @@ test('it says what the person has, what Premium adds, and what does not exist ye
   expect((await card('Hoy tienes')).text()).toContain('Gratis');
   const adds = await card('¿Qué agrega Premium?');
   expect(adds.getByRole('row', { name: /^Reportes/ })).toHaveTextContent('Archivo .csvTambién Excel, con formato');
+  expect(adds.getByRole('row', { name: /^Ventas de Shopify/ })).toHaveTextContent('Ventas de ShopifyCon un archivoEntran solas');
   for (const soon of ['Lista semanal de productos', 'Reconocer fotos', 'Asistente']) expect(adds.getByRole('row', { name: (name) => name.startsWith(soon) })).toHaveTextContent('(pronto)');
   expect(adds.text()).toContain('Aún no se cobra.');
 });

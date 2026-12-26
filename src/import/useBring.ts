@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 
 import type { MessageKey } from '../i18n/index.ts';
 import { failureOf } from '../ledger/failure.ts';
@@ -8,12 +8,12 @@ import { isOffline } from '../lib/offlineCache.ts';
 import { readAgain } from '../lib/readAgain.ts';
 import { supabase } from '../lib/supabase.ts';
 import { ORDERS } from '../orders/useOrders.ts';
-import { type PickedProduct, useProductId } from '../products/useProducts.ts';
-import type { ImportExpense, ImportOrder } from './rows.ts';
+import { type PickedProduct, type Product, useProductId } from '../products/useProducts.ts';
+import { type Done, doneOf, type ImportExpense, type ImportOrder } from './rows.ts';
 import { simple } from './table.ts';
 
 export type WithId<T> = T & { id: string };
-export type Rows = { kind: 'orders'; rows: readonly WithId<ImportOrder>[] } | { kind: 'expenses'; rows: readonly WithId<ImportExpense>[] };
+export type Rows = { kind: 'orders'; /** From the shop itself, whose orders have a row for each product. */ isShop: boolean; rows: readonly WithId<ImportOrder>[] } | { kind: 'expenses'; rows: readonly WithId<ImportExpense>[] };
 /** The product of the app that each text of the file is. */
 export type Picks = ReadonlyMap<string, PickedProduct>;
 export interface Brought { saved: number; moved: number; failure: MessageKey | null; /** Where to see it, if it isn't in the accounts. */ see?: string }
@@ -24,6 +24,52 @@ const ORDERS_AT_A_TIME = 200;
 const EXPENSES_AT_A_TIME = 8;
 
 const parts = <T>(rows: readonly T[], size: number) => Array.from({ length: Math.ceil(rows.length / size) }, (_, index) => rows.slice(index * size, (index + 1) * size));
+
+type OrderRows = Extract<Rows, { kind: 'orders' }>;
+
+/** The rows of each order. In any other file each row is one. */
+export const salesOf = ({ rows, isShop }: OrderRows) => [...rows.reduce((found, row) => {
+  const sale = isShop ? `${row.number ?? ''} ${row.day}` : row.id;
+  return found.set(sale, [...(found.get(sale) ?? []), row]);
+}, new Map<string, WithId<ImportOrder>[]>()).values()];
+
+/** In parts of what the database takes at a time. An order is never cut in two, because its total is shared among all its products. */
+function packsOf(batch: OrderRows) {
+  const packs: WithId<ImportOrder>[][] = [[]];
+  for (const sale of salesOf(batch)) {
+    const last = packs.at(-1) ?? [];
+    if (last.length > 0 && last.length + sale.length > ORDERS_AT_A_TIME) packs.push([...sale]);
+    else last.push(...sale);
+  }
+  return packs;
+}
+
+const send = (rows: readonly WithId<ImportOrder>[], isShop: boolean, idOf: (product: string) => string | undefined, look: boolean) => supabase.rpc('import_orders', {
+  p_orders: rows.map(({ id, number, product, units, amount, day, state, stateDay, shipping }) => ({ id, number, product: idOf(simple(product)), units, amount, day, state, state_day: stateDay, shipping })),
+  p_is_shop: isShop, p_look: look,
+});
+
+export interface Looked { id: string; done: Done; shipping: number | null }
+
+/** What bringing the orders would do. The database does it and takes it back, so what is shown before can't be something else than what happens after. */
+export function useLook(batch: OrderRows, picks: Picks, products: readonly Product[]) {
+  // The products that would be created have an id only while the database looks.
+  const [{ key, ids }] = useState(() => {
+    const made = new Map(products.map(({ id, name }) => [name.toLowerCase(), id]));
+    const idOf = ({ id, name }: PickedProduct) => {
+      if (name === null) return id;
+      const called = name.trim().toLowerCase();
+      const found = made.get(called) ?? crypto.randomUUID();
+      made.set(called, found);
+      return found;
+    };
+    return { key: crypto.randomUUID(), ids: new Map([...picks].map(([name, picked]) => [name, idOf(picked)])) };
+  });
+  return useQuery({
+    queryKey: [...ORDERS, 'look', key],
+    queryFn: async ({ signal }) => (await Promise.all(packsOf(batch).map((pack) => send(pack, batch.isShop, (product) => ids.get(product), true).abortSignal(signal).throwOnError()))).flatMap(({ data }) => data as Looked[]),
+  });
+}
 
 /** Saves the rows in parts, and stops at the first that fails. Doing it again finishes it: what was already saved is recognized. */
 export function useBring() {
@@ -42,15 +88,15 @@ export function useBring() {
         products.set(name, found.id);
       }
       if (batch.kind === 'orders') {
-        for (const part of parts(batch.rows, ORDERS_AT_A_TIME)) {
-          const result = await supabase.rpc('import_orders', {
-            p_orders: part.map(({ id, product, units, amount, day, state, stateDay, shipping }) => ({ id, product: products.get(simple(product)), units, amount, day, state, state_day: stateDay, shipping })),
-          });
+        for (const pack of packsOf(batch)) {
+          const result = await send(pack, batch.isShop, (product) => products.get(product), false);
           const failure = failureOf(result);
           if (failure !== null) return failure;
-          saved += result.data?.filter(({ done }) => done === 'saved').length ?? 0;
-          moved += result.data?.filter(({ done }) => done === 'moved').length ?? 0;
-          onProgress(tried += part.length);
+          const answers = new Map(result.data?.map(({ id, done }) => [id, done as Done]));
+          const sales = salesOf({ ...batch, rows: pack }).map((rows) => doneOf(rows.flatMap(({ id }) => answers.get(id) ?? [])));
+          saved += sales.filter((done) => done === 'saved').length;
+          moved += sales.filter((done) => done === 'moved').length;
+          onProgress(tried += pack.length);
         }
         return null;
       }

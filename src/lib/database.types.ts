@@ -233,14 +233,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "ad_number": number | null,"amount_minor": number,"campaign_id": string | null,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"state": string,"units": number,"updated_at": string,"user_id": string
+                    "ad_number": number | null,"amount_minor": number,"campaign_id": string | null,"cancelled_on": string | null,"created_at": string,"delivered_on": string | null,"id": string,"note": string | null,"placed_on": string,"product_id": string,"returned_on": string | null,"shipped_on": string | null,"shop_number": string | null,"state": string,"told_minor": number | null,"told_order": string | null,"told_product": string | null,"units": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ad_number"?: number | null,"amount_minor": number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units": number,"updated_at"?: string,"user_id": string
+                    "ad_number"?: number | null,"amount_minor": number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id": string,"note"?: string | null,"placed_on": string,"product_id": string,"returned_on"?: string | null,"shipped_on"?: string | null,"shop_number"?: string | null,"state"?: string,"told_minor"?: number | null,"told_order"?: string | null,"told_product"?: string | null,"units": number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "ad_number"?: number | null,"amount_minor"?: number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"state"?: string,"units"?: number,"updated_at"?: string,"user_id"?: string
+                    "ad_number"?: number | null,"amount_minor"?: number,"campaign_id"?: string | null,"cancelled_on"?: string | null,"created_at"?: string,"delivered_on"?: string | null,"id"?: string,"note"?: string | null,"placed_on"?: string,"product_id"?: string,"returned_on"?: string | null,"shipped_on"?: string | null,"shop_number"?: string | null,"state"?: string,"told_minor"?: number | null,"told_order"?: string | null,"told_product"?: string | null,"units"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -333,14 +333,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"notify_details": boolean,"notify_done": boolean,"notify_late": boolean,"notify_limit": boolean,"notify_week": boolean,"onboarding_completed_at": string | null,"palette": string,"premium_interest_at": string | null,"quiet_from": string,"quiet_to": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
+                    "country": string,"created_at": string,"display_name": string | null,"experience": string | null,"language": string,"main_currency": string,"max_loss_per_test": number | null,"monthly_test_budget": number | null,"niches_liked": (string)[],"niches_never": (string)[],"notify_details": boolean,"notify_done": boolean,"notify_late": boolean,"notify_limit": boolean,"notify_shop": boolean,"notify_week": boolean,"onboarding_completed_at": string | null,"palette": string,"premium_interest_at": string | null,"quiet_from": string,"quiet_to": string,"sells_on": (string)[],"theme": string,"timezone": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_shop"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "country"?: string,"created_at"?: string,"display_name"?: string | null,"experience"?: string | null,"language"?: string,"main_currency"?: string,"max_loss_per_test"?: number | null,"monthly_test_budget"?: number | null,"niches_liked"?: (string)[],"niches_never"?: (string)[],"notify_details"?: boolean,"notify_done"?: boolean,"notify_late"?: boolean,"notify_limit"?: boolean,"notify_shop"?: boolean,"notify_week"?: boolean,"onboarding_completed_at"?: string | null,"palette"?: string,"premium_interest_at"?: string | null,"quiet_from"?: string,"quiet_to"?: string,"sells_on"?: (string)[],"theme"?: string,"timezone"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -355,6 +355,60 @@ isOneToOne: false
                   }
                   Update: {
                     "auth"?: string,"created_at"?: string,"endpoint"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shop_orders": {
+                  Row: {
+                    "currency": string,"day": string,"heard_at": string,"is_new": boolean,"like_order": string | null,"lines": NonNullable<Json>,"name": string,"number": number,"shop_order": string,"state": string,"state_day": string,"updated_at": string,"user_id": string,"waits": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "currency": string,"day": string,"heard_at"?: string,"is_new"?: boolean,"like_order"?: string | null,"lines": NonNullable<Json>,"name": string,"number": number,"shop_order": string,"state": string,"state_day": string,"updated_at": string,"user_id": string,"waits"?: string | null
+                  }
+                  Update: {
+                    "currency"?: string,"day"?: string,"heard_at"?: string,"is_new"?: boolean,"like_order"?: string | null,"lines"?: NonNullable<Json>,"name"?: string,"number"?: number,"shop_order"?: string,"state"?: string,"state_day"?: string,"updated_at"?: string,"user_id"?: string,"waits"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_orders_user_id_like_order_fkey"
+      columns: ["user_id","like_order"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"shop_products": {
+                  Row: {
+                    "product_id": string | null,"shop_product": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "product_id"?: string | null,"shop_product": string,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "product_id"?: string | null,"shop_product"?: string,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_products_user_id_product_id_fkey"
+      columns: ["user_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"shops": {
+                  Row: {
+                    "address": string,"created_told_at": string | null,"domain": string | null,"has_key": boolean,"last_at": string | null,"not_sales": (number)[],"refused_at": string | null,"since": string,"updated_told_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string,"created_told_at"?: string | null,"domain"?: string | null,"has_key"?: boolean,"last_at"?: string | null,"not_sales"?: (number)[],"refused_at"?: string | null,"since"?: string,"updated_told_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "address"?: string,"created_told_at"?: string | null,"domain"?: string | null,"has_key"?: boolean,"last_at"?: string | null,"not_sales"?: (number)[],"refused_at"?: string | null,"since"?: string,"updated_told_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -399,6 +453,9 @@ isOneToOne: false
 "close_message":
 { Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
                            },
+"close_shop":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "complete_onboarding":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -418,14 +475,20 @@ isOneToOne: false
 { Args: { "event": Json }; Returns: Json
                            },
 "import_orders":
-{ Args: { "p_orders": Json }; Returns: {
-              "done": string,"id": string
+{ Args: { "p_is_shop"?: boolean,"p_look"?: boolean,"p_orders": Json }; Returns: {
+              "done": string,"id": string,"shipping": number
             }[]
                            },
 "manage_assistant":
 { Args: { "p_cap_micros"?: number,"p_enabled"?: boolean }; Returns: {
               "drafts": number,"enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
             }[]
+                           },
+"not_sales":
+{ Args: { "p_numbers": (number)[] }; Returns: undefined
+                           },
+"open_shop":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "read_notices":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -446,14 +509,30 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"refuse_shop":
+{ Args: { "p_address": string }; Returns: undefined
+                           },
 "save_order":
 { Args: { "p_ad"?: number,"p_amount": number,"p_campaign"?: string,"p_id": string,"p_note"?: string,"p_placed_on": string,"p_product": string,"p_state"?: string,"p_state_day"?: string,"p_units": number }; Returns: undefined
                            },
 "save_push":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
+"save_shop_key":
+{ Args: { "p_key": string }; Returns: undefined
+                           },
 "set_order_state":
 { Args: { "p_day": string,"p_order_id": string,"p_state": string }; Returns: undefined
+                           },
+"shop_key":
+{ Args: { "p_address": string }; Returns: {
+              "key": string,"takes": boolean
+            }[]
+                           },
+"shop_row":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "name": string,"number": number,"state": string
+            }[]
                            },
 "take_draft":
 { Args: { "p_user": string }; Returns: string
@@ -465,6 +544,15 @@ isOneToOne: false
 { Args: { "p_now"?: string }; Returns: {
               "auth": string,"day": string,"details": boolean,"endpoint": string,"guessed": boolean,"kind": string,"language": string,"loss_limit": number,"n": number,"name": string,"p256dh": string,"product_id": string,"spent": number,"test_id": string
             }[]
+                           },
+"take_shop_order":
+{ Args: { "p_address": string,"p_domain": string,"p_number": number,"p_order": Json,"p_topic": string }; Returns: string
+                           },
+"tell_product":
+{ Args: { "p_product": string,"p_shop_product": string }; Returns: number
+                           },
+"tell_same":
+{ Args: { "p_is_same": boolean,"p_shop_order": string }; Returns: undefined
                            }
           }
           Enums: {

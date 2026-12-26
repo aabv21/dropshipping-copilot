@@ -12,6 +12,8 @@ import { pesos } from '../market/words.ts';
 import { isLate } from '../orders/steps.ts';
 import { useOpenOrders } from '../orders/useOrders.ts';
 import { useProfile } from '../profile/useProfile.ts';
+import { useShopNeeds } from '../shop/useSales.ts';
+import { stopOf, useShop } from '../shop/useShop.ts';
 import { pageOf, type Tested, useTested } from '../trials/useTested.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
@@ -77,6 +79,34 @@ function Late({ waiting, ...of }: Of & { waiting: number }) {
   );
 }
 
+function Shop(of: Of) {
+  const { t } = useI18n();
+  const { waiting: { length: waiting }, missing: { length: missing }, isKnown } = useShopNeeds();
+  const n = of.notice.n ?? 0;
+  const text = () => {
+    if (waiting + missing === 0) return t('notices.shop.none');
+    const parts = [waiting > 0 && t(waiting === 1 ? 'notices.shop.waits.one' : 'notices.shop.waits.other', { n: waiting }), missing > 0 && t(missing === 1 ? 'notices.shop.missing.one' : 'notices.shop.missing.other', { n: missing })];
+    return parts.filter(Boolean).join(' ');
+  };
+  return (
+    <Line {...of} icon="box" to={isKnown && waiting + missing === 0 ? '/more/shop' : address('/ledger/orders')} title={t(n === 1 ? 'notices.shop.one' : 'notices.shop.other', { n })}>
+      {isKnown ? text() : null}
+    </Line>
+  );
+}
+
+/** Nothing came from the shop for a while, or it came with another key. */
+function Stopped(of: Of) {
+  const { t } = useI18n();
+  const { data: shop } = useShop();
+  const stop = shop === undefined || shop === null ? undefined : stopOf(shop);
+  return (
+    <Line {...of} icon="box" to="/more/shop" title={t('notices.shop.stopped')}>
+      {stop === undefined ? null : stop === null ? t('notices.shop.back') : stop === 'refused' ? t('notices.shop.refused') : `${t('shop.quiet', { n: stop })}.`}
+    </Line>
+  );
+}
+
 function Week(of: Of) {
   const i18n = useI18n();
   const { locale, t } = i18n;
@@ -118,6 +148,7 @@ export function NoticesScreen() {
     const { key } = notice;
     const of = { notice, isNew: isNew(notice) };
     if (notice.kind === 'late') return <Late key={key} {...of} waiting={waiting} />;
+    if (notice.kind === 'shop') return notice.n === 0 ? <Stopped key={key} {...of} /> : <Shop key={key} {...of} />;
     if (notice.kind === 'week') return <Week key={key} {...of} />;
     const about = tested?.find(({ test }) => test.id === notice.test_id);
     if (about === undefined) return null;

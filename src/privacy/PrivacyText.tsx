@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { useI18n } from '../i18n/index.ts';
 
-const BEFORE = ['kept', 'seen', 'where', 'assistant', 'long'] as const;
+const BEFORE = ['kept', 'seen', 'where', 'shop', 'assistant', 'long'] as const;
 
 /** What happens with a person's data. `children` is what they can do about it from here.
  * NOTE: the owner has to review this wording before the app is published (docs/owner-runbook.md). */

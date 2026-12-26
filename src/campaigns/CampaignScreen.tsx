@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useRef } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import type { ComponentProps, ReactNode } from 'react';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { answersOf } from '../../supabase/functions/_shared/campaign/write.ts';
 import { dayOf } from '../i18n/dates.ts';
@@ -10,7 +10,7 @@ import { useProfile } from '../profile/useProfile.ts';
 import { mostOf } from '../trials/Spend.tsx';
 import { useTests } from '../trials/useTests.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
-import { Icon } from '../ui/Icon.tsx';
+import { StepHead } from '../ui/StepHead.tsx';
 import { AdEditor } from './AdEditor.tsx';
 import { AdsStep } from './AdsStep.tsx';
 import { AnswersStep } from './AnswersStep.tsx';
@@ -21,31 +21,9 @@ import { adsOf, type CampaignRow, useCampaign, useCampaigns } from './useCampaig
 
 const STEPS = ['camp.tell', 'camp.three', 'camp.spend', 'camp.publish'] as const;
 
-/** The way back, what this is and, in a step, how far it goes. */
-function Head({ back, to, title, step = 0 }: { back: string; to: string; title: string; step?: number }) {
+function Head(at: Omit<ComponentProps<typeof StepHead>, 'place' | 'of'>) {
   const { t } = useI18n();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef(step);
-  // Going from a step to another doesn't leave the page, so nothing else says that it changed.
-  useEffect(() => {
-    if (shown.current === step) return;
-    shown.current = step;
-    heading.current?.focus();
-  }, [step]);
-  return (
-    <>
-      <nav aria-label={t('nav.radar')}><Link className="btn quiet" to={to}><Icon name="back" />{back}</Link></nav>
-      <header className="said">
-        <h1 ref={heading} tabIndex={-1}>{title}</h1>
-        {step > 0 && (
-          <div className="progress">
-            <p className="muted small" id="progress">{t('step.at', { n: step, total: STEPS.length })}</p>
-            <progress value={step} max={STEPS.length} aria-labelledby="progress" />
-          </div>
-        )}
-      </header>
-    </>
-  );
+  return <StepHead {...at} place={t('nav.radar')} of={STEPS.length} />;
 }
 
 /** What was said decides how far this can go, so nothing else has to be kept: it opens where it was left. */

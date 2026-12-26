@@ -23,6 +23,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `pnpm push:keys <contact>` | makes the keys of the notices on the phone, once, in `.env.push` |
 | `pnpm premium grant\|revoke <email>` | premium access given by the owner |
 | `pnpm assistant on\|off\|status` | turns the assistant on, with the most it may cost in a month, or off |
+| `pnpm shop:notice <address> <key> <what>` | sends a made-up order of a shop to the local app |
 | `pnpm assistant:check` | tries the assistant with the real providers, or the ads it writes with `--drafts`; it costs money, so it asks for `--spend` |
 
 ## Where things live
@@ -34,6 +35,7 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `src/ledger/`, `src/orders/`, `src/products/` | the Money place: the entries of each month and the panel that records anything, the orders, and what both are about |
 | `src/ask/` | asking the app from any screen, by text or voice, and its answers |
 | `src/import/` | orders, expenses and ads from a file: reading it, understanding its columns, and saying what it will bring |
+| `src/shop/` | the shop that tells its sales: connecting it step by step, what only the person can answer of its sales, how it goes, and closing it |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
 | `src/market/` | the products a person is thinking of selling: the radar that lists them, the guided check and its answer |
 | `src/lessons/` | what the app learned from the person: what it offers to learn, where it counted, and the list to change it |
@@ -57,6 +59,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 | `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them; `campaign/` writes, checks and compares ads; `known.ts` joins the rows of a person into what those rules need; `readAll.ts` reads every page of a list |
 | `supabase/functions/_shared/assistant/` | the assistant: who may ask, what it may do, and what it may say |
 | `supabase/functions/ask/`, `supabase/functions/draft/` | the servers that start it: for a message, and for the ads of a product |
+| `supabase/functions/_shared/shop/` | what a shop says: reading an order, sharing its total among its products, and who may tell one |
+| `supabase/functions/shopify/` | the server that listens to the shops |
 | `supabase/functions/send-push/` | the server that sends the notices to the phones |
 | `supabase/tests/` | database tests, in pgTAP |
 | `supabase/templates/` | the sign-in email, in Spanish and English |

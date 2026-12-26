@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(49);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -29,7 +29,7 @@ create function pg_temp.orders(p_name text, p_many integer, p_state text, p_plac
 $$;
 -- Wednesday 23 December, ten in the morning in Bogotá, unless it says otherwise.
 create function pg_temp.look(p_now timestamptz default '2026-12-23 15:00+00') returns void language sql as $$
-  select private.make_notices('11111111-1111-1111-1111-111111111111', p_now);
+  select private.make_notices('11111111-1111-1111-1111-111111111111', p_now), private.make_shop_notice('11111111-1111-1111-1111-111111111111', p_now);
 $$;
 create view pg_temp.mine as select * from public.notices where user_id = '11111111-1111-1111-1111-111111111111';
 create function pg_temp.said(p_kind text) returns text language sql as $$
@@ -108,6 +108,74 @@ select results_eq($$ select n from pg_temp.mine where kind = 'late' order by day
 update public.orders set state = 'delivered', delivered_on = '2026-12-23' where placed_on = '2026-12-17';
 select pg_temp.look('2026-12-24 15:00+00');
 select is((select count(*)::int from pg_temp.mine where kind = 'late'), 2, 'and not when one of them arrives');
+
+-- A shop with something for the person: a sale that waits for an answer, or one that never came.
+create function pg_temp.heard(p_number integer, p_waits text, p_at timestamptz) returns void language sql as $$
+  insert into public.shop_orders (user_id, shop_order, number, name, day, updated_at, currency, state, state_day, lines, waits, is_new, heard_at)
+  values ('11111111-1111-1111-1111-111111111111', p_number::text, p_number, p_number::text, '2026-12-20', p_at, 'COP', 'placed', '2026-12-20', '[]', p_waits, true, p_at);
+$$;
+create function pg_temp.told_shop() returns text language sql as $$ select coalesce(string_agg(day || ' ' || n, ', ' order by day, n), '') from pg_temp.mine where kind = 'shop'; $$;
+insert into public.shops (user_id, since) values ('11111111-1111-1111-1111-111111111111', '2026-12-01');
+select pg_temp.heard(1001, null, '2026-12-23 09:00+00');
+select pg_temp.look();
+select is(pg_temp.told_shop(), '', 'a shop with nothing to ask is not told');
+select pg_temp.heard(1002, 'product', '2026-12-23 14:00+00'), pg_temp.heard(1003, 'same', '2026-12-23 14:00+00'), pg_temp.heard(1004, 'currency', '2026-12-23 14:00+00');
+select pg_temp.look();
+select is(pg_temp.told_shop(), '2026-12-23 2', 'what waits for an answer is told together, and what is in dollars has none to give');
+select pg_temp.heard(1005, 'product', '2026-12-23 16:00+00');
+select pg_temp.look('2026-12-23 17:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2', 'once a day at most');
+select pg_temp.look('2026-12-24 15:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3', 'the next day, with the new one');
+select pg_temp.look('2026-12-25 15:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3', 'and not again for the same ones');
+update public.shop_orders set waits = null where user_id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.heard(1008, null, '2026-12-25 16:00+00');
+select pg_temp.look('2026-12-25 19:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3', 'a hole in the row may still be on its way');
+select pg_temp.look('2026-12-25 21:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3, 2026-12-25 2', 'four hours later those sales are missing');
+select pg_temp.look('2026-12-26 21:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3, 2026-12-25 2', 'which is told once');
+select pg_temp.heard(1010, null, '2026-12-26 22:00+00');
+update public.profiles set notify_shop = false where user_id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.look('2026-12-27 21:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3, 2026-12-25 2', 'and not if they do not want to know');
+update public.profiles set notify_shop = true where user_id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.look('2026-12-27 21:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3, 2026-12-25 2, 2026-12-27 3', 'one more that is missing is news');
+update public.shops set since = '2026-12-28 00:00+00' where user_id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.heard(7, null, '2026-12-28 10:00+00'), pg_temp.heard(9, null, '2026-12-28 10:00+00');
+select pg_temp.look('2026-12-28 21:00+00');
+select is(pg_temp.told_shop(), '2026-12-23 2, 2026-12-24 3, 2026-12-25 2, 2026-12-27 3, 2026-12-28 1', 'and the numbers of another shop begin again');
+
+-- Or nothing comes any more. Shopify doesn't tell when it deletes a notice, and then no number is missing either.
+delete from public.notices where kind = 'shop';
+delete from public.shop_orders;
+insert into public.entitlements (user_id, granted, granted_note) values ('11111111-1111-1111-1111-111111111111', true, 'test') on conflict (user_id) do update set granted = true;
+update public.shops set since = '2026-12-01', last_at = '2026-12-10 12:00+00';
+select pg_temp.look('2026-12-17 11:00+00');
+select is(pg_temp.told_shop(), '', 'some days with no sale are nothing strange');
+select pg_temp.look('2026-12-17 13:00+00'), pg_temp.look('2026-12-19 13:00+00');
+select is(pg_temp.told_shop(), '2026-12-17 0', 'a whole week is told, once');
+update public.shops set last_at = '2026-12-19 14:00+00';
+select pg_temp.heard(1, 'product', '2026-12-19 14:00+00');
+select pg_temp.look('2026-12-19 15:00+00');
+select pg_temp.heard(2, 'product', '2026-12-19 16:00+00');
+update public.shops set last_at = '2026-12-19 16:00+00', refused_at = '2026-12-19 17:00+00';
+select pg_temp.look('2026-12-19 18:00+00');
+select is(pg_temp.told_shop(), '2026-12-17 0, 2026-12-19 0, 2026-12-19 1', 'so is another key, which lets nothing in');
+select pg_temp.look('2026-12-20 15:00+00');
+select is(pg_temp.told_shop(), '2026-12-17 0, 2026-12-19 0, 2026-12-19 1, 2026-12-20 2', 'and it does not hide a sale that nobody was told about');
+update public.shops set last_at = '2026-12-10 12:00+00', refused_at = null;
+update public.entitlements set granted = false where user_id = '11111111-1111-1111-1111-111111111111';
+delete from public.notices where kind = 'shop';
+delete from public.shop_orders;
+select pg_temp.look('2026-12-21 15:00+00');
+select is(pg_temp.told_shop(), '', 'without premium nothing comes, and it is known why');
+-- Told on days that haven't come yet, so they would go before anything else.
+delete from public.notices where kind = 'shop';
+delete from public.shops;
 
 -- The week, only for who asks.
 select is(pg_temp.said('week'), '', 'the week is not told unless it is asked for');

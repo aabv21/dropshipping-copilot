@@ -12,6 +12,8 @@ import type { NoticeRow } from '../notices/useNotices.ts';
 import type { OrderArgs, OrderRow } from '../orders/useOrders.ts';
 import type { Product } from '../products/useProducts.ts';
 import type { Profile } from '../profile/useProfile.ts';
+import type { NumberRow, SaleRow, ShopProductRow } from '../shop/useSales.ts';
+import type { ShopRow } from '../shop/useShop.ts';
 import type { TimeRow } from '../time/useTime.ts';
 import type { CorrectionRow, TestRow } from '../trials/useTests.ts';
 
@@ -36,7 +38,7 @@ export function entryRow(row: Partial<EntryRow> = {}): EntryRow {
 /** An order as the database keeps it: placed today, unless it says otherwise. */
 export const orderRow = (row: Partial<OrderRow> = {}): OrderRow => ({
   id: crypto.randomUUID(), product_id: 'p-brush', units: 1, amount_minor: 89_900, state: 'placed', placed_on: '2026-12-23',
-  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, campaign_id: null, ad_number: null, ...row,
+  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, campaign_id: null, ad_number: null, shop_number: null, ...row,
 });
 
 /** A product being checked, with nothing found out yet. Its name comes from the product. */
@@ -70,7 +72,17 @@ export const noticeRow = (row: Partial<NoticeRow> = {}): NoticeRow => ({
 export const reversal = (entry: EntryRow, row: Partial<EntryRow> = {}): EntryRow =>
   ({ ...entry, id: crypto.randomUUID(), amount_minor: -entry.amount_minor, main_minor: -entry.main_minor, reverses: entry.id, replaces: null, created_at: new Date().toISOString(), ...row });
 
-interface ImportedOrder { id: string; product: string; units: number; amount: number; day: string; state: OrderRow['state']; state_day: string; shipping: number | null }
+/** What the shop said of an order, made today and already in the accounts, unless it says otherwise. */
+export const saleRow = (number: number, row: Partial<SaleRow> = {}): SaleRow => ({
+  shop_order: String(5_500_000_000 + number), number, name: String(number), day: '2026-12-23', currency: 'COP', state: 'placed', waits: null, like_order: null, lines: [], ...row,
+});
+
+/** A shop that has an address and nothing else yet. */
+export const shopRow = (row: Partial<ShopRow> = {}): ShopRow => ({
+  address: 'a1b2c3d4'.repeat(4), domain: null, since: '2026-12-23T15:00:00Z', created_told_at: null, updated_told_at: null, last_at: null, refused_at: null, has_key: false, ...row,
+});
+
+interface ImportedOrder { id: string; number: string | null; product: string; units: number; amount: number; day: string; state: OrderRow['state']; state_day: string; shipping: number | null }
 
 /**
  * The database as the real client sees it, for one person. `online` cuts the connection, `delay` makes it slow (in ms), `ratesFail` breaks
@@ -80,7 +92,7 @@ interface ImportedOrder { id: string; product: string; units: number; amount: nu
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
     /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>,
     loseAnswer: false, readsHang: false };
 
@@ -130,6 +142,35 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     syncOrder(order);
     return done();
   };
+  const daysOf = (row: OrderRow) => [row.shop_number, row.state, row.placed_on, row.shipped_on, row.delivered_on, row.returned_on, row.cancelled_on].join();
+  /** One order, and those of its parcel. */
+  const moveParcel = (id: string, state: OrderRow['state'], day: string) => {
+    const order = server.orders.find((row) => row.id === id);
+    const rest = order === undefined || order.shop_number === null ? [] : server.orders.filter((row) => row !== order && daysOf(row) === daysOf(order));
+    rest.forEach((row) => { moveOrder(row.id, state, day); });
+    return moveOrder(id, state, day);
+  };
+  const enterSale = (sale: SaleRow) => {
+    sale.lines.forEach(({ product, units, amount }) => {
+      const product_id = server.shopProducts.find(({ shop_product }) => shop_product === product)?.product_id ?? '';
+      if (!server.orders.some((row) => row.shop_number === sale.name && row.product_id === product_id)) server.orders.push(orderRow({ product_id, units, amount_minor: amount, placed_on: sale.day, shop_number: sale.name }));
+    });
+    Object.assign(sale, { waits: null, like_order: null });
+  };
+  const tellProduct = ({ p_shop_product: id, p_product: product_id }: { p_shop_product: string; p_product: string }) => {
+    server.shopProducts = server.shopProducts.map((row) => (row.shop_product === id ? { ...row, product_id } : row));
+    const isKnown = ({ product }: SaleRow['lines'][number]) => server.shopProducts.some(({ shop_product, product_id: known }) => shop_product === product && known !== null);
+    const entered = server.sales.filter(({ waits, lines }) => waits === 'product' && lines.every(isKnown));
+    entered.forEach(enterSale);
+    return json(entered.length);
+  };
+  const tellSame = ({ p_shop_order: id, p_is_same: isSame }: { p_shop_order: string; p_is_same: boolean }) => {
+    const sale = server.sales.find(({ shop_order, waits }) => shop_order === id && waits === 'same');
+    if (sale === undefined) return refused('not_found');
+    if (isSame) server.orders = server.orders.map((row) => (row.id === sale.like_order ? { ...row, shop_number: sale.name } : row));
+    enterSale(sale);
+    return done();
+  };
   const saveOrder = (args: OrderArgs) => {
     const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null, campaign_id: args.p_campaign ?? null, ad_number: args.p_ad ?? null };
     let order = server.orders.find(({ id }) => id === args.p_id);
@@ -140,17 +181,32 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     return done();
   };
   /** What `import_orders` does with each one. Its limits and its days are checked in the tests of the database. */
-  const importOrder = (row: ImportedOrder) => {
-    const before = server.orders.find(({ id }) => id === row.id);
+  const importOrder = (row: ImportedOrder, isShop: boolean) => {
     const ahead = { placed: ['shipped', 'delivered', 'returned', 'cancelled'], shipped: ['delivered', 'returned', 'cancelled'], delivered: ['returned'], returned: [], cancelled: [] } as Record<OrderRow['state'], string[]>;
-    if (before !== undefined && !ahead[before.state].includes(row.state)) return { id: row.id, done: 'kept' };
-    if (before === undefined) server.orders.push(orderRow({ id: row.id, product_id: row.product, units: row.units, amount_minor: row.amount, placed_on: row.day }));
-    if (row.state !== 'placed') moveOrder(row.id, row.state, row.state_day);
-    if (row.shipping !== null) server.entries.push(entryRow({ type: 'shipping', day: row.day, amount_minor: row.shipping, main_minor: row.shipping, order_id: row.id, product_id: row.product }));
-    return { id: row.id, done: before === undefined ? 'saved' : 'moved' };
+    const same = server.orders.filter(({ id }) => id === row.id);
+    // By its number: its own product in the file of the shop, and the whole parcel in the one of a supplier.
+    const known = same.length > 0 ? same : server.orders.filter(({ id, shop_number, product_id }) => row.number !== null && shop_number === row.number && (isShop ? product_id === row.product : server.fromShop.has(id)));
+    const about = known.length > 0 ? known : [orderRow({ id: row.id, product_id: row.product, units: row.units, amount_minor: row.amount, placed_on: row.day, shop_number: row.number })];
+    if (known.length === 0) server.orders.push(...about);
+    if (isShop) about.forEach(({ id }) => { server.fromShop.add(id); });
+    const moved = about.filter(({ state }) => ahead[state].includes(row.state));
+    const isBehind = moved.length === 0 && about.some(({ state }) => state !== row.state);
+    moved.forEach(({ id }) => { moveOrder(id, row.state, row.state_day); });
+    const [first] = about;
+    const shipping = first === undefined || about.some(({ id }) => server.entries.some(({ order_id, type }) => order_id === id && type === 'shipping')) ? null : row.shipping;
+    if (first !== undefined && shipping !== null) server.entries.push(entryRow({ type: 'shipping', day: row.day, amount_minor: shipping, main_minor: shipping, order_id: first.id, product_id: first.product_id }));
+    return { id: row.id, shipping, done: known.length === 0 ? 'saved' : moved.length > 0 || shipping !== null ? 'moved' : isBehind ? 'stays' : 'kept' };
+  };
+  const importOrders = ({ p_orders, p_is_shop, p_look }: { p_orders: ImportedOrder[]; p_is_shop: boolean; p_look: boolean }) => {
+    const before = structuredClone({ orders: server.orders, entries: server.entries, fromShop: server.fromShop });
+    const told = p_orders.map((row) => importOrder(row, p_is_shop));
+    if (p_look) Object.assign(server, before);
+    return json(told);
   };
   const findOrders = (search: URLSearchParams) => {
     const [from = '', to = ''] = search.get('or')?.match(/\d{4}-\d\d-\d\d/g) ?? [];
+    const number = search.get('shop_number');
+    if (number !== null) return server.orders.filter(({ shop_number }) => number === `eq.${String(shop_number)}`);
     const products = search.get('product_id');
     if (products !== null) return server.orders.filter((order) => products.includes(order.product_id) && order.placed_on >= (search.get('placed_on')?.slice(4) ?? ''));
     return server.orders.filter((order) => (search.has('id') ? search.get('id') === `eq.${order.id}`
@@ -187,15 +243,39 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const order = searchParams.get('order_id');
       const products = searchParams.get('product_id');
       if (products !== null) return Promise.resolve(page(server.entries.filter((row) => row.product_id !== null && products.includes(row.product_id) && row.day >= from), searchParams));
-      return Promise.resolve(page(server.entries.filter((row) => (order === null ? row.day >= from && row.day <= to : order === `eq.${row.order_id ?? ''}`)), searchParams));
+      return Promise.resolve(page(server.entries.filter((row) => (order === null ? row.day >= from && row.day <= to : row.order_id !== null && order.includes(row.order_id))), searchParams));
     }
     if (path === '/rest/v1/orders') return Promise.resolve(page(findOrders(searchParams), searchParams));
     if (path === '/rest/v1/rpc/save_order') return Promise.resolve(saveOrder(body as OrderArgs));
     if (path === '/rest/v1/rpc/set_order_state') {
       const move = body as { p_order_id: string; p_state: OrderRow['state']; p_day: string };
-      return Promise.resolve(moveOrder(move.p_order_id, move.p_state, move.p_day));
+      return Promise.resolve(moveParcel(move.p_order_id, move.p_state, move.p_day));
     }
-    if (path === '/rest/v1/rpc/import_orders') return Promise.resolve(json((body as { p_orders: ImportedOrder[] }).p_orders.map(importOrder)));
+    if (path === '/rest/v1/rpc/import_orders') return Promise.resolve(importOrders(body as Parameters<typeof importOrders>[0]));
+    if (path === '/rest/v1/shops') return Promise.resolve(json(server.shop === null ? [] : [server.shop]));
+    if (path === '/rest/v1/shop_orders') return Promise.resolve(page(server.sales.filter(({ waits, day }) => (searchParams.has('waits') ? waits !== null : day >= from)), searchParams));
+    if (path === '/rest/v1/shop_products') return Promise.resolve(page(server.shopProducts, searchParams));
+    if (path === '/rest/v1/rpc/shop_row') return Promise.resolve(json(server.shopNumbers));
+    if (path === '/rest/v1/rpc/tell_product') return Promise.resolve(tellProduct(body as Parameters<typeof tellProduct>[0]));
+    if (path === '/rest/v1/rpc/tell_same') return Promise.resolve(tellSame(body as Parameters<typeof tellSame>[0]));
+    if (path === '/rest/v1/rpc/not_sales') {
+      const { p_numbers: told } = body as { p_numbers: number[] };
+      server.shopNumbers = server.shopNumbers.map((row) => (told.includes(row.number) ? { ...row, state: 'no_sale' } : row));
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/rpc/open_shop') return Promise.resolve(server.premium ? json((server.shop ??= shopRow()).address) : refused('premium_only'));
+    if (path === '/rest/v1/rpc/save_shop_key') {
+      const { p_key: key } = body as { p_key: string };
+      if (!/^[!-~]{8,200}$/.test(key.trim())) return Promise.resolve(refused('bad_key'));
+      if (server.shop === null) return Promise.resolve(refused('not_found'));
+      server.shop = { ...server.shop, has_key: true, refused_at: null, ...(server.shopKey !== key.trim() && { created_told_at: null, updated_told_at: null }) };
+      server.shopKey = key.trim();
+      return Promise.resolve(done());
+    }
+    if (path === '/rest/v1/rpc/close_shop') {
+      server.shop = server.shopKey = null;
+      return Promise.resolve(done());
+    }
     if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/assistant_status') return Promise.resolve(json(server.assistant));
     if (path === '/functions/v1/draft') return Promise.resolve(server.write(body as DraftAsked)).then((reply) => json(reply));

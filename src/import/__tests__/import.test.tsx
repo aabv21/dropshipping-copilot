@@ -56,7 +56,9 @@ test('brings the orders of a file, after showing what it understood', async () =
   expect(fresh.text()).toContain('El archivo no dice qué día llegó o volvió cada uno, así que se anotan con la fecha del pedido.');
   const others = await card('El otro');
   expect(told(others.getByRole('table'))).toEqual(['Fila 5: No tiene una fecha que se entienda']);
-  expect(server.calls.filter(({ method }) => method === 'POST')).toEqual([]);
+  // It only looked.
+  expect(server.calls.filter(({ method }) => method === 'POST').map(({ body }) => (body as { p_look?: boolean }).p_look)).toEqual([true]);
+  expect([server.orders, server.products.length]).toEqual([[], 1]);
 
   await press('Traer 3 pedidos');
   expect(await screen.findByRole('heading', { name: 'Listo: entraron 3 pedidos' })).toHaveFocus();
@@ -79,7 +81,8 @@ test('the same file again brings nothing, and a later one only what changed', as
 
   await press('Volver a las columnas');
   await bring(csv(line(1), line(2)));
-  expect((await card('Los otros 2')).text()).toContain('1 cambió desde la última vez');
+  expect((await card('Ahora sabes cómo terminaron')).text()).toContain('1De los 2 que tiene el archivo. Ya los tenías.');
+  expect((await card('El otro')).text()).toContain('1 ya lo tenías');
   await press('Actualizar 1 pedido');
   expect(await screen.findByRole('heading', { name: 'Listo: se actualizó 1 pedido' })).toBeInTheDocument();
   expect(server.orders.map(({ state }) => state)).toEqual(['delivered', 'delivered']);
@@ -142,6 +145,42 @@ test('expenses: what each one was, and in which product', async () => {
     ['ad_spend', '2026-12-03', 35_000, 'p-1', 'Prueba 1'], ['ad_spend', '2026-12-04', 36_000, null, 'Prueba 1'],
   ]);
   expect(screen.getByRole('link', { name: 'Ver las cuentas' })).toHaveAttribute('href', '/ledger');
+});
+
+/** The products take their time to be read, until what it gives is called. */
+function slowProducts() {
+  const { fetch: real } = globalThis;
+  let arrive = () => undefined as unknown;
+  const wait = new Promise((resolve) => { arrive = () => { resolve(null); }; });
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    if (String(input instanceof Request ? input.url : input).includes('/products?')) await wait;
+    return real(input, init);
+  });
+  return () => { arrive(); };
+}
+
+test('going on before the products were read waits for them, instead of saying that they failed', async () => {
+  fakeServer(profile).products = [{ id: 'p-brush', name: 'Cepillo' }];
+  const arrived = slowProducts();
+  open('/ledger/import');
+  await choose(csv(line(1, { day: '2026-12-03', product: 'Cepillo' })));
+  await press('Seguir');
+  expect(screen.queryByRole('alert')).toBeNull();
+  arrived();
+  expect(await screen.findByRole('button', { name: 'Traer 1 pedido' })).toBeInTheDocument();
+});
+
+test('and stops at a product that has to be asked about', async () => {
+  fakeServer(profile).products = [{ id: 'p-brush', name: 'Cepillo para gatos' }];
+  const arrived = slowProducts();
+  open('/ledger/import');
+  await choose(csv(line(1, { day: '2026-12-03', product: 'Cepillo gatos' })));
+  await press('Seguir');
+  arrived();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Di de qué producto son.');
+  expect(screen.queryByRole('button', { name: 'Traer 1 pedido' })).toBeNull();
+  await press('Seguir');
+  expect(await screen.findByRole('button', { name: 'Traer 1 pedido' })).toBeInTheDocument();
 });
 
 test('when the connection drops halfway it says how many entered, and the rest can follow', async () => {

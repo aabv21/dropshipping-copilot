@@ -14,8 +14,9 @@ import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { OrderForm } from './OrderForm.tsx';
-import { NEXT, sinceDay, stepBack } from './steps.ts';
-import type { OrderRow } from './useOrders.ts';
+import { OtherParts } from './OtherParts.tsx';
+import { isSameParcel, NEXT, sinceDay, stepBack } from './steps.ts';
+import { type OrderRow, useParts } from './useOrders.ts';
 
 export type Move = (order: OrderRow, state: OrderState, day: string) => Promise<MessageKey | null>;
 
@@ -38,7 +39,7 @@ function Steps({ order }: { order: OrderRow }) {
     <ol className="steps">
       {done.map(([state, day]) => <li key={state} className="done"><strong>{t(`order.step.${state}`)}</strong><p className="muted">{dayName(day, locale)}</p></li>)}
       {order.state === 'placed' && <li><strong>{t('order.step.send')}</strong></li>}
-      {order.state === 'shipped' && <li><strong>{t('order.step.end')}</strong></li>}
+      {order.state === 'shipped' && <li><strong>{t('order.step.end')}</strong>{order.shop_number !== null && <p className="muted">{t('order.step.end.shop')}</p>}</li>}
     </ol>
   );
 }
@@ -107,9 +108,13 @@ function ReturnCost({ order, day, onDone }: { order: OrderRow; day: string; onDo
 }
 
 /** One order: where it is, what it cost, and everything that can be done with it. */
-export function OrderSheet({ order, product, move, onClose }: { order: OrderRow; product: string; move: Move; onClose: () => void }) {
+export function OrderSheet({ order, nameOf, move, onClose }: { order: OrderRow; nameOf: (product: string) => string; move: Move; onClose: () => void }) {
   const { locale, t } = useI18n();
-  const { data: entries } = useOrderEntries(order.id);
+  const product = nameOf(order.product_id);
+  const { data: entries } = useOrderEntries([order.id]);
+  const { data: parts = [], isPending: isAlone } = useParts(order);
+  const parcel = parts.filter((other) => isSameParcel(order, other));
+  const { data: entriesOfRest } = useOrderEntries(order.returned_on === null ? [] : parcel.map(({ id }) => id));
   const { data: campaigns = [] } = useCampaigns();
   const from = campaigns.find(({ id }) => id === order.campaign_id)?.ads.find(({ number }) => number === order.ad_number);
   const { busy, error, run } = useTask<MessageKey>();
@@ -133,18 +138,21 @@ export function OrderSheet({ order, product, move, onClose }: { order: OrderRow;
   const previous = stepBack(order);
   const next = NEXT[order.state];
   const open = order.state === 'placed' || order.state === 'shipped';
-  const asksReturn = order.returned_on !== null && entries !== undefined && !costsOf(entries).some(([type]) => type === 'return_shipping');
+  // A parcel comes back once, whatever it brings. While the rest isn't known, it isn't asked.
+  const ofParcel = order.shop_number === null || (!isAlone && parcel.length === 0) ? [] : entriesOfRest;
+  const asksReturn = order.returned_on !== null && entries !== undefined && ofParcel !== undefined && !costsOf([...entries, ...ofParcel]).some(([type]) => type === 'return_shipping');
   return (
     <Sheet title={order.state === 'returned' ? t('back.title') : product} onClose={onClose}>
       {order.state === 'returned' && <p>{t('back.what')}</p>}
       <div className="row">
         <p className="muted long">
-          {order.state === 'returned' && `${product}. `}{t(order.units === 1 ? 'order.units.one' : 'order.units.other', { n: order.units })}{order.note !== null && `. ${order.note}`}
+          {order.state === 'returned' && `${product}. `}{t(order.units === 1 ? 'order.units.one' : 'order.units.other', { n: order.units })}{order.shop_number !== null && `. ${t('order.number', { number: order.shop_number })}`}{order.note !== null && `. ${order.note}`}
         </p>
         <strong className="num">{formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)}</strong>
       </div>
       {from !== undefined && <p>{t('order.ad.from', { n: from.number, ad: t(`camp.angle.${from.angle}`) })}</p>}
       {asksReturn && order.returned_on !== null && <ReturnCost order={order} day={order.returned_on} onDone={onClose} />}
+      {parts.length > 1 && <OtherParts parts={parts} parcel={parcel} nameOf={nameOf} />}
       <Steps order={order} />
       {next.length > 0 && (
         <div className="form">

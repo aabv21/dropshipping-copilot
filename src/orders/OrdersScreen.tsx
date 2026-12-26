@@ -10,11 +10,13 @@ import { MoneyTop, MonthLinks, RecordLinks } from '../ledger/MoneyTop.tsx';
 import { address, useMonth } from '../ledger/place.ts';
 import { RecordSheet } from '../ledger/RecordSheet.tsx';
 import { useProducts } from '../products/useProducts.ts';
+import { useShopNeeds } from '../shop/useSales.ts';
+import { Waiting } from '../shop/Waiting.tsx';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { ICON, type Move, OrderSheet } from './OrderSheet.tsx';
-import { daysBetween, isLate, NEXT, sinceDay } from './steps.ts';
+import { daysBetween, isLate, isSameParcel, NEXT, sinceDay } from './steps.ts';
 import { type OrderRow, useOpenOrders, useOrder, useOrders, useWriteOrder } from './useOrders.ts';
 
 function OrderItem({ order, product, to, children }: { order: OrderRow; product: string; to: string; children?: ReactNode }) {
@@ -27,7 +29,7 @@ function OrderItem({ order, product, to, children }: { order: OrderRow; product:
         <Link to={to} preventScrollReset><strong>{product}</strong></Link>
         <span className="num">{formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)}</span>
       </div>
-      <p className="muted small long">{t(`order.on.${order.state}`, { ago, day: dayName(day, locale) })}{order.note !== null && ` ${order.note}`}</p>
+      <p className="muted small long">{t(`order.on.${order.state}`, { ago, day: dayName(day, locale) })}{order.shop_number !== null && ` ${t('order.number', { number: order.shop_number })}.`}{order.note !== null && ` ${order.note}`}</p>
       {children}
     </li>
   );
@@ -75,25 +77,28 @@ export function OrdersScreen() {
   const waiting = useOpenOrders();
   const { from, to } = daysOf(month);
   const ofMonth = useOrders({ from, to });
+  const { query: ofShop } = useShopNeeds();
   const { data: products = [] } = useProducts();
   const names = new Map(products.map(({ id, name }) => [id, name]));
-  const productOf = (order: OrderRow) => names.get(order.product_id) ?? t('order.one');
+  const nameOf = (product: string) => names.get(product) ?? t('order.one');
 
-  const listed = [...(waiting.data ?? []), ...(ofMonth.data ?? [])].find(({ id }) => id === openId);
+  const all = [...(waiting.data ?? []), ...(ofMonth.data ?? [])];
+  const listed = all.find(({ id }) => id === openId);
   const alone = useOrder(openId ?? '', openId !== null && openId !== 'new' && listed === undefined && waiting.isSuccess && ofMonth.isSuccess);
   const opened = listed ?? alone.data ?? undefined;
 
   const { busy, error, run } = useTask<MessageKey>();
-  const [moved, setMoved] = useState<{ order: OrderRow; state: OrderState; day: string } | null>(null);
+  const [moved, setMoved] = useState<{ order: OrderRow; state: OrderState; day: string; /** The other products of its parcel. */ along: string[] } | null>(null);
 
   const here = (open?: string) => address('/ledger/orders', { month, ...(showsDone && { show: 'done' }), ...(open !== undefined && { open }) });
   const goTo = (open?: string) => { void navigate(here(open), { replace: true, preventScrollReset: true }); };
   const { move: write } = useWriteOrder();
   const move: Move = async (order, state, day) => {
+    const along = [...new Set(all.filter((other) => isSameParcel(order, other)).map(({ product_id }) => nameOf(product_id)))];
     const failure = await write(order.id, state, day);
     if (failure !== null) return failure;
     const undoes = state === 'placed' || (state === 'shipped' && order.state !== 'placed') || (state === 'delivered' && order.state === 'returned');
-    setMoved(undoes || state === 'returned' ? null : { order, state, day });
+    setMoved(undoes || state === 'returned' ? null : { order, state, day, along });
     // Coming back has a question of its own: what it cost. Any other change closes its own panel, never another's.
     if (state === 'returned') goTo(order.id);
     else if (openId === order.id) goTo();
@@ -113,7 +118,7 @@ export function OrdersScreen() {
       {why !== undefined && <p className="muted small">{why}</p>}
       <ul className="list">
         {orders.map((order) => (
-          <OrderItem key={order.id} order={order} product={productOf(order)} to={here(order.id)}><Moves order={order} move={move} /></OrderItem>
+          <OrderItem key={order.id} order={order} product={nameOf(order.product_id)} to={here(order.id)}><Moves order={order} move={move} /></OrderItem>
         ))}
       </ul>
     </section>
@@ -122,20 +127,21 @@ export function OrdersScreen() {
   return (
     <>
       <MoneyTop><RecordLinks to={here('new')} /></MoneyTop>
-      <DataNotice query={showsDone ? ofMonth : waiting} />
+      <DataNotice query={showsDone ? ofMonth : ofShop.isError && !waiting.isError ? ofShop : waiting} />
       {moved !== null && (
         <div className="notice pinned" role="status">
-          <p>{t(`order.moved.${moved.state}`, { product: productOf(moved.order), day: moved.day === today ? t('day.now') : t('day.on', { day: dayName(moved.day, locale) }) })}</p>
+          <p>{t(`order.moved.${moved.state}`, { product: nameOf(moved.order.product_id), day: moved.day === today ? t('day.now') : t('day.on', { day: dayName(moved.day, locale) }) })}{moved.along.length > 0 && ` ${t('order.moved.along', { products: new Intl.ListFormat(REGION[locale]).format(moved.along) })}`}</p>
           <button type="button" className="btn quiet" aria-disabled={busy} onClick={() => { void run(() => move(moved.order, moved.order.state, sinceDay(moved.order))); }}>{t('order.undo')}</button>
         </div>
       )}
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
       <div className="columns">
         <div className="lists">
+          {!showsDone && <Waiting nameOf={nameOf} />}
           {showsDone ? ofMonth.data !== undefined && (ended.length === 0 ? <p>{t('orders.done.none', { month: monthName(month, locale) })}</p> : (
             <section className="card">
               <h2>{t('orders.done.all')}</h2>
-              <ul className="list">{ended.map((order) => <OrderItem key={order.id} order={order} product={productOf(order)} to={here(order.id)} />)}</ul>
+              <ul className="list">{ended.map((order) => <OrderItem key={order.id} order={order} product={nameOf(order.product_id)} to={here(order.id)} />)}</ul>
             </section>
           )) : waiting.data !== undefined && (open.length === 0 ? <p>{t('orders.empty')}</p> : (
             <>
@@ -166,7 +172,7 @@ export function OrdersScreen() {
         </div>
       </div>
       {openId === 'new' && <RecordSheet type="sale" product={params.get('product')} onClose={() => { goTo(); }} />}
-      {opened !== undefined && <OrderSheet key={opened.id} order={opened} product={productOf(opened)} move={move} onClose={() => { goTo(); }} />}
+      {opened !== undefined && <OrderSheet key={opened.id} order={opened} nameOf={nameOf} move={move} onClose={() => { goTo(); }} />}
     </>
   );
 }

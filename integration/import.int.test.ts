@@ -44,3 +44,18 @@ test('two people with the same report don\'t touch each other', async () => {
   expect(doneBy(await leo.rpc('import_orders', { p_orders: rows.map((row) => ({ ...row, product: mine })) }))).toEqual(['saved']);
   expect(await count('orders', leo)).toBe(200);
 });
+
+test('a shop and a supplier telling the same sales at once leave one of each', async () => {
+  const day = '2025-11-03';
+  const sales = Array.from({ length: 50 }, (_, index) => ({ number: String(5000 + index), product, units: 1, amount: 99_900, day, state: 'shipped', state_day: day }));
+  const shop = sales.map((row) => ({ ...row, id: crypto.randomUUID() }));
+  const supplier = sales.map((row) => ({ ...row, id: crypto.randomUUID(), day: '2025-11-04', state: 'delivered', state_day: '2025-11-08', shipping: 14_500 }));
+  const answers = await Promise.all([ana.rpc('import_orders', { p_orders: shop, p_is_shop: true }), ana.rpc('import_orders', { p_orders: supplier }), ana.rpc('import_orders', { p_orders: shop, p_look: true, p_is_shop: true }), ana.rpc('import_orders', { p_orders: supplier })]);
+  expect(answers.map(({ error }) => error)).toEqual([null, null, null, null]);
+  const { data: orders } = await ana.from('orders').select('id, state, amount_minor').in('shop_number', sales.map(({ number }) => number)).throwOnError();
+  expect(orders).toHaveLength(50);
+  expect(new Set(orders.map(({ state }) => state))).toEqual(new Set(['delivered']));
+  const { data: entries } = await ana.from('ledger_entries').select('type, main_minor').in('order_id', orders.map(({ id }) => id)).throwOnError();
+  expect(entries.filter(({ type }) => type === 'sale').reduce((sum, { main_minor }) => sum + main_minor, 0)).toBe(50 * 99_900);
+  expect(entries.filter(({ type }) => type === 'shipping')).toHaveLength(50);
+});

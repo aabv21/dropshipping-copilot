@@ -26,10 +26,11 @@ export const useEntries = ({ from, to }: Period) => useQuery({
   queryFn: ({ signal }) => readAll<EntryRow>((first, last) => select().gte('day', from).lte('day', to).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
 });
 
-/** Every entry of an order, whichever month it is in. */
-export const useOrderEntries = (orderId: string) => useQuery({
-  queryKey: [...ENTRIES, 'order', orderId],
-  queryFn: ({ signal }) => readAll<EntryRow>((first, last) => select().eq('order_id', orderId).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
+/** Every entry of some orders, whichever month it is in. */
+export const useOrderEntries = (orderIds: readonly string[]) => useQuery({
+  queryKey: [...ENTRIES, 'order', ...orderIds],
+  enabled: orderIds.length > 0,
+  queryFn: ({ signal }) => readAll<EntryRow>((first, last) => select().in('order_id', orderIds).order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
 });
 
 /** Every entry of some products since a day. */

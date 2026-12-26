@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 
 import type { OrderState, Period } from '../../supabase/functions/_shared/kpis.ts';
 import { readAll } from '../../supabase/functions/_shared/readAll.ts';
+import { moveDay } from '../i18n/dates.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { failureOf } from '../ledger/failure.ts';
 import { ENTRIES } from '../ledger/useEntries.ts';
@@ -12,11 +13,11 @@ import { readAgain } from '../lib/readAgain.ts';
 import { supabase } from '../lib/supabase.ts';
 
 export type OrderArgs = Database['public']['Functions']['save_order']['Args'];
-export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user_id' | 'state' | 'created_at' | 'updated_at'> & { state: OrderState };
+export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user_id' | 'state' | 'created_at' | 'updated_at' | 'told_minor' | 'told_product' | 'told_order'> & { state: OrderState };
 
 /** Where every list of orders is kept. */
 export const ORDERS = ['orders'];
-const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note, campaign_id, ad_number';
+const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note, campaign_id, ad_number, shop_number';
 
 const select = () => supabase.from('orders').select(COLUMNS, { count: 'exact' });
 
@@ -47,6 +48,17 @@ export const useOrder = (id: string, wanted: boolean) => useQuery({
   queryKey: [...ORDERS, 'one', id],
   enabled: wanted,
   queryFn: async ({ signal }) => (await readAll<OrderRow>(() => select().eq('id', id).abortSignal(signal).throwOnError()))[0] ?? null,
+});
+
+/** Another shop of the same person begins its numbers again. */
+const SAME_SALE_DAYS = 30;
+
+/** Every product of the order of a shop that this one is a part of, itself included. */
+export const useParts = ({ shop_number: number, placed_on: day }: OrderRow) => useQuery({
+  queryKey: [...ORDERS, 'parts', number, day],
+  enabled: number !== null,
+  queryFn: ({ signal }) => readAll<OrderRow>((first, last) => select().eq('shop_number', number ?? '').gte('placed_on', moveDay(day, -SAME_SALE_DAYS)).lte('placed_on', moveDay(day, SAME_SALE_DAYS))
+    .order('created_at').order('id').range(first, last).abortSignal(signal).throwOnError()),
 });
 
 /** Both are harmless to repeat. When it was done they wait a little for the lists, so an order is rarely in two states on screen. */

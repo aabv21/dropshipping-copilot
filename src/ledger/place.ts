@@ -7,7 +7,7 @@ const MONTH = /^20\d\d-(?:0[1-9]|1[0-2])$/;
 const thisMonth = () => dayOf(new Date()).slice(0, 7);
 
 /** The month, the view and the open panel are part of the address, so the back button of a phone closes a panel and a link can open it. */
-export function address(path: '/ledger' | '/ledger/orders', { month = thisMonth(), ...rest }: { month?: string; week?: string; product?: string; show?: 'done'; open?: string } = {}): string {
+export function address(path: '/ledger' | '/ledger/orders', { month = thisMonth(), ...rest }: { month?: string; week?: string; product?: string; show?: 'done'; open?: string; is?: string; same?: string } = {}): string {
   const params = new URLSearchParams({ ...(month !== thisMonth() && { month }), ...rest });
   return params.size === 0 ? path : `${path}?${params.toString()}`;
 }

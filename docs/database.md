@@ -22,7 +22,10 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `ads` | the three ads of a campaign: what they say, who wrote them, what the app proposed then, and what each one spent | read, add and change theirs |
 | `corrections` | where the person said the app was wrong about a product, or the assistant about an ad | read and add theirs |
 | `lessons` | what the app learned from them, or what they said it shouldn't: rules that move the score and reminders that don't. 200 at most | read, add, change and delete theirs |
-| `notices` | what they were told: a test near its limit, orders that take long, a result, a week. No amounts and no names | read theirs, and say that they saw them |
+| `notices` | what they were told: a test near its limit, orders that take long, a result, a week, sales of the shop that aren't in the accounts. No amounts and no names | read theirs, and say that they saw them |
+| `shops` | the shop that tells its sales: the address where it writes, and when each notice came. The key it signs with isn't here | read theirs; change it with the functions of [the shop](#the-shop) |
+| `shop_products` | which product of theirs is each one of the shop | read theirs; `tell_product` says it |
+| `shop_orders` | what the shop said last of each order, and what it waits for. Nothing about who bought it | read theirs; `tell_same` answers |
 | `assistant_days` | how many messages a person wrote to the assistant each day, and how many times it wrote ads for them (`kind`), how many were given back, and what they cost. Never what they said | read theirs |
 
 Rules that aren't obvious from the columns:
@@ -50,10 +53,10 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 | Function | What it does |
 |---|---|
 | `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product |
-| `set_order_state` | moves it: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
+| `set_order_state` | moves it, and the rest of its parcel: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
-| `import_orders` | adds up to 200 orders that come from a file, or moves ahead the ones it already had |
+| `import_orders` | adds up to 200 orders that come from a file, or moves ahead the ones it already had. With `p_look` it only says what it would do |
 
 - **A correction adds two rows.** A reversal takes away what the entry added, on the same day, and points at it with `reverses`. The new entry points at it with `replaces`. So the period with the mistake is the one that gets fixed, and the history stays.
 - **A total is a sum of `main_minor`.** That column is the amount in pesos, rounded once, when it was written. `amount_minor` and `currency` are what the person typed. Both are positive except in a reversal; the type says whether it is income or a cost.
@@ -67,7 +70,15 @@ Nothing in it is changed or erased, not even by the server. Five functions write
   | returned without being delivered | nothing |
 
   Going back, or changing the price or the product, corrects those rows the same way. The costs of an order follow its product.
-- **An order from a file never undoes what the person did.** The app gives the same order the same id each time. `import_orders` answers what it did with each one: `saved` if it is new, `moved` if the file has it further ahead, and `kept` otherwise. One that arrived can only come back, and nothing else goes back or changes its price or its product. Its shipping is written when it leaves, once. One order it refuses stops them all.
+- **An order from a file never undoes what the person did.** The app gives the same order the same id each time. `import_orders` answers what it did with each one: `saved` if it is new, `moved` if the file has it further ahead, `kept` if it was already like that, and `stays` if the app says something else, which is left as it is. One that arrived can only come back, and nothing else goes back or changes its price or its product. Its shipping is written when it leaves, once. One order it refuses stops them all.
+- **The same sale told three times is one sale.** A shop, the file of a supplier and the person can each tell it, in any order. `private.bring_sale` is the only way in for what a file or a shop tells, and it knows an order by `shop_number`, the number the shop gave it, less than 30 days apart.
+  - An order of the shop with two products is two rows with that number, and their amounts add up to what the customer pays. The supplier tells one parcel, so its row is about all of them, or about one if what it charges is closer to that one.
+  - What a person says of one of them goes for the others that have been in the same place on the same days, because they are one parcel. `isSameParcel` in `src/orders/steps.ts` follows the same rule, to say it first. One that left or came back alone goes on alone.
+  - The amounts are the ones of the shop. The supplier says how it went and what the shipping cost, never the price.
+  - `told_minor` and `told_product` are what was last told. While the order still says that amount, a newer one takes its place; if it says another, the person corrected it, and it stays. One moved to another product is still the same sale.
+  - `told_order` is the id that Shopify gives to the order, when the shop itself told it. A file knows less, for example not which product was given back, so it doesn't write over it. It also tells two shops of one person apart, because every new one begins at the same number. With files only the number is left, so there two shops of the same month can still be taken for one.
+  - A parcel that came back or was cancelled is over. If the supplier sends another one for the same number, it is another sale.
+  - What a person's files and shop bring goes one at a time, with a lock of that person, because two at once would each see that the order isn't there yet.
 - **Links include the owner.** Every foreign key between these tables is `(user_id, …)`, so the database itself refuses a row that points at someone else's.
 - **One unique index per rule.** The primary key is `(user_id, id)`, with no other over `id`. `on conflict` watches a single index, so with two, equal writes at the same instant could fail in the other one after being saved.
 
@@ -107,6 +118,7 @@ What the functions refuse, as the message of the error:
 - **A limit** is told at 80 % and at 100 %. A day of the test with nothing written counts as the amount planned per day: the app can't see the ads, and a day is forgotten more often than it has no ads. Those are marked `guessed`, and they don't stop the real one. `private.limits_reached()` counts it as `mayHaveSpent` in `_shared/outcome.ts`; `integration/notices.int.test.ts` compares both.
 - **A limit that is no longer reached** is deleted, because it was raised or an amount was corrected. If it is reached again, it is told again.
 - **A result** follows the same rule as `phase` in `_shared/outcome.ts`, compared in the same file.
+- **The shop** (`private.make_shop_notice`) is told once a day at most, when a sale waits for an answer or never came, and only if there is something new since the last time: nobody is told twice about what they haven't answered. A phone gets it only while something is still pending. With `n` in 0 it says that nothing comes any more, by `private.shop_stopped()`: a week with no notice, or the last one signed with another key. That is told once for each time it stops, because a shop that was silenced leaves no hole in the numbers.
 - Which day it is depends on `profiles.timezone`. Without one, or with one the database doesn't know, it is Bogotá's.
 - A kind the person turned off isn't written at all.
 
@@ -134,6 +146,25 @@ What it may cost is decided here, before anything that costs. The functions of t
 - The month and the day are Bogotá's, for everyone.
 - `private.assistant_settings` is one row: whether it is on, the limit, and what the month has cost. The cost isn't a sum of the days, because those are erased with each account. Only `manage_assistant()` changes it, from the owner's command.
 - `assistant_status()` is what the app asks to know whether to offer it.
+
+## The shop
+
+`open_shop()` gives the address, only with premium, and `save_shop_key()` keeps the key. It goes to the vault, and `private.shop_keys` says which one it is: no answer and no download has it. Closing the shop or deleting the account deletes it.
+
+`take_shop_order()` is what the function calls for each notice. It keeps the last thing the shop said of the order, by the clock of Shopify, because they come repeated, late and in any order. Then `private.settle_shop_order()` puts it in the accounts or says what it waits for:
+
+| `waits` | Until |
+|---|---|
+| `product` | the person says which product it is. One with the same name enters by itself |
+| `same` | they say whether it is the one they wrote by hand: the same product and day, or up to two days apart with the same price. Of several, it is asked about the one that is most alike (`private.far_from`), whichever came first, and the others enter. If it is, it takes the price of the shop |
+| `currency` | nothing: it isn't in pesos, and the app only adds those |
+
+- The whole order waits, not only one of its products, because its total is shared among all of them. One that is in the accounts already and gets a product that nobody knows goes on with the rest, and only that product waits. What waits isn't in any figure, and the screen says so.
+- Each order written by hand can be only one of the shop.
+- A file that brings a waiting order answers for it, so `import_orders` looks at them again.
+- **`shop_row()`** is the row of numbers of the shop, since it was connected. Shopify numbers its orders one after another, so a hole is a sale that never came. It is the only sign, because Shopify doesn't tell when it stops sending. It begins with the first order made while connected, and before that there is no row: what comes may be about an old one. Each number is `here`, also when a file brought it; `no_sale`, a test or what the person says with `not_sales()`; `missing`; or `soon`, for the four hours that Shopify insists after a later one came. It goes 500 numbers back.
+- Connecting another shop with the same address starts the count again, because its numbers are others.
+- 5,000 new orders a day at most for each person.
 
 ## The dollar rate
 

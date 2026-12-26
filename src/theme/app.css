@@ -108,6 +108,22 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .steps > li::before { content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--text); display: grid; place-items: center; font-weight: 700; }
 .steps > li.done::before { content: '✓'; background: var(--text); color: var(--surface); }
 
+/* What comes in and what is thrown away, one beside the other while they fit. */
+.sorts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1.25rem; }
+.sorts > div { display: grid; gap: .5rem; align-content: start; }
+.sorts ul { display: grid; gap: .25rem; }
+.sorts li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .5rem; }
+.sorts li .icon { margin-top: .125rem; }
+/* The orders of a shop by their number: a hole in the row is one that never came. */
+.tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 3rem), 1fr)); gap: .375rem; }
+.tickets > li { display: grid; place-items: center; min-height: 2.5rem; border-radius: .375rem; background: var(--chart4); font-size: var(--type-caption); font-weight: 560; font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.tickets > .new { background: var(--accent); color: var(--onAccent); }
+.tickets > :is(.missing, .soon, .no_sale) { background: none; border: 1px solid var(--border); }
+.tickets > .soon { border-style: dashed; }
+.tickets > .missing { border: 2px dashed var(--text); }
+.twins { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; }
+.twins > div { display: grid; gap: .25rem; align-content: start; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-control); }
+
 /* The money ruler: the strong color is what the person keeps, the lighter ones where the rest went. */
 [data-part] { background: var(--over, none), var(--c); }
 [data-part='product'] { --c: var(--chart1); }
@@ -420,12 +436,13 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .said { align-content: center; }
   .sheet > .said { align-content: start; }
   .card, fieldset.card { padding: 1.25rem; }
-  /* Two columns of different heights: the row that stretches is the one no card starts and ends in. */
+  /* Two columns of different heights: the second row stretches, under the shortest card. */
   .settings { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto 1fr auto; gap: 1.25rem; align-items: start; }
   .settings > .budget { grid-area: 1 / 2; }
   .settings > .profile { grid-area: 1 / 1 / span 2; }
   .settings > .prefs { grid-area: 3 / 1; }
-  .settings > .account { grid-area: 2 / 2 / span 2; }
+  .settings > .shop { grid-area: 2 / 2; }
+  .settings > .account { grid-area: 3 / 2; }
   .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
   .columns > .side { grid-area: 1 / 2; }
   .columns > .lists { grid-area: 1 / 1; }
