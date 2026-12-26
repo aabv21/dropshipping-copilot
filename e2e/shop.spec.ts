@@ -81,8 +81,10 @@ test('a shop is connected, and its first sale comes in by itself', async ({ page
 test('what the shop cannot say is asked, and only then counts', async ({ page }) => {
   const id = await withPremium(page);
   const roller = crypto.randomUUID();
-  const now = Date.now();
-  const day = new Date(now - 2 * 86_400_000).toISOString().slice(0, 10);
+  // Shopify says the hour of the shop. In UTC, from seven in the evening it is already tomorrow.
+  const inShop = (at: number) => `${new Date(at - 5 * 3_600_000).toISOString().slice(0, 19)}-05:00`;
+  const now = inShop(Date.now());
+  const day = inShop(Date.now() - 2 * 86_400_000).slice(0, 10);
   await admin.from('products').insert({ id: roller, user_id: id, name: 'Rodillo quitapelos' }).throwOnError();
   await admin.from('orders').insert({ id: crypto.randomUUID(), user_id: id, product_id: roller, units: 1, amount_minor: 39_900, state: 'placed', placed_on: day, note: 'Laura, de Cali' }).throwOnError();
   await page.goto('/more/shop');
@@ -96,7 +98,7 @@ test('what the shop cannot say is asked, and only then counts', async ({ page })
   const other = lineOf(90, 'Lámpara Luna 3D con base', '99900.00');
   const order = (number: number, more: object) => shopOrder({ id: 5_500_000_000 + number, order_number: number, name: `#${String(number)}`, created_at: `${day}T12:00:00-05:00`, updated_at: `${day}T12:00:00-05:00`, ...more });
   const both = { line_items: [LAMP_LINE, ROLLER_LINE], total_price: '151800.00', current_total_price: '151800.00' };
-  const sent = { updated_at: new Date(now).toISOString(), fulfillment_status: 'fulfilled', fulfillments: [fulfillment(new Date(now).toISOString())] };
+  const sent = { updated_at: now, fulfillment_status: 'fulfilled', fulfillments: [fulfillment(now)] };
   // The 1042 never comes.
   expect(await Promise.all([
     tell(address, 'orders/create', order(1041, both)), tell(address, 'orders/updated', order(1041, { ...both, ...sent })), tell(address, 'orders/create', order(1043, {})),
