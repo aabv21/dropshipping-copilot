@@ -1,15 +1,17 @@
 # Dropshipping Copilot
 
-A web app, for phone and desktop, that helps someone who sells by dropshipping in Latin America decide what to sell, test it with a loss limit, and know whether it really made money. The name is provisional.
+A web app, for phone and desktop, that helps someone who sells by dropshipping decide what to sell, test it with a loss limit, and know whether it really made money. The name is provisional.
 
 **It works with no outside service connected.** The only thing it needs is its own database and sign-in. Automatic market data, AI and store connections are optional extras, switched off by default.
+
+**It supports the work, it doesn't do it.** Selling, answering customers, shipping and publishing ads happen in the tools each person already uses.
 
 ## Status
 
 The foundation is done. It isn't published yet. Someone with an invitation can:
 
 - sign in with a code sent to their email, with no password;
-- answer five short steps: where they sell, their test budget, their channels, what they like to sell, and their experience;
+- answer four short steps: their test budget, their channels, what they like to sell, and their experience;
 - see how many product tests that budget allows, and change it at any time;
 - record a sale and follow it until it arrives or comes back: it counts as income only when it is delivered, and what it cost is kept with it;
 - record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;

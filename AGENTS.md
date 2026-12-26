@@ -4,7 +4,7 @@ For people and AI agents. `CLAUDE.md` only points here.
 
 ## Project
 
-A web app that helps dropshipping sellers in Latin America choose products, test them with a loss limit, and see their real profit. See [`README.md`](README.md).
+A web app that helps dropshipping sellers choose products, test them with a loss limit, and see their real profit. See [`README.md`](README.md).
 
 ## Commands
 
@@ -71,6 +71,8 @@ A web app that helps dropshipping sellers in Latin America choose products, test
 ## Guardrails
 
 - **Free first.** The app must be complete with no outside service connected. Build the manual path before the integration, and keep the integration off by default.
+- **It supports, it doesn't run the business.** Nothing in it takes orders, answers customers, buys from suppliers or publishes.
+- **It reads as anyone's.** Its searches, currency and rate are Colombia's, the only country for now, but the texts say "your country". Name it only in what the person copies or sends, in what the assistant is told, and in the law of the privacy page. `src/i18n/__tests__/i18n.test.tsx` checks the texts.
 - **Money is whole minor units.** Read it with `parseAmount`, write it with `formatMoney`, and never round what a person typed.
 - **The ledger only grows.** A fix is a reversal plus a new entry, through `correct_entry`. Totals add `main_minor` and come from `kpis.ts`.
 - **Never invent a number.** If a value is missing, the screen says so. Every figure shows where it comes from.

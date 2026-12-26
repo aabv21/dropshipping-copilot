@@ -5,7 +5,7 @@ import type { I18n } from '../i18n/index.ts';
 import type { StepId } from './steps.ts';
 import type { Check } from './useChecks.ts';
 
-/** Where the person sells. */
+/** Where the person sells. The app calls it "your country": its name is only for the message to a supplier. */
 export const HERE = 'CO';
 
 export const countryName = (country: string, { locale }: I18n) => new Intl.DisplayNames(REGION[locale], { type: 'region' }).of(country) ?? country;
@@ -21,15 +21,14 @@ export const signed = (n: number, { locale }: I18n) => new Intl.NumberFormat(REG
 export function sayStep(id: StepId, { observations, origin }: Check, today: string, i18n: I18n): string {
   const { t } = i18n;
   const { trends_origin: there, trends_here: here, amazon, tiktok, offers_here: sold, ads_here: ads } = latest(observations, today);
-  const country = countryName(HERE, i18n);
-  if (id === 'trends') return there === undefined || here === undefined ? '' : `${t(`trend.there.${there.trend}`, { country: inSentence(origin, i18n) })}, ${t(`trend.here.${here.trend}`, { country })}`;
+  if (id === 'trends') return there === undefined || here === undefined ? '' : `${t(`trend.there.${there.trend}`, { country: inSentence(origin, i18n) })}, ${t(`trend.here.${here.trend}`)}`;
   if (id === 'abroad') return amazon === undefined || tiktok === undefined ? '' : `${t(`amazon.${amazon.rank}`)} ${t(tiktok.found ? 'tiktok.yes' : 'tiktok.no')}`;
   if (id === 'offers') {
     if (sold === undefined) return '';
     const prices = { low: pesos(sold.low ?? 0, i18n), high: pesos(sold.high ?? 0, i18n), n: formatNumber(sold.offers, i18n) };
     return t(sold.offers === 0 ? 'offers.none' : sold.offers === 1 ? 'offers.one' : 'offers.other', prices);
   }
-  if (id === 'ads') return ads === undefined ? '' : t(ads.ads === 0 ? 'ads.none' : ads.ads === 1 ? 'ads.one' : 'ads.other', { n: formatNumber(ads.ads, i18n), country });
+  if (id === 'ads') return ads === undefined ? '' : t(ads.ads === 0 ? 'ads.none' : ads.ads === 1 ? 'ads.one' : 'ads.other', { n: formatNumber(ads.ads, i18n) });
   return t('about.done');
 }
 

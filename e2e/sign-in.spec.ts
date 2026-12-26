@@ -29,7 +29,7 @@ test('a wrong code says so, and the right one gets in', async ({ page }) => {
   await page.reload();
   await field.fill(`${code.slice(0, 3)} ${code.slice(3)}`);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: '¿Dónde vendes?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cuánto puedes gastar en probar productos?' })).toBeVisible();
 });
 
 test('on a shared device, the next person sees nothing of the previous one', async ({ page, context }) => {

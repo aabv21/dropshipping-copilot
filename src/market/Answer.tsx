@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/index.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import type { Step } from './steps.ts';
 import type { Check } from './useChecks.ts';
-import { countryName, HERE, inSentence, pesos, signed } from './words.ts';
+import { inSentence, pesos, signed } from './words.ts';
 
 export const LOOK: Record<Verdict['key'], { icon: IconName; tone: string }> = {
   test: { icon: 'check', tone: 'pos' }, promising: { icon: 'star', tone: '' }, wait: { icon: 'clock', tone: '' }, discard: { icon: 'cross', tone: 'neg' }, missing: { icon: 'ask', tone: '' },
@@ -43,7 +43,7 @@ export function useWhy(check: Check, verdict: Verdict, steps: readonly Step[]): 
       const done = steps.filter(({ state }) => state === 'done').length;
       if (steps.some(({ state }) => state === 'old')) return t('why.old');
       if (done < steps.length) return done === 0 ? t('why.new') : t('why.steps', { n: done });
-      return verdict.why === 'price' ? t('why.alone', { country: countryName(HERE, i18n) }) : t('why.weak', { country: inSentence(check.origin, i18n) });
+      return verdict.why === 'price' ? t('why.alone') : t('why.weak', { country: inSentence(check.origin, i18n) });
     }
   }
 }
@@ -73,14 +73,13 @@ const PARTS = Object.keys(PART_MAX) as ScorePart[];
 export function ScoreCard({ check, score }: { check: Check; score: Score }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const country = { demand: inSentence(check.origin, i18n), gap: countryName(HERE, i18n) };
   return (
     <section className="card c5">
       <h2>{t('score.why', { n: score.total })}</h2>
       <ul className="list">
         {PARTS.map((part) => (
           <li key={part}>
-            <div className="row"><h3>{t(`score.${part}`, part === 'demand' || part === 'gap' ? { country: country[part] } : {})}</h3><span className="num">{t('score.part', { n: score.parts[part], max: PART_MAX[part] })}</span></div>
+            <div className="row"><h3>{t(`score.${part}`, part === 'demand' ? { country: inSentence(check.origin, i18n) } : {})}</h3><span className="num">{t('score.part', { n: score.parts[part], max: PART_MAX[part] })}</span></div>
             <div className="bar" aria-hidden="true">{score.parts[part] > 0 && <span data-part="product" style={{ width: `${String((score.parts[part] / PART_MAX[part]) * 100)}%` }} />}</div>
             <p className="muted small">{t(part === 'gap' && score.capped ? 'score.gap.capped' : `score.${part}.what`)}</p>
           </li>

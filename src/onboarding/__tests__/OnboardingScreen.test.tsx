@@ -47,16 +47,18 @@ async function retype(field: HTMLElement, text: string) {
 }
 async function toBudget() {
   open();
-  await title('¿Dónde vendes?');
-  await press('Seguir');
   await title('¿Cuánto puedes gastar en probar productos?');
   await screen.findByLabelText('Presupuesto del mes');
 }
 const saves = (server: ReturnType<typeof fakeServer>, field: string) => server.calls.filter(({ method, body }) => method === 'PATCH' && Object.hasOwn(body as object, field));
 
-test('someone new goes through the five steps once, and then to their business', async () => {
+test('someone new goes through the four steps once, and then to their business', async () => {
   const server = fakeServer(newcomer, RATE);
   await toBudget();
+  expect(screen.getByText('Paso 1 de 4')).toBeVisible();
+  // There is nothing before it, and nobody is asked where they sell.
+  expect(screen.queryByRole('button', { name: 'Volver' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   await press('Seguir');
   await title('¿Por dónde vendes, o piensas vender?');
@@ -76,13 +78,9 @@ test('someone new goes through the five steps once, and then to their business',
   await title('Tu negocio');
 });
 
-test('the country and the budget cannot be skipped; the rest can', async () => {
+test('the budget cannot be skipped; the rest can', async () => {
   const server = fakeServer(newcomer, RATE);
-  open();
-  await title('¿Dónde vendes?');
-  expect(screen.queryByRole('button', { name: 'Saltar' })).not.toBeInTheDocument();
-  await press('Seguir');
-  await screen.findByLabelText('Presupuesto del mes');
+  await toBudget();
   expect(screen.queryByRole('button', { name: 'Saltar' })).not.toBeInTheDocument();
   await press('Seguir');
   await title('¿Por dónde vendes, o piensas vender?');
@@ -117,10 +115,9 @@ test('closing it halfway comes back to the same step, with what was saved', asyn
 
 test('each step takes the focus to its title, for whoever cannot see it change', async () => {
   fakeServer(newcomer, RATE);
-  open();
-  await title('¿Dónde vendes?');
+  await toBudget();
   await press('Seguir');
-  expect(await title('¿Cuánto puedes gastar en probar productos?')).toHaveFocus();
+  expect(await title('¿Por dónde vendes, o piensas vender?')).toHaveFocus();
 });
 
 test('it suggests a budget at the rate of the day and says how many tests it gives', async () => {
@@ -169,7 +166,7 @@ test.each(['', '0', '12,5', 'mucho'])('"%s" is not an amount, and the field says
 
 test('a niche is liked or refused, never both', async () => {
   const server = fakeServer({ ...newcomer, monthly_test_budget: 690_000, max_loss_per_test: 210_000 });
-  localStorage.setItem('first-step', '4');
+  localStorage.setItem('first-step', '3');
   open();
   const liked = within(await screen.findByRole('group', { name: 'Me gusta vender' }));
   const never = within(screen.getByRole('group', { name: 'Nunca quiero vender' }));
@@ -227,22 +224,11 @@ test('a connection that comes back never replaces what was typed', async () => {
   const server = fakeServer(newcomer, RATE);
   server.delay = 20;
   onlineManager.setOnline(false);
-  open();
-  await title('¿Dónde vendes?');
-  await press('Seguir');
-  await retype(await screen.findByLabelText('Presupuesto del mes'), '500000');
+  await toBudget();
+  await retype(monthly(), '500000');
   act(() => { onlineManager.setOnline(true); });
   await waitFor(() => { expect(rateRequests(server)).toBeGreaterThan(0); });
   await waitFor(() => { expect(loss()).toHaveValue('$\u00a0210.000'); });
-  expect(monthly()).toHaveValue('500000');
-});
-
-test('going back a step and returning keeps the budget that was typed', async () => {
-  fakeServer(newcomer, RATE);
-  await toBudget();
-  await retype(monthly(), '500000');
-  await press('Volver');
-  await press('Seguir');
   expect(monthly()).toHaveValue('500000');
 });
 
@@ -250,7 +236,7 @@ const withBudget: Profile = { ...newcomer, monthly_test_budget: 690_000, max_los
 
 test('what was answered on another device is not erased by the old copy on this one', async () => {
   await leaveOldCopy(withBudget);
-  localStorage.setItem('first-step', '3');
+  localStorage.setItem('first-step', '2');
   const server = fakeServer({ ...withBudget, sells_on: ['whatsapp', 'social'] });
   server.delay = 20;
   open();
@@ -263,7 +249,7 @@ test('what was answered on another device is not erased by the old copy on this 
 
 test('opened with no connection, what was chosen stays when it comes back, and the rest is brought up to date', async () => {
   await leaveOldCopy(withBudget);
-  localStorage.setItem('first-step', '4');
+  localStorage.setItem('first-step', '3');
   const server = fakeServer({ ...withBudget, sells_on: ['whatsapp', 'social'] });
   server.delay = 20;
   // The device itself, not only the reads: a setting saved meanwhile would bring the rest with its answer.
@@ -282,8 +268,7 @@ test('opened with no connection, what was chosen stays when it comes back, and t
 
 test('whoever signed in with the wrong email can leave', async () => {
   fakeServer(newcomer, RATE);
-  open();
-  await title('¿Dónde vendes?');
+  await toBudget();
   expect(screen.getByText('user-a@example.com')).toBeVisible();
   await press('Cerrar sesión');
   await title('Entra con tu correo');

@@ -37,7 +37,7 @@ Rules that aren't obvious from the columns:
 - **Money is whole numbers in minor units** (pesos have no cents, dollars have two), next to its currency. Never a decimal.
 - `profiles.premium_interest_at` is when the person asked to be told about Premium. It gives them nothing.
 - `profiles.palette` is one of the five colors of the app, blue at first.
-- `profiles.country` and `main_currency` accept one value each for now. Adding a country means a migration, and rates for its currency.
+- `profiles.country` and `main_currency` accept one value each, Colombia and its peso. No screen asks for them.
 - A niche can't be liked and refused at once, and the loss allowed per test can't pass the monthly budget.
 - A rule of `lessons` is worth 10 points, more or less, and a reminder none. Whether a rule still holds isn't a column: [`decision.md`](decision.md#what-it-learns) says how it is worked out.
 - `onboarding_completed_at` is set only by `complete_onboarding()`, which refuses with `budget_required` when there is no budget.

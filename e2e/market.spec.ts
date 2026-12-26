@@ -23,7 +23,7 @@ test('from a name to an answer, and it is still there the next day', async ({ pa
 
   const next = page.getByRole('button', { name: 'Guardar y seguir' });
   await pick(page, '¿Cómo va el interés en Estados Unidos?', 'Sube');
-  await pick(page, '¿Y en Colombia?', 'Igual');
+  await pick(page, '¿Y en tu país?', 'Igual');
   await next.click();
   await expect(page.getByRole('heading', { name: 'Amazon y TikTok' })).toBeFocused();
   await pick(page, '¿Sale en Amazon?', 'Entre lo más vendido');

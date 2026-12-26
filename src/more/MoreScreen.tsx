@@ -56,7 +56,6 @@ function ProfileCard({ profile }: { profile: Profile }) {
       <h2>{t('profile.title')}</h2>
       <Lines rows={[
         [t('profile.name'), profile.display_name ?? t('profile.unset')],
-        [t('profile.country'), t('country.co')],
         [t('profile.channels'), sentence(CHANNELS.filter((key) => profile.sells_on.includes(key)).map((key) => ({ key, name: t(`channel.${key}`) })))],
         [t('niches.liked'), niches(profile.niches_liked)],
         [t('niches.never'), niches(profile.niches_never)],

@@ -12,7 +12,6 @@ const quote = (text: string) => `"${text.replace(FORMULA, "$1'").replaceAll('"',
 
 /**
  * One sheet as text. Spreadsheets split and read it as the computer's region says: with a decimal comma, the separator is a semicolon.
- * NOTE: the region comes from the language, right for Colombia. Mexico writes a decimal point: take it from the country once there is another.
  */
 export function toCsv({ columns, rows }: Sheet, locale: Locale): string {
   const number = new Intl.NumberFormat(REGION[locale], { useGrouping: false, maximumFractionDigits: 6 });

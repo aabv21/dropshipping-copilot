@@ -44,10 +44,10 @@ test('the file of Shopify is recognized: it only asks for the products it doesn\
   const fresh = await card('Pedidos nuevos');
   expect(fresh.text()).toContain('2De los 4 que tiene el archivo. Suman $ 251.700.');
   expect(told(fresh.getByRole('table'))).toEqual(['En camino: 1', 'Por enviar: 1']);
-  expect(fresh.text()).toContain('Shopify casi nunca sabe cuáles llegaron. Eso lo dices tú, o el archivo de tu proveedor, como el de Dropi.');
+  expect(fresh.text()).toContain('Shopify casi nunca sabe cuáles llegaron. Eso lo dices tú, o el archivo de tu proveedor.');
   expect(fresh.text()).toContain('Se crea 1 producto: Rodillo quitapelos.');
   const others = await card('Los otros 2');
-  expect(others.text()).toContain('1 no está en pesosLa app solo suma ventas en pesos colombianos.');
+  expect(others.text()).toContain('1 no está en pesosLa app solo suma ventas en la moneda de tu negocio.');
   expect(told(others.getByRole('table'))).toEqual(['Fila 6: No tiene una fecha que se entienda']);
   expect(screen.getByText('Hay 1 pedido con más de un producto. Su total se reparte entre sus productos.')).toBeInTheDocument();
   // Looking left nothing behind.

@@ -137,7 +137,7 @@ test('of several accounts one is chosen, and those that cannot be read say why',
   await screen.findByRole('radio', { name: /La otra/ });
   expect(screen.getAllByRole('radio').filter((radio) => (radio as HTMLInputElement).checked)).toEqual([]);
   expect(screen.getByRole('radio', { name: /La de México/ })).toBeDisabled();
-  expect(screen.getByText(/solo lee cuentas en pesos colombianos o en dólares/)).toBeVisible();
+  expect(screen.getByText(/solo lee cuentas en la moneda de tu negocio o en dólares/)).toBeVisible();
   expect(screen.getByText(/Meta la tiene detenida/)).toBeVisible();
   await press('Usar esta cuenta');
   expect(await screen.findByRole('alert')).toHaveTextContent('Elige una cuenta.');
