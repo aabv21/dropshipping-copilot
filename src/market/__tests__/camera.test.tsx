@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import type { PhotoReply } from '../../../supabase/functions/_shared/assistant/types.ts';
 import { fakeCamera, picture } from '../../test/camera.ts';
 import { profile } from '../../test/profile.ts';
 import { arrive, card, open } from '../../test/screen.tsx';
@@ -176,4 +177,123 @@ test('the radar offers the camera too', async () => {
   fakeServer({ ...profile });
   open('/radar');
   expect(await screen.findByRole('link', { name: 'Tomar una foto' })).toHaveAttribute('href', '/camera');
+});
+
+describe('with the assistant', () => {
+  const BLENDER: PhotoReply = { kind: 'named', name: 'Licuadora portátil', english: 'Portable blender', niche: 'kitchen', brand: false };
+  /** With the photo already taken. */
+  async function taken(reply: PhotoReply | Promise<PhotoReply> = BLENDER, status: object = {}) {
+    const server = fakeServer({ ...profile });
+    Object.assign(server.assistant, { is_on: true, ...status });
+    const see = vi.fn(() => reply);
+    server.see = see;
+    fakeCamera({ phone: true });
+    open('/camera');
+    await userEvent.upload(await screen.findByLabelText('Tomar una foto'), picture());
+    await screen.findByRole('img', { name: 'Tu foto' });
+    return { server, see };
+  }
+  const name = () => screen.getByLabelText('Nombre del producto');
+
+  test('it says where the photo goes and how many are left, and sends nothing until it is asked', async () => {
+    const { see } = await taken(BLENDER, { photos_used: 3 });
+    expect(await screen.findByRole('button', { name: 'Reconocerlo' })).toBeVisible();
+    expect(screen.getByText(/La foto va a Anthropic, una empresa de inteligencia artificial/)).toBeVisible();
+    expect(screen.getByText(/Te quedan 7 de 10 este mes\./)).toBeVisible();
+    expect(see).not.toHaveBeenCalled();
+  });
+
+  test('what it is fills the form, to be read, and nothing is saved until the person does', async () => {
+    const { server, see } = await taken();
+    await press('Reconocerlo');
+    expect(await screen.findByRole('heading', { name: '¿Es esto?' })).toHaveFocus();
+    expect(see).toHaveBeenCalledExactlyOnceWith({ photo: 'data:image/jpeg;base64,AAAAAAAA' });
+    expect(name()).toHaveValue('Licuadora portátil');
+    expect(screen.getByLabelText('Cómo se llama en inglés')).toHaveValue('Portable blender');
+    expect(screen.getByLabelText('Tipo de producto')).toHaveDisplayValue('Cocina');
+    expect(screen.getByText(/puede equivocarse/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Reconocerlo' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cuidado/)).not.toBeInTheDocument();
+    expect(server.products).toEqual([]);
+
+    await userEvent.clear(name());
+    await userEvent.type(name(), 'Licuadora de viaje');
+    await press('Empezar la revisión');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Licuadora de viaje' })).toBeVisible();
+    expect(server.checks).toMatchObject([{ name_there: 'Portable blender', niche: 'kitchen', origin: 'US' }]);
+    expect(server.photos).toHaveLength(1);
+  });
+
+  test('its English isn’t taken for Portuguese', async () => {
+    await taken();
+    await press('Reconocerlo');
+    await screen.findByRole('heading', { name: '¿Es esto?' });
+    const origin = screen.getByLabelText('Comparar con');
+    await userEvent.selectOptions(origin, 'Brasil');
+    expect(screen.getByLabelText('Cómo se llama en portugués')).toHaveValue('');
+    await userEvent.selectOptions(origin, 'Estados Unidos');
+    expect(screen.getByLabelText('Cómo se llama en inglés')).toHaveValue('Portable blender');
+  });
+
+  test('what the person already wrote stays', async () => {
+    await taken();
+    await userEvent.type(name(), 'Mi licuadora');
+    await press('Reconocerlo');
+    expect(await screen.findByText(/Parece «Licuadora portátil»/)).toBeVisible();
+    expect(name()).toHaveValue('Mi licuadora');
+    expect(screen.getByLabelText('Tipo de producto')).toHaveDisplayValue('Cocina');
+  });
+
+  test('a brand that can be seen is a warning, and with no kind the person chooses it', async () => {
+    await taken({ ...BLENDER, brand: true, niche: null });
+    await press('Reconocerlo');
+    expect(await screen.findByText(/Se ve una marca\. Cuidado: vender copias/)).toBeVisible();
+    expect(screen.getByLabelText('Tipo de producto')).toHaveDisplayValue('Elige uno');
+  });
+
+  test('with nothing clear it asks for another photo, and the form is as it was', async () => {
+    await taken({ kind: 'refused' });
+    await press('Reconocerlo');
+    expect(await screen.findByText(/No se ve claro qué producto es/)).toHaveFocus();
+    expect(screen.getByRole('heading', { name: '¿Qué producto es?' })).toBeVisible();
+    expect(name()).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Reconocerlo' })).not.toBeInTheDocument();
+  });
+
+  test('if it fails, one sentence, and it can be asked again', async () => {
+    const { server } = await taken({ kind: 'unavailable', why: 'failed' });
+    await press('Reconocerlo');
+    expect(await screen.findByText('No se pudo reconocer. Escribe tú el nombre, o prueba otra vez.')).toHaveFocus();
+    server.see = () => BLENDER;
+    await press('Reconocerlo');
+    expect(await screen.findByRole('heading', { name: '¿Es esto?' })).toBeVisible();
+  });
+
+  test('while it looks it says so, and pressing again doesn’t ask twice', async () => {
+    const waiting = Promise.withResolvers<PhotoReply>();
+    const { see } = await taken(waiting.promise);
+    await press('Reconocerlo');
+    expect(await screen.findByText('Mirando la foto…')).toBeVisible();
+    await press('Reconocerlo');
+    waiting.resolve(BLENDER);
+    expect(await screen.findByRole('heading', { name: '¿Es esto?' })).toBeVisible();
+    expect(see).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ['a month', { photos_used: 10, photos_again_on: '2027-01-01' }, /Ya lo usaste 10 veces en diciembre/],
+    ['a day', { photos_used: 4, photos_again_on: '2026-12-24' }, /Por hoy ya no puedes pedirle más/],
+  ])('with those of %s used up it says when there are more, and the form is there', async (_, status, words) => {
+    await taken(BLENDER, status);
+    expect(await screen.findByText(words)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Reconocerlo' })).not.toBeInTheDocument();
+    expect(name()).toBeVisible();
+  });
+
+  test('off, the camera is as always', async () => {
+    await taken(BLENDER, { is_on: false });
+    await waitFor(() => { expect(name()).toBeVisible(); });
+    expect(screen.queryByRole('button', { name: 'Reconocerlo' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Anthropic/)).not.toBeInTheDocument();
+  });
 });

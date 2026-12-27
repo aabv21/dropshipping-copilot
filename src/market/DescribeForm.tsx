@@ -10,14 +10,19 @@ import { LANGUAGE, type Origin, ORIGINS, translateLink } from './links.ts';
 import type { Described, Niche } from './useChecks.ts';
 import { countryName, inSentence } from './words.ts';
 
-/** What the searches need to know about a product: its names, its kind and the country to compare with. */
-export function DescribeForm({ now, submit, onSave }: { now?: Described; submit: MessageKey; onSave: (described: Described) => Promise<MessageKey | null> }) {
+/** What is known of it before asking. A kind that isn't known is for the person to choose. */
+type Known = Pick<Described, 'name' | 'nameThere'> & { niche: Niche | null; origin?: Origin };
+
+/** What the searches need to know about a product: its names, its kind and the country to compare with. What the person writes wins over `now`. */
+export function DescribeForm({ now, submit, onSave }: { now?: Known | undefined; submit: MessageKey; onSave: (described: Described) => Promise<MessageKey | null> }) {
   const i18n = useI18n();
   const { t } = i18n;
   const { busy, error, run } = useTask<MessageKey>();
   const saved = { name: now?.name ?? '', there: now?.nameThere ?? '', niche: now?.niche ?? '', origin: now?.origin ?? ORIGINS[0] };
   const [changed, setChanged] = useState<Partial<typeof saved>>({});
-  const typed = { ...saved, ...changed };
+  const origin = changed.origin ?? saved.origin;
+  // A name in English isn't one in Portuguese.
+  const typed = { ...saved, there: LANGUAGE[origin] === LANGUAGE[saved.origin] ? saved.there : '', ...changed };
   const [problem, setProblem] = useState<'name' | 'there' | 'niche' | null>(null);
   const change = (part: typeof changed) => { setChanged({ ...changed, ...part }); setProblem(null); };
   const [name, there] = [typed.name.trim(), typed.there.trim()];

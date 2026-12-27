@@ -6,6 +6,7 @@ import { AUTH_STORAGE_KEY } from '../src/lib/storedSession.ts';
 import { claudeSays, jevSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
 import { handle } from '../supabase/functions/_shared/assistant/handle.ts';
 import { handleDraft } from '../supabase/functions/_shared/campaign/draft.ts';
+import { handlePhoto } from '../supabase/functions/_shared/photo/identify.ts';
 
 /** Signs in through the screens, with the code from the mailbox. */
 export async function signIn(page: Page, email: string) {
@@ -86,9 +87,9 @@ export async function checkedProduct(user_id: string, name: string, cost: number
  * of the server, here, with the data of this person; the two providers and the count are made up.
  */
 export async function withAssistant(page: Page, says: Response[], { status = {}, judge = {} }: { status?: object; judge?: Record<string, number> } = {}) {
-  const now = { is_on: true, used: 3, most: 100, again_on: null, drafts_used: 0, drafts_most: 2, drafts_again_on: null, ...status };
+  const now = { is_on: true, used: 3, most: 100, again_on: null, drafts_used: 0, drafts_most: 2, drafts_again_on: null, photos_used: 0, photos_most: 10, photos_again_on: null, ...status };
   await page.route('**/rest/v1/rpc/assistant_status', (route) => route.fulfill({ json: now, headers: { 'access-control-allow-origin': '*' } }));
-  for (const [name, attend] of [['ask', handle], ['draft', handleDraft]] as const) {
+  for (const [name, attend] of [['ask', handle], ['draft', handleDraft], ['photo', handlePhoto]] as const) {
     await page.route(`**/functions/v1/${name}`, async (route) => {
       const sent = route.request(), headers = await sent.allHeaders();
       const settings = new Map(Object.entries({ APP_ORIGIN: headers['origin'] ?? '', SUPABASE_URL: local.url, SUPABASE_ANON_KEY: local.anon, SUPABASE_SERVICE_ROLE_KEY: 'none', TYPESAFE_API_KEY: 'none', ANTHROPIC_API_KEY: 'none' }));

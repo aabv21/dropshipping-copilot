@@ -1,7 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { admin, removeInvited } from '../integration/stack.ts';
-import { arriveSignedIn, checkScreen } from './helpers.ts';
+import { claudeSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
+import { arriveSignedIn, checkScreen, withAssistant } from './helpers.ts';
 
 // A camera that isn't there, a picture that moves, and a yes to every question: this browser has no window to ask in.
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
@@ -100,4 +101,37 @@ test('on a phone the button opens its camera app', async ({ page, hasTouch }) =>
   await page.goto('/camera');
   await expect(page.getByLabel('Tomar una foto')).toHaveAttribute('capture', 'environment');
   await expect(page.getByRole('button', { name: 'Usar la cámara' })).toHaveCount(0);
+});
+
+test('the assistant says what the product is, and the person saves it', async ({ page }) => {
+  const { id } = await arriveSignedIn(page, 'Luz');
+  const seen = { is_clear: false, name: '', english: '', niche: 'none', brand: false };
+  const says = (what: object) => claudeSays({ type: 'text', text: JSON.stringify({ ...seen, ...what }) });
+  await withAssistant(page, [says({}), says({ is_clear: true, name: 'Licuadora portátil', english: 'Portable blender', niche: 'kitchen', brand: true })]);
+  const sent: string[] = [];
+  page.on('request', (request) => { if (request.url().endsWith('/functions/v1/photo') && request.method() === 'POST') sent.push(request.postData() ?? ''); });
+  await page.goto('/camera');
+  const photo = { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await phonePhoto(page) };
+  await page.getByLabel(/^Elegir una imagen/).setInputFiles(photo);
+  await expect(page.getByRole('button', { name: 'Reconocerlo' })).toBeVisible();
+  await checkScreen(page, 'the photo, and where it would go');
+  expect(sent).toEqual([]);
+  await page.getByRole('button', { name: 'Reconocerlo' }).click();
+  await expect(page.getByText('No se ve claro qué producto es.')).toBeFocused();
+  await checkScreen(page, 'a photo with nothing clear');
+
+  await page.getByRole('button', { name: 'Tomar otra' }).click();
+  await page.getByLabel(/^Elegir una imagen/).setInputFiles(photo);
+  await page.getByRole('button', { name: 'Reconocerlo' }).click();
+  await expect(page.getByRole('heading', { name: '¿Es esto?' })).toBeFocused();
+  await checkScreen(page, 'what the assistant saw');
+  // The photo leaves with nothing else: not where it was taken, nor whose it is.
+  for (const body of sent) {
+    expect(Object.keys(JSON.parse(body) as object)).toEqual(['photo']);
+    expect(Buffer.from((JSON.parse(body) as { photo: string }).photo.split(',')[1] ?? '', 'base64').toString('latin1')).not.toMatch(/Exif|GPS/);
+  }
+  expect(sent).toHaveLength(2);
+  expect((await admin.from('products').select('id').eq('user_id', id).throwOnError()).data).toEqual([]);
+  await page.getByRole('button', { name: 'Empezar la revisión' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Licuadora portátil' })).toBeVisible();
 });

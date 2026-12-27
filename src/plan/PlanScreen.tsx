@@ -13,7 +13,7 @@ import { useTask } from '../ui/useTask.ts';
 const ADDS = ['reports', 'shop', 'meta', 'picks', 'photos', 'assistant', 'ads'] as const;
 const READY = new Set<string>(['reports', 'shop', 'meta']);
 /** What only exists while the assistant is on. */
-const OF_ASSISTANT = new Set<string>(['assistant', 'ads']);
+const OF_ASSISTANT = new Set<string>(['photos', 'assistant', 'ads']);
 
 /** Nobody is charged yet: it only writes down who wants to know when they can have it. */
 function Interest({ since }: { since: string | null }) {

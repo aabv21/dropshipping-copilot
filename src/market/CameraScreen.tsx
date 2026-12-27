@@ -1,12 +1,14 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import type { Named } from '../../supabase/functions/_shared/assistant/types.ts';
 import { useI18n } from '../i18n/index.ts';
 import { FilePicker } from '../ui/FilePicker.tsx';
 import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
 import { shrink } from './photo.ts';
+import { Recognize } from './Recognize.tsx';
 import { useWriteCheck } from './useChecks.ts';
 import { useWritePhoto } from './usePhoto.ts';
 
@@ -58,16 +60,20 @@ function Taken({ photo, onAgain }: { photo: string; onAgain: () => void }) {
   const navigate = useNavigate();
   const { start } = useWriteCheck();
   const { savePhoto } = useWritePhoto();
+  const [named, setNamed] = useState<Named | null>(null);
   return (
     <>
       <section className="card bleed c5">
         <img className="shot" src={photo} alt={t('camera.yours')} />
+        {named === null && <Recognize photo={photo} onNamed={setNamed} />}
         <div className="actions"><button type="button" className="btn" onClick={onAgain}><Icon name="camera" />{t('camera.again')}</button></div>
         <p className="muted small">{t('camera.private')}</p>
       </section>
       <section className="card c7">
-        <h2 ref={focusHere} tabIndex={-1}>{t('camera.name')}</h2>
-        <DescribeForm submit="add.start" onSave={async (described) => {
+        <h2 ref={focusHere} tabIndex={-1} key={String(named === null)}>{t(named === null ? 'camera.name' : 'camera.is')}</h2>
+        {named !== null && <p>{t('camera.is.maybe', { name: named.name })}</p>}
+        {named?.brand === true && <p className="aside">{t('camera.is.brand')} {t('q.brand.warn')}</p>}
+        <DescribeForm now={named === null ? undefined : { name: named.name, nameThere: named.english, niche: named.niche }} submit="add.start" onSave={async (described) => {
           const started = await start(described);
           if ('error' in started) return started.error;
           const failure = await savePhoto(started.id, photo);
@@ -82,7 +88,7 @@ function Taken({ photo, onAgain }: { photo: string; onAgain: () => void }) {
 const TIPS = ['camera.tip.one', 'camera.tip.light', 'camera.tip.people'] as const;
 const ALLOW = ['camera.allow.1', 'camera.allow.2', 'camera.allow.3'] as const;
 
-/** Starts a check from a photo. Nothing leaves the device until the product is saved, and what it is, the person says. */
+/** Starts a check from a photo. Nothing leaves the device until the product is saved, unless the person asks the assistant what it is. */
 export function CameraScreen() {
   const { t } = useI18n();
   const [photo, setPhoto] = useState<string | null>(null);

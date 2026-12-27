@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import type { Asked, DraftAsked, DraftReply, Reply } from '../../supabase/functions/_shared/assistant/types.ts';
+import type { Asked, DraftAsked, DraftReply, PhotoAsked, PhotoReply, Reply } from '../../supabase/functions/_shared/assistant/types.ts';
 import { toMain } from '../../supabase/functions/_shared/ledger.ts';
 import type { MetaAsk, MetaReply } from '../../supabase/functions/_shared/meta/attend.ts';
 import type { TestEntry } from '../../supabase/functions/_shared/outcome.ts';
@@ -108,7 +108,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
     checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The ad account, its ads and what each one spent. */ meta: null as MetaRow | null, metaAds: [] as MetaAdRow[], metaDays: [] as MetaDayRow[], /** The days when Meta says more than was written, and what isn't in the ledger yet. */ metaApart: [] as ApartRow[], metaPending: [] as Pick<TestEntry, 'day' | 'main_minor' | 'product_id'>[], /** What our server answers after asking Meta. */ askMeta: (() => ({ kind: 'no', why: 'failed' })) as (asked: MetaAsk) => MetaReply | Promise<MetaReply>, /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
-    /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>,
+    /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null, photos_used: 0, photos_most: 10, photos_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>, /** What it sees in a photo. */ see: (() => ({ kind: 'refused' })) as (asked: PhotoAsked) => PhotoReply | Promise<PhotoReply>,
     loseAnswer: false, readsHang: false };
 
   const record = (args: EntryArgs, replaces: string | null = null) => {
@@ -315,6 +315,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     if (path === '/functions/v1/meta') return Promise.resolve(server.askMeta(body as MetaAsk)).then((reply) => json(reply));
     if (path === '/rest/v1/rpc/has_premium') return Promise.resolve(json(server.premium));
     if (path === '/rest/v1/rpc/assistant_status') return Promise.resolve(json(server.assistant));
+    if (path === '/functions/v1/photo') return Promise.resolve(server.see(body as PhotoAsked)).then((reply) => json(reply));
     if (path === '/functions/v1/draft') return Promise.resolve(server.write(body as DraftAsked)).then((reply) => json(reply));
     if (path === '/functions/v1/ask') return Promise.resolve(server.assist(body as Asked)).then((reply) => json(reply));
     if (path === '/rest/v1/rpc/add_entry') return Promise.resolve(record(body as EntryArgs));

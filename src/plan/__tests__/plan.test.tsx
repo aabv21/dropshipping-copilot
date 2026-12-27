@@ -60,5 +60,7 @@ test('the assistant is no longer coming soon when it is on', async () => {
   expect(adds.getByRole('row', { name: /^Asistente/ })).toHaveTextContent('100 mensajes al mes500 mensajes al mes');
   expect(adds.getByRole('row', { name: /^Anuncios escritos por el asistente/ })).toHaveTextContent('2 veces al mes20 veces al mes');
   expect(adds.getByRole('row', { name: /^Anuncios escritos por el asistente/ })).not.toHaveTextContent('(pronto)');
-  expect(adds.getByRole('row', { name: /^Reconocer fotos/ })).toHaveTextContent('(pronto)');
+  expect(adds.getByRole('row', { name: /^Reconocer fotos/ })).toHaveTextContent('10 al mes100 al mes');
+  expect(adds.getByRole('row', { name: /^Reconocer fotos/ })).not.toHaveTextContent('(pronto)');
+  expect(adds.getByRole('row', { name: /^Lista semanal/ })).toHaveTextContent('(pronto)');
 });
