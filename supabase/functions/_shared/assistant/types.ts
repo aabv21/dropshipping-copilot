@@ -1,6 +1,7 @@
 import type { Fact } from '../ask/facts.ts';
 import type { EntryType } from '../ledger.ts';
 import type { Locale } from '../locale.ts';
+import type { NICHES } from '../niches.ts';
 
 /** How many earlier questions go with a new one, and how long each part can be. */
 export const MOST_TURNS = 6;
@@ -49,6 +50,15 @@ export type DraftReply =
   | { kind: 'drafts'; ads: (DraftAd | null)[] }
   | { kind: 'refused' }
   | Unavailable;
+
+/** The longest photo the app sends, as text: the same that the table takes. */
+export const MOST_PHOTO = 120_000;
+/** What the app sends to know what product is in a photo. It isn't kept. */
+export interface PhotoAsked { photo: string }
+/** What a product is called here and in English. `niche` is null when it is of no kind of the app, and `brand` says that one can be seen. */
+export interface Named { kind: 'named'; name: string; english: string; niche: (typeof NICHES)[number] | null; brand: boolean }
+/** Refused is a photo where no product is clear. */
+export type PhotoReply = Named | { kind: 'refused' } | Unavailable;
 
 /** The part of `fetch` this needs. */
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;

@@ -46,9 +46,9 @@ The first time, before turning it on:
 
 1. Make a key in TypeSafe and one in Anthropic, and set in both pages the most they may charge.
 2. Put the keys and the address of the app, with no slash at the end, in `.env.ask`, which git ignores: `TYPESAFE_API_KEY`, `ANTHROPIC_API_KEY` and `APP_ORIGIN`.
-3. Try it with the real providers: `node --env-file=.env.ask scripts/assistant-check.ts --spend`. It asks 230 messages about a made-up business, and passes if it answers what it should and nothing else. With no `--spend` it only says what it may cost. Then the same with `--drafts --spend`: it has the ads of ten made-up products written, and shows them. The command checks what they may not say; whether they are good ads, you have to read.
-4. Read what `/privacy` says about it (`privacy.assistant` in `src/i18n/`), with whoever helps you with the law: from here on, two companies outside the country read those messages, and what each person says of their product.
-5. Publish it: `pnpm supabase secrets set --env-file .env.ask` and `pnpm supabase functions deploy ask draft`. Then delete the file.
+3. Try it with the real providers: `node --env-file=.env.ask scripts/assistant-check.ts --spend`. It asks 230 messages about a made-up business, and passes if it answers what it should and nothing else. With no `--spend` it only says what it may cost. Then the same with `--drafts --spend`: it has the ads of ten made-up products written, and shows them. The command checks what they may not say; whether they are good ads, you have to read. And with `--photos <folder> --spend`: it says what product it sees in each `.jpg` of that folder. Use some twenty photos of yours, with no people in them: they go to Anthropic.
+4. Read what `/privacy` says about it (`privacy.assistant` in `src/i18n/`), with whoever helps you with the law: from here on, two companies outside the country read those messages, and what each person says of their product. One of them also sees the photos they ask about. What each company keeps, and for how long, is in its own terms.
+5. Publish it: `pnpm supabase secrets set --env-file .env.ask` and `pnpm supabase functions deploy ask draft photo`. Then delete the file.
 
 - Near the limit it stops by itself, and starts again the next month. The app goes on with the questions it answers for free.
 - Each person has 100 messages a month, 500 with premium, and at most 60 tries a day. It writes ads 2 times a month, 20 with premium, and at most 10 tries a day. It says what is in 10 photos a month, 100 with premium, and at most 20 tries a day.

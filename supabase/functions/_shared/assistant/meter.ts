@@ -1,8 +1,9 @@
 import type { Fetch } from './types.ts';
 
-/** What the database sets aside for each message and each time the ads are written, in millionths of a dollar: `private.assistant_reserve()`. */
+/** What the database sets aside for each message, each time the ads are written and each photo, in millionths of a dollar: `private.assistant_reserve()`. */
 export const RESERVE_MICROS = 10_000;
 export const DRAFT_RESERVE_MICROS = 50_000;
+export const PHOTO_RESERVE_MICROS = 5_000;
 
 /** Something that went wrong, in words that can be written down: never what was sent or received. */
 export class Failure extends Error {}

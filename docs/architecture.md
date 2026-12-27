@@ -13,6 +13,7 @@ A static React app, built with Vite, that talks to a Supabase project of its own
 - `supabase/functions/send-push/`: sends to each phone the notices that are waiting. It is off until the owner makes its keys: see [`owner-runbook.md`](owner-runbook.md#turn-on-the-notices-of-the-phone).
 - `supabase/functions/ask/`: answers the messages that aren't one of the fixed questions. It is off until the owner turns it on: see [the assistant](#the-assistant).
 - `supabase/functions/draft/`: writes the ads of a product, for who asks for it. It is on and off together with `ask`: see [the ads of a product](#the-ads-of-a-product).
+- `supabase/functions/photo/`: says what product is in a photo, for who asks for it. It is on and off together with `ask`: see [what is in a photo](#what-is-in-a-photo).
 - `supabase/functions/shopify/`: listens to a shop that tells each sale as it happens. It needs no key of ours: see [a shop](#a-shop).
 - `supabase/functions/meta/`: asks Meta what each ad spent, with the key of each person. See [what Meta spends](#what-meta-spends).
 - `scripts/`: repository tooling and the owner's commands, run directly by Node.
@@ -39,7 +40,7 @@ The rules of the ledger are in [`database.md`](database.md#the-ledger), and what
 ## Who decides what
 
 - **The database decides what each person may read and write.** The app only decides what to show. Changing the app in the browser gains nothing.
-- There are five servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` and `draft` read as the person who asks, never as the server, and write nothing but how many times they were used. `shopify` checks who signs, and the database decides what the order is. `meta` asks and hands over the answer, and the database decides what enters the accounts. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
+- There are six servers of our own. `send-push` decides nothing: the database says what to send and to whom. `ask` and `draft` read as the person who asks, never as the server, and write nothing but how many times they were used. `photo` doesn't even read. `shopify` checks who signs, and the database decides what the order is. `meta` asks and hands over the answer, and the database decides what enters the accounts. What needs more than a rule is a database function: `complete_onboarding`, `export_my_data`, `delete_my_account`, and the four that write in [the ledger](database.md#the-ledger).
 - `ui/`, `i18n/`, `theme/` and `lib/` never import from a part of the app; the parts import from them.
 
 ## A shop
@@ -124,6 +125,18 @@ Everything but the drafts works with no server of ours and no model. **The app c
 5. **What nobody told** (`judgeAdded`): "it resists water" has no number to compare, so Jev compares each ad with the facts. In doubt it is left out.
 
 The person gets the ones that are left, and theirs stay in the place of the others. If none is, it doesn't count for them. **Nothing is used until they say so**, and what they don't use is only on their device. To change what it writes: the tests of the folder first, and then `pnpm assistant:check --drafts --spend`.
+
+## What is in a photo
+
+The camera works with no server: the person takes the photo and writes what the product is. With the assistant on, they can ask what it is. Nothing leaves the device until they press the button that says so.
+
+`_shared/photo/identify.ts` goes through the same door as a message (`attend.ts`), and then:
+
+1. **What is accepted**: a JPEG of at most 120,000 letters, the small copy that the app makes, without the place where it was taken. Anything else is refused before it costs.
+2. **Looking**: one request to Claude, with the photo, fixed rules and a fixed shape for the answer. No name, email, product or figure of the person goes with it.
+3. **What it may say**: a name here, one in English, a kind of the app or none, and whether a brand can be seen. A name with an address, a phone, a tag or a second line isn't shown: whoever made the box may have written on it for us. A photo where nothing is clear doesn't count.
+
+What comes fills the form, and the person reads it before saving. The photo isn't kept or written down by the server. To change what it says: the tests of the folder first, and then `pnpm assistant:check --photos <folder> --spend`, with photos of your own.
 
 ## Regenerating the diagrams
 

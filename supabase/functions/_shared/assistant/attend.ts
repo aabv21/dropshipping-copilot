@@ -15,8 +15,8 @@ export interface Tools {
   url: string; headers: Record<string, string>;
 }
 export interface Job<Asked, Done> {
-  /** What the database counts it as: `take_message` and `close_message`, or `take_draft` and `close_draft`. */
-  what: 'message' | 'draft';
+  /** What the database counts it as: with `message`, by `take_message` and `close_message`. */
+  what: 'message' | 'draft' | 'photo';
   /** The most one can cost, the same as `private.assistant_reserve()`. */
   reserve: number;
   /** Someone is waiting. */

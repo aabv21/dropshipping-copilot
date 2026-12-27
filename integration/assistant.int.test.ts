@@ -2,8 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { handle } from '../supabase/functions/_shared/assistant/handle.ts';
 import { claudeSays, jevSays, type Said } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
-import type { DraftReply, Reply } from '../supabase/functions/_shared/assistant/types.ts';
+import type { DraftReply, PhotoReply, Reply } from '../supabase/functions/_shared/assistant/types.ts';
 import { handleDraft } from '../supabase/functions/_shared/campaign/draft.ts';
+import { handlePhoto } from '../supabase/functions/_shared/photo/identify.ts';
 import { admin, local, removeInvited, signedIn } from './stack.ts';
 
 beforeAll(async () => { await admin.rpc('manage_assistant', { p_enabled: true, p_cap_micros: 1_000_000_000 }).throwOnError(); });
@@ -89,6 +90,21 @@ test('two people at once: nobody sees the figures, the products or the names of 
 test('with no session of ours there is no answer', async () => {
   const request = new Request(local.url, { method: 'POST', headers: { origin: APP, authorization: `Bearer ${local.anon}` }, body: '{}' });
   expect((await handle(request, (name) => SETTINGS.get(name) ?? '', (url, init) => fetch(url, init))).status).toBe(401);
+});
+
+test('a photo is named for who asks, and one with nothing clear isn’t counted', async () => {
+  const { person } = await signedIn();
+  const { data } = await person.auth.getSession();
+  const look = async (seen: object) => {
+    const request = new Request(local.url, { method: 'POST', headers: { origin: APP, authorization: `Bearer ${data.session?.access_token ?? ''}` }, body: JSON.stringify({ photo: 'data:image/jpeg;base64,/9j/4AAQSkZJRgAB' }) });
+    const response = await handlePhoto(request, (name) => SETTINGS.get(name) ?? '', (url, init) => (new URL(url).hostname === '127.0.0.1' ? fetch(url, init)
+      : Promise.resolve(Response.json({ content: [{ type: 'text', text: JSON.stringify(seen) }], stop_reason: 'end_turn', usage: { input_tokens: 900, output_tokens: 80 } }))));
+    return await response.json() as PhotoReply;
+  };
+  const blender = { is_clear: true, name: 'Licuadora portátil', english: 'Portable blender', niche: 'kitchen', brand: false };
+  expect(await look(blender)).toMatchObject({ kind: 'named', name: 'Licuadora portátil' });
+  expect(await look({ ...blender, is_clear: false, name: '', english: '' })).toEqual({ kind: 'refused' });
+  expect((await person.rpc('assistant_status').single().throwOnError()).data).toMatchObject({ used: 0, drafts_used: 0, photos_used: 1, photos_most: 10, photos_again_on: null });
 });
 
 // Here and not in a file of its own: the switch and the money are one for the whole database, and two files run at once.

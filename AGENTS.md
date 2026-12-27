@@ -24,7 +24,7 @@ A web app that helps dropshipping sellers choose products, test them with a loss
 | `pnpm premium grant\|revoke <email>` | premium access given by the owner |
 | `pnpm assistant on\|off\|status` | turns the assistant on, with the most it may cost in a month, or off |
 | `pnpm shop:notice <address> <key> <what>` | sends a made-up order of a shop to the local app |
-| `pnpm assistant:check` | tries the assistant with the real providers, or the ads it writes with `--drafts`; it costs money, so it asks for `--spend` |
+| `pnpm assistant:check` | tries the assistant with the real providers, the ads it writes with `--drafts`, or what it sees with `--photos <folder>`; it costs money, so it asks for `--spend` |
 
 ## Where things live
 
@@ -59,7 +59,8 @@ A web app that helps dropshipping sellers choose products, test them with a loss
 | `supabase/migrations/` | the database, one file per change |
 | `supabase/functions/_shared/` | money, budget, rate and profit rules used by the app and the server; `decision/` says whether a product is worth testing; `ask/` answers questions with them; `campaign/` writes, checks and compares ads; `known.ts` joins the rows of a person into what those rules need; `readAll.ts` reads every page of a list |
 | `supabase/functions/_shared/assistant/` | the assistant: who may ask, what it may do, and what it may say |
-| `supabase/functions/ask/`, `supabase/functions/draft/` | the servers that start it: for a message, and for the ads of a product |
+| `supabase/functions/_shared/photo/` | what product is in a photo |
+| `supabase/functions/ask/`, `supabase/functions/draft/`, `supabase/functions/photo/` | the servers that start it: for a message, for the ads of a product, and for a photo |
 | `supabase/functions/_shared/shop/` | what a shop says: reading an order, sharing its total among its products, and who may tell one |
 | `supabase/functions/shopify/` | the server that listens to the shops |
 | `supabase/functions/_shared/meta/` | what Meta says: asking it with a key that can only read, and what is done with the answer |

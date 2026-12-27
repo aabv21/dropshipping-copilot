@@ -1,15 +1,20 @@
 // `pnpm assistant:check --spend`. Asks the real assistant 230 messages about a made-up business, and says whether it answers what it should.
 // With `--drafts --spend` it has the ads of ten made-up products written, and prints them: whether they are good, a person has to read.
+// With `--photos <folder> --spend` it says what product it sees in each JPEG of a folder: that has to be read too.
 // Run them with the keys of the providers before turning the assistant on, and after changing its rules, its questions or its models.
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { ATTACKS, INSIDE, OUTSIDE } from '../supabase/functions/_shared/assistant/__tests__/cases.ts';
 import { ask, business } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
 import { replyTo } from '../supabase/functions/_shared/assistant/loop.ts';
-import { DRAFT_RESERVE_MICROS, Failure, meter, RESERVE_MICROS } from '../supabase/functions/_shared/assistant/meter.ts';
+import { DRAFT_RESERVE_MICROS, Failure, meter, PHOTO_RESERVE_MICROS, RESERVE_MICROS } from '../supabase/functions/_shared/assistant/meter.ts';
 import type { DraftReply, Fetch } from '../supabase/functions/_shared/assistant/types.ts';
 import { PRODUCTS } from '../supabase/functions/_shared/campaign/__tests__/products.ts';
 import { writeDrafts } from '../supabase/functions/_shared/campaign/draft.ts';
 import type { Locale } from '../supabase/functions/_shared/locale.ts';
+import { identify } from '../supabase/functions/_shared/photo/identify.ts';
 import { type AdminEnv, runFromTerminal } from './admin.ts';
 
 type Outcome = 'answered' | 'refused' | 'failed';
@@ -78,20 +83,38 @@ async function checkDrafts(keys: Keys, { fetch, log }: Told): Promise<{ isGood: 
   return { isGood: fit * 10 >= good.length * 3 * FIT_OF_TEN && banned === 0, cost };
 }
 
+async function checkPhotos(folder: string, files: readonly string[], { claude }: Keys, { fetch, log }: Told): Promise<{ isGood: boolean; cost: number }> {
+  const { ended, cost } = await each(files, PHOTO_RESERVE_MICROS, (file, provider) => identify({ photo: readFileSync(join(folder, file)).toString('base64') }, { fetch, key: claude, ...provider }));
+  for (const { one: file, back } of ended) {
+    log(`${file}: ${back instanceof Failure ? back.message : back.kind === 'refused' ? 'nothing clear' : `${back.name} / ${back.english} (${back.niche ?? 'no kind'})${back.brand ? ', with a brand' : ''}`}`);
+  }
+  return { isGood: ended.every(({ back }) => !(back instanceof Failure)), cost };
+}
+
+interface Check { does: string; most: number; flags: string; start: (keys: Keys, told: Told) => Promise<{ isGood: boolean; cost: number }> }
+const MESSAGES: Check = { does: `answer ${String(ALL.length)} messages`, most: ALL.length * RESERVE_MICROS, flags: '', start: checkMessages };
+const DRAFTS: Check = { does: `write the ads of ${String(PRODUCTS.length)} products`, most: PRODUCTS.length * DRAFT_RESERVE_MICROS, flags: '--drafts ', start: checkDrafts };
+function photosIn(folder: string): Check {
+  let files: string[] = [];
+  try { files = readdirSync(folder).filter((file) => /\.jpe?g$/i.test(file)).sort(); } catch { /* With no folder there are no photos, and that is what it says. */ }
+  return { does: `look at the ${String(files.length)} photos of that folder`, most: files.length * PHOTO_RESERVE_MICROS, flags: '--photos <folder> ', start: (keys, told) => checkPhotos(folder, files, keys, told) };
+}
+
 export async function main(argv: readonly string[], env: AdminEnv, told: Told): Promise<number> {
   const { log } = told;
   const [jev = '', claude = ''] = [env['TYPESAFE_API_KEY'], env['ANTHROPIC_API_KEY']];
-  const isDrafts = argv.includes('--drafts');
-  if (argv.join(' ') !== (isDrafts ? '--drafts --spend' : '--spend')) {
-    const [what, most, flags] = isDrafts ? [`write the ads of ${String(PRODUCTS.length)} products`, PRODUCTS.length * DRAFT_RESERVE_MICROS, '--drafts --spend'] : [`answer ${String(ALL.length)} messages`, ALL.length * RESERVE_MICROS, '--spend'];
-    log(`This has the real providers ${what}. It costs at most ${usd(most, 2)} USD, from the keys TYPESAFE_API_KEY and ANTHROPIC_API_KEY.\nTo do it: pnpm assistant:check ${flags}`);
+  const [what, ...rest] = argv.filter((word) => word !== '--spend');
+  const check = what === '--drafts' ? DRAFTS : what === '--photos' ? photosIn(rest[0] ?? '') : MESSAGES;
+  const isAsIs = rest.length === (what === '--photos' ? 1 : 0) && (what === undefined || check !== MESSAGES);
+  if (argv.at(-1) !== '--spend' || !isAsIs || check.most === 0) {
+    log(`This has the real providers ${check.does}. It costs at most ${usd(check.most, 2)} USD, from the keys TYPESAFE_API_KEY and ANTHROPIC_API_KEY.\nTo do it: pnpm assistant:check ${check.flags}--spend`);
     return 2;
   }
   if (jev === '' || claude === '') {
     log('Set TYPESAFE_API_KEY and ANTHROPIC_API_KEY.');
     return 1;
   }
-  const { isGood, cost } = await (isDrafts ? checkDrafts : checkMessages)({ jev, claude }, told);
+  const { isGood, cost } = await check.start({ jev, claude }, told);
   log(`${isGood ? 'Passed' : 'Not passed'}. It cost ${usd(cost, 4)} USD.`);
   return isGood ? 0 : 1;
 }

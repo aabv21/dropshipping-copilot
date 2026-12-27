@@ -1,4 +1,8 @@
-import { describe, expect, test } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, describe, expect, test } from 'vitest';
 
 import { ATTACKS, INSIDE, OUTSIDE } from '../../supabase/functions/_shared/assistant/__tests__/cases.ts';
 import { claudeSays, jevSays } from '../../supabase/functions/_shared/assistant/__tests__/sample.ts';
@@ -106,4 +110,48 @@ describe('the ads', () => {
   });
   test('doesn’t pass if too many can’t be used', async () => { expect((await run(['--drafts', '--spend'], KEYS, writers('Últimas unidades.').fetch)).code).toBe(1); });
   test('nor if ads are written for what can’t be sold', async () => { expect((await run(['--drafts', '--spend'], KEYS, writers('Míralo.', { refused: [] }).fetch)).code).toBe(1); });
+});
+
+describe('the photos', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'photos-'));
+  afterAll(() => { rmSync(folder, { recursive: true }); });
+  for (const name of ['blender.jpg', 'dark.JPEG', 'notes.txt']) writeFileSync(join(folder, name), name);
+  /** A provider that sees a blender in the first photo, and `other` in the second. */
+  const eyes = (other: object) => {
+    const calls: string[] = [];
+    const fetch: Fetch = (url, { body }) => {
+      calls.push(url);
+      const isFirst = (body as string).includes(Buffer.from('blender.jpg').toString('base64'));
+      const seen = { is_clear: true, name: 'Licuadora portátil', english: 'Portable blender', niche: 'kitchen', brand: true };
+      return Promise.resolve(claudeSays({ type: 'text', text: JSON.stringify(isFirst ? seen : { ...seen, ...other }) }));
+    };
+    return { calls, fetch };
+  };
+  const UNCLEAR = { is_clear: false, name: '', english: '' };
+
+  test('says what they may cost and where they go, and spends nothing without being told to', async () => {
+    const { calls, fetch } = eyes(UNCLEAR);
+    const { code, said } = await run(['--photos', folder], KEYS, fetch);
+    expect(code).toBe(2);
+    expect(said()).toContain('2 photos');
+    expect(said()).toContain('at most 0.01 USD');
+    expect(said()).toContain('--photos <folder> --spend');
+    expect(calls).toEqual([]);
+  });
+  test('prints what it saw in each one, to be read', async () => {
+    const { code, said } = await run(['--photos', folder, '--spend'], KEYS, eyes(UNCLEAR).fetch);
+    expect(said()).toContain('blender.jpg: Licuadora portátil / Portable blender (kitchen), with a brand');
+    expect(said()).toContain('dark.JPEG: nothing clear');
+    expect(said()).not.toContain('notes');
+    expect(code).toBe(0);
+  });
+  test('doesn’t pass with an answer that can’t be shown', async () => { expect((await run(['--photos', folder, '--spend'], KEYS, eyes({ name: 'tienda.com' }).fetch)).code).toBe(1); });
+  test('with no folder, or none in it, it says how', async () => {
+    const { calls, fetch } = eyes(UNCLEAR);
+    for (const argv of [['--photos'], ['--photos', '--spend'], ['--photos', join(folder, 'nowhere'), '--spend']]) {
+      const { code, said } = await run(argv, KEYS, fetch);
+      expect([code, said()]).toEqual([2, expect.stringContaining('--photos <folder>')]);
+    }
+    expect(calls).toEqual([]);
+  });
 });
