@@ -89,8 +89,8 @@ select is(pg_temp.sent('09:00', '2026-12-26'), 'late 2', 'while one waits, they 
 
 select pg_temp.tell('shop', '2026-12-26 08:00-05', p_n => 1);
 select is(pg_temp.sent('09:00', '2026-12-26'), '', 'nor a sale of the shop that was already answered');
-insert into public.shop_orders (user_id, shop_order, number, name, day, updated_at, currency, state, state_day, lines, waits)
-values ('11111111-1111-1111-1111-111111111111', '1', 1001, '1001', '2026-12-25', now(), 'COP', 'placed', '2026-12-25', '[]', 'product');
+insert into public.shop_orders (user_id, shop_order, number, name, day, updated_at, heard_at, currency, state, state_day, lines, waits)
+values ('11111111-1111-1111-1111-111111111111', '1', 1001, '1001', '2026-12-25', '2026-12-25 10:00-05', '2026-12-25 10:00-05', 'COP', 'placed', '2026-12-25', '[]', 'product');
 select is(pg_temp.sent('09:00', '2026-12-26'), 'shop 1', 'while it waits, it is');
 -- The two of the day were sent.
 insert into public.entitlements (user_id, granted, granted_note) values ('11111111-1111-1111-1111-111111111111', true, 'test') on conflict (user_id) do update set granted = true;
