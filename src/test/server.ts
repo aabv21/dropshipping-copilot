@@ -263,7 +263,9 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     if (path === '/rest/v1/orders') return Promise.resolve(page(findOrders(searchParams), searchParams));
     if (path === '/rest/v1/rpc/save_order') return Promise.resolve(saveOrder(body as OrderArgs));
     if (path === '/rest/v1/rpc/set_order_state') {
-      const move = body as { p_order_id: string; p_state: OrderRow['state']; p_day: string };
+      const move = body as { p_order_id: string; p_state: OrderRow['state']; p_day: string; p_from?: OrderRow['state'] };
+      const now = server.orders.find(({ id }) => id === move.p_order_id)?.state;
+      if (move.p_from !== undefined && now !== undefined && now !== move.p_from && now !== move.p_state) return Promise.resolve(refused('moved_elsewhere'));
       return Promise.resolve(moveParcel(move.p_order_id, move.p_state, move.p_day));
     }
     if (path === '/rest/v1/rpc/import_orders') return Promise.resolve(importOrders(body as Parameters<typeof importOrders>[0]));

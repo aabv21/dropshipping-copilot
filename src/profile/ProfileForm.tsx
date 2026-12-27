@@ -18,7 +18,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     void run(async () => {
-      const failure = await save({ ...changed, display_name: name?.trim() || null });
+      const failure = await save({ ...changed, ...(changed.display_name !== undefined && { display_name: changed.display_name?.trim() || null }) });
       if (failure === null) onSaved();
       return failure;
     });

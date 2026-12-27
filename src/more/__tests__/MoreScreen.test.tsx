@@ -138,6 +138,17 @@ test('the profile is not lost when there is no connection to save it', async () 
   expect(server.profile).toMatchObject({ display_name: 'Ana María', niches_liked: [], niches_never: ['home'] });
 });
 
+test('only what changed is saved: the rest may have changed on another device', async () => {
+  const server = fakeServer(profile);
+  open();
+  await follow('Cambiar perfil');
+  const sheet = within(await screen.findByRole('dialog', { name: 'Cambiar perfil' }));
+  await userEvent.click(within(sheet.getByRole('group', { name: 'Nunca quiero vender' })).getByLabelText('Hogar'));
+  await userEvent.click(sheet.getByRole('button', { name: 'Guardar perfil' }));
+  await waitFor(() => { expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); });
+  expect(server.calls.filter(({ body }) => Object.hasOwn(body ?? {}, 'niches_never')).map(({ body }) => body)).toEqual([{ niches_never: ['home'], niches_liked: [] }]);
+});
+
 test('the sheet closes with its button, without saving', async () => {
   const server = fakeServer(profile);
   open();

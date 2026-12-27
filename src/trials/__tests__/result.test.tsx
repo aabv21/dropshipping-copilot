@@ -167,3 +167,9 @@ test('an older test is still there, and the last one goes first', async () => {
   await router.navigate('/radar/p-vacuum');
   expect(await screen.findByRole('heading', { name: '¿Cómo va la prueba?' })).toBeInTheDocument();
 });
+
+test('when nothing was left and nothing was lost, it says so', async () => {
+  finished([1, 0, 0], [cost('product_cost', 27_000), cost('shipping', 14_000), cost('payment_fee', 8_900), cost('ad_spend', 70_000)], { ads_complete_to: '2026-12-07' });
+  open('/radar/p-vacuum');
+  expect((await card('¿Cómo salió la prueba?')).text()).toContain('No ganaste ni perdiste. Con eso no se sabe si este producto funciona.');
+});

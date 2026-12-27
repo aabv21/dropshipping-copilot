@@ -16,6 +16,8 @@ import { Field } from '../ui/Field.tsx';
 
 /** So many days of ads are the usual test: what is suggested to spend each day comes from here. */
 const DAYS = 6;
+/** Longer than this it isn't a test, and its last day would be a date nobody expects. */
+const MOST_DAYS = 365;
 
 /** What may be lost in a test and what is spent each day: its two fields, what was typed and what is wrong with it. They start with `before`, or with the limit of the person's budget. */
 export function useSpend({ max_loss_per_test: suggested }: Profile, before: { limit: number; daily: number } | null = null) {
@@ -33,7 +35,8 @@ export function useSpend({ max_loss_per_test: suggested }: Profile, before: { li
   const wrong = (): Problem => {
     if (limit === 0) return { field: 'limit', text: amountProblem(limitText, 'COP', i18n) };
     if (daily === 0) return { field: 'daily', text: amountProblem(dailyText, 'COP', i18n) };
-    return daily > limit ? { field: 'daily', text: t('start.daily.over', { amount: pesos(limit, i18n) }) } : null;
+    if (daily > limit) return { field: 'daily', text: t('start.daily.over', { amount: pesos(limit, i18n) }) };
+    return days > MOST_DAYS ? { field: 'daily', text: t('start.daily.little', { amount: pesos(Math.ceil(limit / MOST_DAYS), i18n) }) } : null;
   };
   const fields = (errorOf: (field: string) => string | null): ReactNode => (
     <>

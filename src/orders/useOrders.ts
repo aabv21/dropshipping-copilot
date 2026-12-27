@@ -74,7 +74,8 @@ export function useWriteOrder() {
     };
     return {
       save: async (order: OrderArgs) => (isOffline() ? 'save.offline' : finish(await supabase.rpc('save_order', order))),
-      move: async (id: string, state: OrderState, day: string) => (isOffline() ? 'save.offline' : finish(await supabase.rpc('set_order_state', { p_order_id: id, p_state: state, p_day: day }))),
+      /** `from` is where the person sees it. If it is somewhere else by now, it stays there. */
+      move: async (id: string, from: OrderState, state: OrderState, day: string) => (isOffline() ? 'save.offline' : finish(await supabase.rpc('set_order_state', { p_order_id: id, p_from: from, p_state: state, p_day: day }))),
     };
   }, [client]);
 }

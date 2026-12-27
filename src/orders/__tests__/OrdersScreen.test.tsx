@@ -80,6 +80,26 @@ test('one tap says it arrived, the sale is recorded, and another takes it back',
   expect(written(server)).toEqual([['sale', '2026-12-23', 89_900], ['sale', '2026-12-23', -89_900]]);
 });
 
+test('from an old list, what was done on another device stays, and the person is told', async () => {
+  const server = shop();
+  server.orders = [shipped('2026-12-15', 'Guía 1')];
+  open();
+  const ask = await card('¿Qué pasó con este pedido?');
+  Object.assign(server.orders[0] ?? {}, { state: 'returned', returned_on: '2026-12-22' });
+  await userEvent.click(ask.getByRole('button', { name: 'Llegó' }));
+  expect(await screen.findByText('Ese pedido ya cambió en otro dispositivo. Aquí está como quedó.')).toBeVisible();
+  expect(server.orders[0]).toMatchObject({ state: 'returned', returned_on: '2026-12-22', delivered_on: null });
+  await waitFor(() => { expect(screen.queryByText(/Guía 1/)).not.toBeInTheDocument(); });
+});
+
+test('after marking one from the list, the focus goes to what was said of it', async () => {
+  const server = shop();
+  server.orders = [shipped('2026-12-15', 'Guía 1'), shipped('2026-12-16', 'Guía 2')];
+  open();
+  await userEvent.click((await card('¿Qué pasó con estos 2?')).getAllByRole('button', { name: 'Llegó' })[0] as HTMLElement);
+  expect((await screen.findByText('Cepillo de vapor: llegó hoy.')).parentElement).toHaveFocus();
+});
+
 test('an order that comes back is not a sale, and asks what the return cost', async () => {
   const server = shop();
   server.orders = [shipped('2026-12-15', 'Guía 1')];

@@ -199,7 +199,7 @@ function Unsure({ tested, canRepeat, moved, onMoved, children }: { tested: Teste
   const why = lacks ? t('unsure.costs', { parts: sayCosts(missing, i18n) })
     : isEmpty ? t('unsure.nothing') : asksAds ? `${sayUnwritten(unwritten, i18n)} ${t('unsure.ads')}`
       : kept > 0 ? t('unsure.luck', { kept: pesos(kept, i18n), arrived: t(arrived === 1 ? 'unsure.arrived.one' : 'unsure.arrived.other', { n: arrived }), n: ENOUGH_DELIVERED })
-        : t('unsure.little', { lost: pesos(-kept, i18n) });
+        : kept === 0 ? t('unsure.even') : t('unsure.little', { lost: pesos(-kept, i18n) });
   return (
     <Question title={t('test.went')} icon="ask" word={t('result.inconclusive')} moved={moved}>
       <p>{why}</p>

@@ -41,6 +41,15 @@ test('with sales, it says first what was left, and where the rest went', async (
   expect(kept.text()).toMatch(/Dinero pendiente de 6 pedidos.*\$ 539\.400/);
 });
 
+test('what came in with no order is not said to come from the orders', async () => {
+  const server = Object.assign(home(), december());
+  server.entries.push(entryRow({ type: 'other_income', amount_minor: 100_000, day: '2026-12-20' }));
+  open('/');
+  const kept = await card('En diciembre te quedaron');
+  expect(kept.text()).toContain('de $ 1.898.000 que entraron.');
+  expect(kept.text()).not.toContain('pedidos entregados');
+});
+
 test('each question has its answer, and what it means', async () => {
   const server = home();
   Object.assign(server, december(), { time: [{ id: 't-1', day: '2026-12-05', minutes: 600, product_id: null }] });

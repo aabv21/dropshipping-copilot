@@ -635,7 +635,7 @@ isOneToOne: false
 { Args: { "p_key": string }; Returns: undefined
                            },
 "set_order_state":
-{ Args: { "p_day": string,"p_order_id": string,"p_state": string }; Returns: undefined
+{ Args: { "p_day": string,"p_from"?: string,"p_order_id": string,"p_state": string }; Returns: undefined
                            },
 "shop_key":
 { Args: { "p_address": string }; Returns: {

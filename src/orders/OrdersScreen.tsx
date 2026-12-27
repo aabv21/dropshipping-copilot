@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { type OrderState, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
@@ -93,10 +93,19 @@ export function OrdersScreen() {
   const here = (open?: string) => address('/ledger/orders', { month, ...(showsDone && { show: 'done' }), ...(open !== undefined && { open }) });
   const goTo = (open?: string) => { void navigate(here(open), { replace: true, preventScrollReset: true }); };
   const { move: write } = useWriteOrder();
-  const move: Move = async (order, state, day) => {
+  const [isElsewhere, setElsewhere] = useState(false);
+  const said = useRef<HTMLDivElement>(null);
+  // The button that was pressed goes away with its order. Whoever is already somewhere else stays there.
+  useEffect(() => { if (document.activeElement === document.body) said.current?.focus({ preventScroll: true }); }, [moved, isElsewhere]);
+  const move: Move = async (order, state, day, from = order.state) => {
     const along = [...new Set(all.filter((other) => isSameParcel(order, other)).map(({ product_id }) => nameOf(product_id)))];
-    const failure = await write(order.id, state, day);
-    if (failure !== null) return failure;
+    const failure = await write(order.id, from, state, day);
+    if (failure !== null) {
+      // Its line of the list, where this would be said, goes away with what changed.
+      setElsewhere(failure === 'order.elsewhere');
+      return failure;
+    }
+    setElsewhere(false);
     const undoes = state === 'placed' || (state === 'shipped' && order.state !== 'placed') || (state === 'delivered' && order.state === 'returned');
     setMoved(undoes || state === 'returned' ? null : { order, state, day, along });
     // Coming back has a question of its own: what it cost. Any other change closes its own panel, never another's.
@@ -128,10 +137,11 @@ export function OrdersScreen() {
     <>
       <MoneyTop><RecordLinks to={here('new')} /></MoneyTop>
       <DataNotice query={showsDone ? ofMonth : ofShop.isError && !waiting.isError ? ofShop : waiting} />
-      {moved !== null && (
-        <div className="notice pinned" role="status">
+      {isElsewhere && <div ref={said} tabIndex={-1} className="notice" role="alert"><p>{t('order.elsewhere')}</p></div>}
+      {moved !== null && !isElsewhere && (
+        <div ref={said} tabIndex={-1} className="notice pinned" role="status">
           <p>{t(`order.moved.${moved.state}`, { product: nameOf(moved.order.product_id), day: moved.day === today ? t('day.now') : t('day.on', { day: dayName(moved.day, locale) }) })}{moved.along.length > 0 && ` ${t('order.moved.along', { products: new Intl.ListFormat(REGION[locale]).format(moved.along) })}`}</p>
-          <button type="button" className="btn quiet" aria-disabled={busy} onClick={() => { void run(() => move(moved.order, moved.order.state, sinceDay(moved.order))); }}>{t('order.undo')}</button>
+          <button type="button" className="btn quiet" aria-disabled={busy} onClick={() => { void run(() => move(moved.order, moved.order.state, sinceDay(moved.order), moved.state)); }}>{t('order.undo')}</button>
         </div>
       )}
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}

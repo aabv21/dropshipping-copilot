@@ -87,6 +87,17 @@ test('a timer forgotten for more than a day is not saved as work', async () => {
   expect(server.time).toEqual([]);
 });
 
+test('leaving the timer as it is gives the focus back to its button', async () => {
+  numbers();
+  open('/ledger/numbers?open=time');
+  const form = await panel();
+  await userEvent.click(form.getByRole('button', { name: 'Empezar a contar' }));
+  expect(form.getByRole('button', { name: 'Parar y guardar' })).toHaveFocus();
+  await userEvent.click(form.getByRole('button', { name: 'Descartar' }));
+  await userEvent.click(form.getByRole('button', { name: 'No, dejarlo' }));
+  expect(form.getByRole('button', { name: 'Descartar' })).toHaveFocus();
+});
+
 test('a timer that could not be saved keeps its time', async () => {
   const server = numbers();
   open('/ledger/numbers?open=time');

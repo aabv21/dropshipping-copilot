@@ -118,7 +118,7 @@ const PARTS = ['product', 'shipping', 'fees', 'ads', 'other'] as const;
 function Kept({ month, figures, entries, waiting }: { month: string; figures: Kpis; entries: readonly EntryRow[]; waiting: readonly OrderRow[] }) {
   const { locale, t } = useI18n();
   const pesos = usePesos();
-  const { cameIn, wentOut, kept, placed, delivered, margin } = figures;
+  const { cameIn, sales, wentOut, kept, placed, delivered, margin } = figures;
   const when = t('when.month', { month: monthSaid(month, locale) });
   const pending = pendingMoney(waiting);
   const hero = (amount: number, bad = false) => <p className={`hero num ${bad ? 'neg' : ''}`}>{pesos(amount)}</p>;
@@ -137,7 +137,7 @@ function Kept({ month, figures, entries, waiting }: { month: string; figures: Kp
           {hero(Math.abs(kept), isLoss)}
           <p>
             {isLoss ? t('home.lost.of', { in: pesos(cameIn), out: pesos(wentOut) })
-              : t(delivered === 0 ? 'home.of' : delivered === 1 ? 'home.of.one' : 'home.of.other', { amount: pesos(cameIn), n: delivered })}
+              : t(delivered === 0 || cameIn !== sales ? 'home.of' : delivered === 1 ? 'home.of.one' : 'home.of.other', { amount: pesos(cameIn), n: delivered })}
           </p>
         </div>
         <div className="said">

@@ -45,6 +45,19 @@ test('a product worth testing starts with the limit of the budget, and says what
   expect(server.tests).toMatchObject([{ product_id: VACUUM.id, loss_limit: 210_000, daily: 70_000, started_on: '2026-12-23', stopped_on: null, verdict: 'test' }]);
 });
 
+test('so little a day that the test would take over a year is not a test', async () => {
+  const server = withVacuum();
+  open('/radar/p-vacuum?open=start');
+  const start = await panel('Empezar una prueba');
+  await start.type(DAILY, '100');
+  await press('Empezar la prueba');
+  expect(start.text()).toContain('Así tardaría más de un año. Escribe al menos $ 576.');
+  expect(server.tests).toEqual([]);
+  await start.type(DAILY, '576');
+  await press('Empezar la prueba');
+  await waitFor(() => { expect(server.tests).toMatchObject([{ daily: 576 }]); });
+});
+
 test('what the app said, and what it was based on, goes with the test', async () => {
   const server = withVacuum();
   open('/radar/p-vacuum?open=start');

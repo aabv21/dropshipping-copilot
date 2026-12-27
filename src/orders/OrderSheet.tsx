@@ -18,7 +18,8 @@ import { OtherParts } from './OtherParts.tsx';
 import { isSameParcel, NEXT, sinceDay, stepBack } from './steps.ts';
 import { type OrderRow, useParts } from './useOrders.ts';
 
-export type Move = (order: OrderRow, state: OrderState, day: string) => Promise<MessageKey | null>;
+/** `from` is where the order is now, if it isn't where `order` says. */
+export type Move = (order: OrderRow, state: OrderState, day: string, from?: OrderState) => Promise<MessageKey | null>;
 
 export const ICON = { shipped: 'truck', delivered: 'check', returned: 'cross' } as const;
 

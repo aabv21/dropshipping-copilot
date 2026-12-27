@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(47);
+select plan(52);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -76,6 +76,12 @@ select results_eq($$ select * from pg_temp.written('aaaaaaaa-1111-0000-0000-0000
 select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'shipped', '2025-12-02');
 select is_empty($$ select * from pg_temp.written('aaaaaaaa-1111-0000-0000-000000000001') $$, 'if it never arrived, so does the sale');
 select results_eq($$ select shipped_on, delivered_on, returned_on from public.orders $$, $$ values ('2025-12-02'::date, null::date, null::date) $$, 'and the later days are forgotten');
+
+select throws_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'delivered', '2025-12-05', 'placed') $$, 'P0001', 'moved_elsewhere', 'from an old list, what was done since stays');
+select results_eq($$ select state, shipped_on, delivered_on from public.orders $$, $$ values ('shipped', '2025-12-02'::date, null::date) $$, 'the order is where it was');
+select lives_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'shipped', '2025-12-02', 'placed') $$, 'asking again for what is already done, after losing the answer, is not an error');
+select lives_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'delivered', '2025-12-05', 'shipped') $$, 'from where it is, it moves');
+select lives_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'shipped', '2025-12-02', 'delivered') $$, 'and goes back');
 
 select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 2, 150000, '2025-12-03', null, 'delivered', '2025-12-04') $$, 'an order can be saved when it already arrived');
 select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 2, 150000, '2025-12-03', null, 'delivered', '2025-12-04') $$, 'and saving it again, after losing the answer, is not an error');

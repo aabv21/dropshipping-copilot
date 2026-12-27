@@ -576,6 +576,7 @@ export const en = {
   'order.moved.delivered': '{product}: arrived {day}.',
   'order.moved.returned': '{product}: came back {day}.',
   'order.moved.cancelled': '{product}: cancelled {day}.',
+  'order.elsewhere': 'That order already changed on another device. This is how it is now.',
   'order.undo': 'Undo',
   'order.undo.placed': 'My mistake, it’s still to be sent',
   'order.undo.shipped': 'My mistake, it’s still on its way',
@@ -1017,7 +1018,7 @@ export const en = {
   'report.hour.what': 'What you kept, divided by your hours.',
 
   'weeks.title': 'Profit per week',
-  'weeks.unit': 'In thousands of pesos. Tap a bar to see its entries.',
+  'weeks.unit': 'Eight weeks, in thousands of pesos. Tap a bar to see its entries.',
   'weeks.table': 'See as a table',
 
   'week.title': 'Week of {days}',
@@ -1042,6 +1043,7 @@ export const en = {
   'start.limit.what': 'This is your limit for each test. It counts what you spend on ads.',
   'start.daily': 'How much will you spend a day?',
   'start.daily.over': 'Type {amount} or less: that is your limit.',
+  'start.daily.little': 'At that pace it would take over a year. Type at least {amount}.',
   'start.days.one': 'It lasts {n} day.',
   'start.days.other': 'It lasts {n} days.',
   'start.most': 'Each order can cost you up to',
@@ -1159,6 +1161,7 @@ export const en = {
   'unsure.arrived.one': '{n} delivery',
   'unsure.arrived.other': '{n} deliveries',
   'unsure.little': "You lost {lost}, but you spent less than half your limit. That isn't enough to know.",
+  'unsure.even': "You didn't make or lose money. That doesn't tell us whether this product works.",
   'unsure.nothing': 'You wrote down no orders and no ads on those days.',
   'unsure.ads': "Without that we can't tell how it went.",
   'unsure.costs': "Without the numbers of this product we can't tell whether all it cost you is here: {parts}.",

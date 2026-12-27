@@ -578,6 +578,7 @@ export const es: Record<keyof typeof en, string> = {
   'order.moved.delivered': '{product}: llegó {day}.',
   'order.moved.returned': '{product}: volvió {day}.',
   'order.moved.cancelled': '{product}: cancelado {day}.',
+  'order.elsewhere': 'Ese pedido ya cambió en otro dispositivo. Aquí está como quedó.',
   'order.undo': 'Deshacer',
   'order.undo.placed': 'Me equivoqué, sigue por enviar',
   'order.undo.shipped': 'Me equivoqué, sigue en camino',
@@ -1019,7 +1020,7 @@ export const es: Record<keyof typeof en, string> = {
   'report.hour.what': 'Lo que te quedó, dividido entre tus horas.',
 
   'weeks.title': 'Ganancia por semana',
-  'weeks.unit': 'En miles de pesos. Toca una barra para ver sus movimientos.',
+  'weeks.unit': 'Ocho semanas, en miles de pesos. Toca una barra para ver sus movimientos.',
   'weeks.table': 'Ver como tabla',
 
   'week.title': 'Semana del {days}',
@@ -1044,6 +1045,7 @@ export const es: Record<keyof typeof en, string> = {
   'start.limit.what': 'Es tu límite por prueba. Cuenta lo que gastas en publicidad.',
   'start.daily': '¿Cuánto gastarás al día?',
   'start.daily.over': 'Escribe {amount} o menos: es tu límite.',
+  'start.daily.little': 'Así tardaría más de un año. Escribe al menos {amount}.',
   'start.days.one': 'Te alcanza para {n} día.',
   'start.days.other': 'Te alcanza para {n} días.',
   'start.most': 'Cada pedido te puede costar hasta',
@@ -1161,6 +1163,7 @@ export const es: Record<keyof typeof en, string> = {
   'unsure.arrived.one': '{n} entrega',
   'unsure.arrived.other': '{n} entregas',
   'unsure.little': 'Perdiste {lost}, pero gastaste menos de la mitad de tu límite. Es poco para saber.',
+  'unsure.even': 'No ganaste ni perdiste. Con eso no se sabe si este producto funciona.',
   'unsure.nothing': 'No anotaste pedidos ni publicidad en esos días.',
   'unsure.ads': 'Sin eso no se sabe cómo salió.',
   'unsure.costs': 'Sin las cuentas de este producto no se sabe si está todo lo que te costó: {parts}.',
