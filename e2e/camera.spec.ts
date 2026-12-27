@@ -4,8 +4,7 @@ import { admin, removeInvited } from '../integration/stack.ts';
 import { claudeSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
 import { arriveSignedIn, checkScreen, NO_WORKER, withAssistant } from './helpers.ts';
 
-// A camera that isn't there, a picture that moves, and a yes to every question: this browser has no window to ask in.
-test.use({ ...NO_WORKER, launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
+test.use(NO_WORKER);
 test.afterAll(removeInvited);
 
 /** Where it was taken. The word "Exif" isn't looked for: Safari's engine writes a part of its own with that name, that only has the size. */

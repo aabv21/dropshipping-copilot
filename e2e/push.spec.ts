@@ -5,7 +5,9 @@ import { arriveSignedIn, checkScreen } from './helpers.ts';
 
 test.afterAll(removeInvited);
 
-test('it offers to tell on this device', async ({ page }) => {
+test('it offers to tell on this device', async ({ page, browserName }) => {
+  // How the app knows an iPhone, that has to install it first. On Linux, the engine of Safari doesn't say it.
+  if (browserName === 'webkit') await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: false }); });
   await arriveSignedIn(page, 'Ana');
   await page.goto('/notices');
   await expect(page.getByRole('heading', { name: '¿Te avisamos en este dispositivo?' })).toBeVisible();

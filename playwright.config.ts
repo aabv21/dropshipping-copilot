@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const URL = 'http://127.0.0.1:5273';
 const HERE = { locale: 'es-CO', timezoneId: 'America/Bogota' };
-const CHROME = { ...devices['Desktop Chrome'], ...HERE };
+// A camera that isn't there, a picture that moves, and a yes to every question: this browser has no window to ask in. Only Chrome knows these words.
+const CAMERA = { launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } };
+const CHROME = { ...devices['Desktop Chrome'], ...HERE, ...CAMERA };
 
 // The built app, not the development server: only the built one has the service worker.
 export default defineConfig({
