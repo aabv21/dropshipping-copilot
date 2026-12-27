@@ -31,7 +31,7 @@ export function useWritePhoto() {
       savePhoto: async (id: string, image: string): Promise<MessageKey | null> => {
         if (isOffline()) return 'save.offline';
         const { error, status } = await supabase.from('product_photos').upsert({ product_id: id, image }, { onConflict: 'user_id,product_id' });
-        return keep(id, image, status, error === null);
+        return error?.message === 'too_many_photos' ? 'photo.full' : keep(id, image, status, error === null);
       },
       removePhoto: async (id: string): Promise<MessageKey | null> => {
         if (isOffline()) return 'save.offline';

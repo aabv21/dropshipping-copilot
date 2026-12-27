@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(63);
+select plan(72);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -48,7 +48,7 @@ select results_eq($$ select enabled, monthly_cap_micros, spent_micros, messages 
 
 -- A message, answered or not.
 select is(public.take_message(pg_temp.a()), 'ok', 'a message is taken');
-select results_eq($$ select messages, refused, cost_micros from public.assistant_days where user_id = pg_temp.a() and day = pg_temp.today() $$, $$ values (1, 0, 0::bigint) $$, 'and counted at once, before it is answered');
+select results_eq($$ select messages, refused, cost_micros from public.assistant_days where user_id = pg_temp.a() and day = pg_temp.today() $$, $$ values (1, 0, 10000::bigint) $$, 'and counted at once, before it is answered, with the most it could cost');
 select is((select spent_micros from public.manage_assistant()), 10000::bigint, 'with the most it could cost set aside');
 select lives_ok($$ select public.close_message(pg_temp.a(), 'answered', 1800) $$, 'it is answered');
 select results_eq($$ select messages, refused, cost_micros from public.assistant_days where user_id = pg_temp.a() $$, $$ values (1, 0, 1800::bigint) $$, 'it counts, with what it cost');
@@ -103,6 +103,27 @@ update private.assistant_settings set spent_micros = 15001;
 select is(public.take_message(pg_temp.b()), 'cap', 'what one more could cost does not fit, so nobody writes');
 update private.assistant_settings set month = month - interval '1 month';
 select is(public.take_message(pg_temp.b()), 'ok', 'a new month starts from nothing');
+
+-- One person never uses all of it: a fifth, or two with premium.
+delete from public.assistant_days;
+update private.assistant_settings set monthly_cap_micros = 100000, spent_micros = 0;
+insert into public.assistant_days (user_id, day, messages, cost_micros) values (pg_temp.b(), pg_temp.month() - 1, 5, 90000), (pg_temp.b(), pg_temp.other_day(), 5, 19999);
+select is(public.take_message(pg_temp.b()), 'ok', 'under a fifth of the money of the month, they go on');
+select is(public.take_message(pg_temp.b()), 'cap', 'over it they do not, though there is money left and what they asked is not answered yet');
+select is(public.take_draft(pg_temp.b()), 'cap', 'nor for anything else that costs');
+select is(public.take_message(pg_temp.a()), 'ok', 'and the others go on');
+set local role authenticated;
+select pg_temp.sign_in('22222222-2222-2222-2222-222222222222');
+select results_eq($$ select used, again_on, drafts_used, drafts_again_on from public.assistant_status() $$, $$ select 6, (pg_temp.month() + interval '1 month')::date, 0, (pg_temp.month() + interval '1 month')::date $$, 'they are told until when');
+reset role;
+select set_config('request.jwt.claims', '', true);
+select lives_ok($$ select public.close_message(pg_temp.b(), 'answered', 1) $$, 'the answer cost less than was set aside');
+select is((select sum(cost_micros)::bigint from public.assistant_days where user_id = pg_temp.b() and day >= pg_temp.month()), 20000::bigint, 'and only that is left');
+insert into public.entitlements (user_id, granted) values (pg_temp.b(), true) on conflict (user_id) do update set granted = true;
+select is(public.take_message(pg_temp.b()), 'ok', 'with premium there is more');
+update public.assistant_days set cost_micros = 40000 where user_id = pg_temp.b() and day = pg_temp.other_day();
+select is(public.take_message(pg_temp.b()), 'cap', 'up to two fifths');
+update private.assistant_settings set monthly_cap_micros = 25000, spent_micros = 10000;
 delete from auth.users where id = pg_temp.b();
 select is((select spent_micros from public.manage_assistant()), 10000::bigint, 'deleting an account does not give its money back to spend');
 

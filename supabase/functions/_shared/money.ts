@@ -40,7 +40,8 @@ export function formatMoney({ minor, currency }: Money, locale: Locale): string 
     currency,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(minor / 10 ** digits);
+  // Plus nothing: a zero turned around is a minus zero, and it would be written with its sign.
+  }).format(minor / 10 ** digits + 0);
 }
 
 /** Pesos per dollar, with the two decimals the official rate has. */

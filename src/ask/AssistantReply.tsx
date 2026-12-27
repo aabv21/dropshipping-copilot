@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { dayName, dayOf, monthSaid, moveMonth } from '../i18n/dates.ts';
+import { dayName, dayOf, monthSaid, moveDay, moveMonth } from '../i18n/dates.ts';
 import { type I18n, useI18n } from '../i18n/index.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Answer } from './Answer.tsx';
@@ -12,8 +12,12 @@ type Status = AssistantStatus | undefined;
 export type Why = Extract<Reply, { kind: 'unavailable' }>['why'];
 
 /** Why a message can't be sent now, before trying. What was read some time ago may be of a day that passed. */
-export const limitOf = (status: Status): 'month' | 'today' | undefined =>
-  (status === undefined || status.again_on === null || status.again_on <= dayOf(new Date()) ? undefined : status.used >= status.most ? 'month' : 'today');
+export function limitOf(status: Status): 'month' | 'today' | 'cap' | undefined {
+  const today = dayOf(new Date());
+  if (status === undefined || status.again_on === null || status.again_on <= today) return undefined;
+  // With times left and until next month, what they used up is their part of the money.
+  return status.used >= status.most ? 'month' : status.again_on === moveDay(today, 1) ? 'today' : 'cap';
+}
 
 /** Why there is no answer, and when there can be one. */
 export function sayWhy(why: Why, status: Status, { locale, t }: I18n): [string, string] {

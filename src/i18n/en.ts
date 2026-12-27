@@ -1691,6 +1691,8 @@ export const en = {
   'lesson.left': 'Done, it won’t learn it.',
   'lesson.refused': 'It won’t learn it, and it won’t ask you again.',
   'lesson.see': 'See what it has learned',
+  'product.full': 'You already have 500 products, which is the most there can be. Use one of those.',
+  'photo.full': 'You already saved 200 photos, which is the most there can be. Remove the one of another product to save this one.',
   'lesson.full': 'It has already learned 200 things, which is the most it can. Delete one you don’t use.',
   'lesson.times': 'That’s {n} times now',
   'lesson.table.product': 'Product',

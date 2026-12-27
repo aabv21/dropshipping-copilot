@@ -18,7 +18,7 @@ async function readProducts(): Promise<Product[]> {
 export const useProducts = () => useQuery({ queryKey: KEY, queryFn: readProducts });
 
 /** The id of what was picked, adding the product if it is new. The database keeps one per name, so trying again never leaves two. */
-export function useProductId(): (picked: PickedProduct) => Promise<{ id: string } | { error: 'save.offline' | 'save.failed' | 'save.unsure' }> {
+export function useProductId(): (picked: PickedProduct) => Promise<{ id: string } | { error: 'save.offline' | 'save.failed' | 'save.unsure' | 'product.full' }> {
   const client = useQueryClient();
   return useCallback(async ({ id, name: typed }) => {
     if (typed === null) return { id };
@@ -32,6 +32,7 @@ export function useProductId(): (picked: PickedProduct) => Promise<{ id: string 
       return added;
     }
     if (status === 0) return { error: 'save.unsure' };
+    if (error.message === 'too_many_products') return { error: 'product.full' };
     // 23505: it was already there, perhaps from another device.
     if (error.code !== '23505') return { error: 'save.failed' };
     const products = await client.query({ queryKey: KEY, queryFn: readProducts, staleTime: 0 }).catch(() => []);

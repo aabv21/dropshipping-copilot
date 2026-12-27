@@ -51,6 +51,8 @@ test('formatMoney writes each currency the way each language does', () => {
   expect(written(1_250, 'USD', 'es')).toBe('US$ 12,50');
   expect(written(1_250, 'USD', 'en')).toBe('$12.50');
   expect(written(-5_000, 'COP', 'es')).toBe('-$ 5.000');
+  // What `-minor` gives when there is nothing.
+  expect(written(-0, 'COP', 'es')).toBe('$ 0');
 });
 
 test('what formatMoney writes, parseAmount reads back', () => {

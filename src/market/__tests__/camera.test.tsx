@@ -40,6 +40,20 @@ test('on a phone the button opens its own camera, and the photo is kept with the
   expect(server.photos).toEqual([{ product_id: router.state.location.pathname.split('/').at(-1), image: 'data:image/jpeg;base64,AAAAAAAA' }]);
 });
 
+test('with as many products or photos as there can be, it says what to do', async () => {
+  const server = fakeServer({ ...profile });
+  server.products = Array.from({ length: 500 }, (_, index) => ({ id: `p-${String(index)}`, name: `Producto ${String(index)}` }));
+  server.photos = Array.from({ length: 200 }, (_, index) => ({ product_id: `p-${String(index)}`, image: '' }));
+  fakeCamera({ phone: true });
+  open('/camera');
+  await userEvent.upload(await screen.findByLabelText('Tomar una foto'), picture());
+  await describeIt('Licuadora portátil');
+  expect(await screen.findByText('Ya tienes 500 productos, que es lo máximo. Usa uno de los que ya tienes.')).toBeVisible();
+  server.products.pop();
+  await userEvent.click(screen.getByRole('button', { name: 'Empezar la revisión' }));
+  expect(await screen.findByText('Ya guardaste 200 fotos, que es lo máximo. Quita la de otro producto para guardar esta.')).toBeVisible();
+});
+
 test('on a computer the photo comes from its camera, which goes off once it is taken', async () => {
   fakeServer({ ...profile });
   const { ask, track } = fakeCamera();

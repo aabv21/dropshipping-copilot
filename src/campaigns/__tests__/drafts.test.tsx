@@ -205,6 +205,13 @@ test('after too many tries in a day it says that it is until tomorrow', async ()
   expect(plain((await screen.findByRole('dialog', { name: OFFER })).textContent)).toContain('Por hoy ya no puedes pedirle más.Vuelve el 24 de diciembre.');
 });
 
+test('when the money of the month is what ran out, it says that', async () => {
+  writing(TWO, { drafts_used: 1, drafts_again_on: '2027-01-01' });
+  open('/radar/p-lamp/ads?step=2');
+  await userEvent.click(await screen.findByRole('link', { name: OFFER }));
+  expect(plain((await screen.findByRole('dialog', { name: OFFER })).textContent)).toContain('El asistente llegó a lo máximo que puede gastar este mes.Vuelve el 1 de enero.');
+});
+
 test('with Premium it doesn’t offer Premium', async () => {
   writing(TWO, { drafts_used: 1, drafts_most: 20 }).premium = true;
   open('/radar/p-lamp/ads?step=2');

@@ -93,6 +93,9 @@ What the functions refuse, as the message of the error:
 | `already_saved` | that id was already used for something else: the first version is the one stored |
 | `already_corrected` | the entry was corrected before; correct its replacement |
 | `too_many` | more than 200 orders in one call |
+| `too_many_products` | more than 500 products of one person |
+| `too_many_photos` | more than 200 photos of one person |
+| `moved_elsewhere` | the order is no longer where the person saw it (`p_from`): it was moved on another device |
 | `belongs_to_order` | a sale or its refund: change the order instead |
 | `no_rate` | an amount in dollars with no official rate for that day; send the person's own |
 | `day_out_of_range` | before 2000, or later than tomorrow |
@@ -155,9 +158,10 @@ Every fifteen minutes `private.send_pushes()` calls the `send-push` function, wh
 
 What it may cost is decided here, before anything that costs. The functions of the server are only for the service key.
 
-- `take_message()` counts a message before it is answered: `ok`, or why not: `off`, `cap` (the money of the month, for everyone), `month` or `today` (the messages of the person). It also sets aside the most a message can cost, 0.01 dollars, so many at once can't go over the limit together.
+- `take_message()` counts a message before it is answered: `ok`, or why not: `off`, `cap` (the money of the month: everyone's, or the part of this person), `month` or `today` (the messages of the person). It also sets aside the most a message can cost, 0.01 dollars, so many at once can't go over the limit together.
 - `close_message()` says how it ended and puts the real cost in its place. Only an answer counts for the person: one that was refused, or that failed, is given back. All of them count for the 60 tries a day.
 - `take_draft()` and `close_draft()` do the same for the ads it writes, with the same switch and the same money: 2 times a month, 20 with premium, 10 tries a day, and 0.05 dollars set aside for each. One rule serves both, in `private.assistant_take()` and `private.assistant_close()`.
+- **Nobody uses it all.** A person takes a fifth of the money of the month at most, or two with premium. What was set aside for a message is in `assistant_days.cost_micros` until it is closed, so many at once count too.
 - A message that was cut halfway is never closed. It stays counted, as if it had cost all of it.
 - The month and the day are Bogotá's, for everyone.
 - `private.assistant_settings` is one row: whether it is on, the limit, and what the month has cost. The cost isn't a sum of the days, because those are erased with each account. Only `manage_assistant()` changes it, from the owner's command.

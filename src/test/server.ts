@@ -402,6 +402,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const id = method === 'POST' ? (body as PhotoRow).product_id : searchParams.get('product_id')?.slice(3);
       if (method === 'GET') return Promise.resolve(json(server.photos.filter(({ product_id }) => product_id === id)));
       server.photos = server.photos.filter(({ product_id }) => product_id !== id);
+      if (method === 'POST' && server.photos.length >= 200) return Promise.resolve(refused('too_many_photos'));
       if (method === 'POST') server.photos.push(body as PhotoRow);
       return Promise.resolve(done());
     }
@@ -416,6 +417,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       }
       const product = body as Product;
       if (server.products.some(({ name }) => name.toLowerCase() === product.name.toLowerCase())) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
+      if (server.products.length >= 500) return Promise.resolve(refused('too_many_products'));
       server.products.push(product);
       return Promise.resolve(new Response(null, { status: 201 }));
     }

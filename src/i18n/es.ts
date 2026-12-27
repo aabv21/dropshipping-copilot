@@ -1693,6 +1693,8 @@ export const es: Record<keyof typeof en, string> = {
   'lesson.left': 'Listo, no lo aprende.',
   'lesson.refused': 'No lo aprende, y no te lo vuelve a proponer.',
   'lesson.see': 'Ver lo que ha aprendido',
+  'product.full': 'Ya tienes 500 productos, que es lo máximo. Usa uno de los que ya tienes.',
+  'photo.full': 'Ya guardaste 200 fotos, que es lo máximo. Quita la de otro producto para guardar esta.',
   'lesson.full': 'Ya aprendió 200 cosas, que es lo máximo. Borra alguna que no uses.',
   'lesson.times': 'Ya van {n} veces',
   'lesson.table.product': 'Producto',

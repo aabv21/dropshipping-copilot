@@ -265,6 +265,16 @@ test('with no messages left it says until when, before writing, and the free que
   expect(asked).toEqual([]);
 });
 
+test('who used their part of the money is told so, and not that they ran out of messages', async () => {
+  const { server, asked } = withAssistant();
+  Object.assign(server.assistant, { used: 40, again_on: '2027-01-01' });
+  open('/');
+  const panel = await ask();
+  expect(await panel.findByText('El asistente llegó a lo máximo que puede gastar este mes.')).toBeVisible();
+  expect(panel.getByText('Vuelve el 1 de enero. Mientras tanto, estas no gastan:')).toBeVisible();
+  expect(asked).toEqual([]);
+});
+
 test('a limit of yesterday doesn’t stop anyone today', async () => {
   const { server, asked } = withAssistant(ANSWER);
   Object.assign(server.assistant, { used: 100, again_on: '2026-12-23' });

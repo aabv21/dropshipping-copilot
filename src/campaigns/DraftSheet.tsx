@@ -30,7 +30,7 @@ export function DraftSheet({ status, onAsk }: { status: AssistantStatus; onAsk: 
       {limit !== undefined ? (
         <>
           <div className="aside said">
-            <p><strong>{limit === 'month' ? t('camp.ai.none', { n: most, month: monthSaid(month, locale) }) : t('camp.ai.today')}</strong></p>
+            <p><strong>{limit === 'month' ? t('camp.ai.none', { n: most, month: monthSaid(month, locale) }) : t(limit === 'cap' ? 'talk.no.cap' : 'camp.ai.today')}</strong></p>
             <p>{limit === 'month' ? t('camp.ai.none.until', { n: most, day: dayName(`${moveMonth(month, 1)}-01`, locale) }) : t('camp.ai.today.until', { day: dayName(String(again), locale) })}</p>
           </div>
           <p>{t('camp.ai.still')}</p>

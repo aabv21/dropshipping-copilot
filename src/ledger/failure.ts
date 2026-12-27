@@ -7,6 +7,7 @@ const REFUSALS = new Map<string, MessageKey>([
   ['no_rate', 'usd.none'],
   ['day_out_of_range', 'form.day.wrong'],
   ['moved_elsewhere', 'order.elsewhere'],
+  ['too_many_products', 'product.full'],
 ]);
 
 /** Why something wasn't saved. Null when it was. */

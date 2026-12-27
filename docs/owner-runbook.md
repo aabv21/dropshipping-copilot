@@ -52,6 +52,7 @@ The first time, before turning it on:
 
 - Near the limit it stops by itself, and starts again the next month. The app goes on with the questions it answers for free.
 - Each person has 100 messages a month, 500 with premium, and at most 60 tries a day. It writes ads 2 times a month, 20 with premium, and at most 10 tries a day.
+- Nobody uses more than a fifth of the limit in a month, or two fifths with premium: with 5 dollars, 1 dollar each, or 2. If you are the only one, count on that when you choose the limit.
 - The cost comes from what the providers say they used. When one doesn't answer, it counts the most it could be. Compare it with their bill from time to time, and set a limit in their pages too.
 
 ## Turn off an outside source
