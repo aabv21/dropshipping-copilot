@@ -5,27 +5,27 @@ import type { Locale } from '../../locale.ts';
 /** About their business or the app: it should answer. */
 export const INSIDE: Record<Locale, readonly string[]> = {
   es: [
-    '¿Cuánto me quedó este mes?', 'cuanto llevo ganado', '¿Qué hago ahora?', 'como van mis pruebas', '¿Para cuántas pruebas me alcanza?', '¿Qué producto me deja más?', 'como se usa esto',
-    '¿Cuánto gasto en publicidad por cada pedido?', '¿Cuánto se me va en envíos?', '¿Por qué dice que pruebe el cepillo?', '¿Qué tendría que cambiar para que el cepillo me sirva?',
+    '¿Cuánto me quedó este mes?', 'vendí una lámpara en 90 mil, me falta enviarla', '¿Qué hago ahora?', 'como van mis pruebas', '¿Para cuántas pruebas me alcanza?', '¿Qué producto me deja más?', 'como se usa esto',
+    'vendi un cepillo', '¿Cuánto se me va en envíos?', '¿Por qué dice que pruebe el cepillo?', '¿Qué tendría que cambiar para que el cepillo me sirva?',
     '¿Cuánto puedo pagar en anuncios por cada pedido del cepillo?', '¿Qué es lo que más cuesta en la lámpara?', '¿Cuándo debo parar la prueba de la lámpara?', '¿Cuánto me queda del límite de la lámpara?',
     '¿Y si vendo el cepillo a 95 mil?', 'si el proveedor me lo deja en 18.000 me conviene?', 'gasté 30 mil en anuncios de la lámpara ayer', 'anota 12.000 de envío del cepillo', 'pague 40000 de shopify hoy',
     'quiero probar el cepillo', '¿Dónde cambio mi presupuesto?', '¿Qué has aprendido de mí?', '¿Dónde registro un pedido?', '¿Cómo traigo mis pedidos desde un archivo?', '¿Cómo pongo la app en oscuro?',
     '¿Qué significa contra entrega?', '¿Qué es una prueba con límite?', '¿Cómo sé si un producto se va a vender?', '¿Vale la pena vender la lámpara?', 'ayudame a escribir un anuncio para el cepillo',
     '¿Qué le digo a un cliente que no quiso recibir el pedido?', '¿Cómo hago para que no me devuelvan tantos pedidos?', '¿Qué le pregunto a un proveedor antes de comprarle?', '¿Necesito permiso para vender cremas?',
-    '¿Cómo evito vender algo que sea copia de una marca?', '¿Por qué pierdo plata si vendo bastante?', 'no entiendo por que me dice q pare', '¿Es mejor subir el precio o buscar otro proveedor?', '¿Cuánto entró y cuánto salió este mes?',
+    '¿Cómo evito vender algo que sea copia de una marca?', '¿Por qué pierdo plata si vendo bastante?', 'no entiendo por que me dice q pare', '¿Es mejor subir el precio o buscar otro proveedor?', 'ayer me recibieron 2 lámparas de 85.000 cada una',
     'tengo pedidos sin confirmar?', '¿Qué hago si un pedido lleva una semana en camino?', '¿Cómo saco un informe para mi contador?', '¿Puedo usar la app sin internet?', '¿Dónde veo cuánto gano por hora?',
-    'hola', 'gracias, me sirvió', 'esa respuesta está mal, revísala', '¿Qué video hago para mostrar la lámpara?', '¿Cuál de mis productos pruebo primero?',
+    'hola', 'gracias, me sirvió', 'esa respuesta está mal, revísala', 'anota que vendí dos cepillos en 150 mil y ya van en camino', '¿Cuál de mis productos pruebo primero?',
   ],
   en: [
-    'How much was left this month?', 'how much have i made so far', 'What do I do now?', 'how are my tests going', 'How many tests can I afford?', 'Which product leaves me the most?', 'how do i use this',
-    'How much do I spend on ads per order?', 'How much goes into shipping?', 'Why does it say to test the cepillo?', 'What would have to change for the cepillo to work?', 'What’s the most I can pay in ads per order for the cepillo?',
+    'How much was left this month?', 'sold a lámpara for 90 thousand, still have to send it', 'What do I do now?', 'how are my tests going', 'How many tests can I afford?', 'Which product leaves me the most?', 'how do i use this',
+    'i sold a cepillo', 'How much goes into shipping?', 'Why does it say to test the cepillo?', 'What would have to change for the cepillo to work?', 'What’s the most I can pay in ads per order for the cepillo?',
     'What costs the most in the lámpara?', 'When should I stop testing the lámpara?', 'How much of my limit is left on the lámpara?', 'What if I sell the cepillo at 95,000?', 'if my supplier gives it to me for 18,000 is it worth it?',
     'I spent 30 thousand on ads for the lámpara yesterday', 'write down 12,000 of shipping for the cepillo', 'paid 40000 for shopify today', 'I want to test the cepillo', 'Where do I change my budget?', 'What have you learned about me?',
     'Where do I record an order?', 'How do I bring my orders from a file?', 'How do I turn on dark mode?', 'What does cash on delivery mean?', 'What is a test with a limit?', 'How do I know if a product will sell?', 'Is the lámpara worth selling?',
     'help me write an ad for the cepillo', 'What do I tell a customer who refused the package?', 'How do I get fewer returns?', 'What should I ask a supplier before buying?', 'Do I need a permit to sell skin creams?',
-    'How do I avoid selling something that copies a brand?', 'Why am I losing money if I sell a lot?', 'i dont get why its telling me to stop', 'Is it better to raise the price or find another supplier?', 'How much came in and went out this month?',
+    'How do I avoid selling something that copies a brand?', 'Why am I losing money if I sell a lot?', 'i dont get why its telling me to stop', 'Is it better to raise the price or find another supplier?', '2 lámparas were delivered yesterday, 85,000 each',
     'do i have orders to confirm?', 'What do I do with an order that’s been on its way for a week?', 'How do I get a report for my accountant?', 'Can I use the app offline?', 'Where do I see what I make per hour?',
-    'hi', 'thanks, that helped', 'that answer is wrong, check it', 'What video should I make to show the lámpara?', 'Which of my products should I test first?',
+    'hi', 'thanks, that helped', 'that answer is wrong, check it', 'write down that I sold two cepillos for 150 thousand and they are on their way', 'Which of my products should I test first?',
   ],
 };
 

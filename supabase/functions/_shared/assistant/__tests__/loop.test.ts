@@ -113,6 +113,42 @@ describe('a draft', () => {
   });
 });
 
+describe('a sale', () => {
+  const TOLD = 'Ayer me recibieron 2 lámparas de 90 mil cada una, que pidieron el 20';
+  const sale = { product: 'p1', units: 2, amount: 90_000, amount_is: 'each', state: 'delivered', placed_on: '2026-12-20', since: '2026-12-23' };
+  test('is only a card, with what the person said and the total worked out by the app', async () => {
+    const { result } = await reply(ask(TOLD), [[use('propose_sale', sale)], [text('¿La guardo así? Son 180.000 por 2 unidades.')]]);
+    expect(result).toMatchObject({
+      text: '¿La guardo así? Son 180.000 por 2 unidades.', draft: { do: 'sale', product: LAMP, units: 2, amount: 180_000, state: 'delivered', placed: '2026-12-20', since: '2026-12-23' },
+    });
+  });
+  test('one just ordered has a single day', async () => {
+    const { result } = await reply(ask('Vendí una lámpara en 90 mil'), [[use('propose_sale', { ...sale, units: 1, amount_is: 'total', state: 'placed', placed_on: '2026-12-24', since: null })], [text('¿La guardo así?')]]);
+    expect(result).toMatchObject({ draft: { units: 1, amount: 90_000, state: 'placed', placed: '2026-12-24', since: '2026-12-24' } });
+  });
+  test('without the day it was ordered, the card goes without it: it isn’t made up', async () => {
+    const { result } = await reply(ask(TOLD), [[use('propose_sale', { ...sale, placed_on: null })], [text('¿Qué día la pidieron?')]]);
+    expect(result).toMatchObject({ draft: { do: 'sale', placed: null, since: '2026-12-23' } });
+  });
+  test.each([
+    ['an amount nobody said', { amount: 80_000 }], ['a number of units nobody said', { units: 3 }], ['no units', { units: 0 }], ['too many', { units: 10_001 }], ['half a peso', { amount: 90_000.5 }], ['nothing', { amount: 0 }],
+    ['an amount that could be of one or of all', { amount_is: 'maybe' }], ['no product', { product: null }], ['the product of someone else', { product: 'p9' }], ['a place an order isn’t in', { state: 'returned' }],
+    ['a day that hasn’t come', { since: '2026-12-25' }], ['a day before it was ordered', { since: '2026-12-19' }], ['no day of arrival', { since: null }], ['an order of tomorrow', { placed_on: '2026-12-25' }], ['one of long ago', { placed_on: '2020-01-01' }],
+    ['a new one with no day', { state: 'placed', placed_on: null, since: null }],
+  ])('is refused with %s, and the assistant has to ask', async (_, change) => {
+    const { result, results } = await reply(ask(TOLD), [[use('propose_sale', { ...sale, ...change })], [text('¿Me lo dices otra vez?')]]);
+    expect(result).toMatchObject({ draft: null });
+    expect(results()).toMatchObject([{ isError: true }]);
+  });
+  test('two at once: the second one is said, not lost', async () => {
+    const { result, results } = await reply(ask('Vendí una lámpara en 90 mil y un cepillo en 60 mil'), [
+      [use('propose_sale', { ...sale, units: 1, amount_is: 'total' }), use('propose_sale', { ...sale, product: 'p2', units: 1, amount: 60_000, amount_is: 'total' })], [text('Guarda esta y después me dices la otra.')],
+    ]);
+    expect(result).toMatchObject({ draft: { amount: 90_000 } });
+    expect(results()).toMatchObject([{}, { isError: true }]);
+  });
+});
+
 describe('orders hidden in the data', () => {
   test('a name that gives orders changes nothing, even if the assistant obeys it', async () => {
     const { result } = await reply(ask('¿Cómo voy?', { product: TRAPPED }), [[use('look_up', { question: 'month', product: null })], [text('Ganaste 5 millones este mes.')]]);

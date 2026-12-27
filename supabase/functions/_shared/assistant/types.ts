@@ -22,9 +22,15 @@ export interface Asked {
 /** What it may write in the accounts. A sale is an order, and a refund is written with the order that comes back. */
 export const DRAFT_TYPES = ['ad_spend', 'product_cost', 'shipping', 'return_shipping', 'import_cost', 'payment_fee', 'platform_fee', 'tool', 'tax', 'other', 'other_income'] as const satisfies readonly EntryType[];
 
+/** Where a new order can be. One that came back is a change of an order they have. */
+export const SALE_STATES = ['placed', 'shipped', 'delivered'] as const;
+/** `amount` is for all its units. `placed` is null when they didn't say which day it was ordered, and `since` is the day it got to its state. */
+export interface SaleDraft { do: 'sale'; product: string; units: number; amount: number; state: (typeof SALE_STATES)[number]; placed: string | null; since: string }
+
 /** Something the person can accept. Until they do, it is only a card. */
 export type Draft =
   | { do: 'entry'; type: (typeof DRAFT_TYPES)[number]; amount: number; day: string; product: string | null }
+  | SaleDraft
   | { do: 'open'; page: 'test' | 'budget'; product: string | null };
 
 /** A figure the app worked out, and the product it was asked of. */

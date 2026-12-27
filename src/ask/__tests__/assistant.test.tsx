@@ -238,6 +238,79 @@ test('it can be left, or gone back to from the form', async () => {
   expect(server.entries).toHaveLength(before);
 });
 
+const SOLD = { do: 'sale', product: VACUUM.id, units: 2, amount: 239_800, state: 'delivered', placed: '2026-12-18', since: '2026-12-22' } as const;
+const sold = (change: Partial<{ placed: string | null }> = {}): Reply => ({ kind: 'answer', text: '¿La guardo así?', facts: [], draft: { ...SOLD, ...change } });
+const tellSale = async (reply: Reply, change = 'Cambiar algo') => {
+  const { server } = withAssistant(reply);
+  open('/');
+  await (await ask()).findByText(/inteligencia artificial/);
+  await write('ayer entregaron 2 aspiradoras de 119.900');
+  await screen.findByRole('button', { name: change });
+  return { server, before: server.orders.length };
+};
+
+test('a sale it prepared is an order only when the person saves it, and only once', async () => {
+  const { server, before } = await tellSale(sold());
+  for (const row of [`Qué vendiste${VACUUM.name}`, 'Cuántas unidades2', 'Cuánto paga el cliente$ 239.800', '¿Cómo va?Ya llegó', 'Qué día lo pidieronViernes, 18 de diciembre', 'Qué día llegóMartes, 22 de diciembre']) expect(last()).toContain(row);
+  expect(server.orders).toHaveLength(before);
+  await userEvent.dblClick(button('Guardar'));
+  expect(await screen.findByText('Guardada en tus pedidos.')).toHaveFocus();
+  expect(server.orders).toHaveLength(before + 1);
+  expect(server.orders.at(-1)).toMatchObject({ product_id: VACUUM.id, units: 2, amount_minor: 239_800, placed_on: '2026-12-18', state: 'delivered', delivered_on: '2026-12-22' });
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: 'Verlo' }));
+  expect(await screen.findByRole('dialog', { name: VACUUM.name })).toBeVisible();
+});
+
+test('when the answer arrives it is brought into view, with its buttons, without taking the focus from the box', async () => {
+  let arrives: (reply: Reply) => void = () => undefined;
+  withAssistant(new Promise<Reply>((resolve) => { arrives = resolve; }));
+  open('/');
+  await (await ask()).findByText(/inteligencia artificial/);
+  await write('ayer entregaron 2 aspiradoras de 119.900');
+  await screen.findByRole('button', { name: 'Detener' });
+  const shown = vi.spyOn(Element.prototype, 'scrollIntoView');
+  await userEvent.click(screen.getByLabelText('Tu pregunta'));
+  arrives(sold());
+  await screen.findByRole('button', { name: 'Cambiar algo' });
+  expect(shown).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText('Tu pregunta')).toHaveFocus();
+});
+
+test('one still on its way says that it isn’t income yet', async () => {
+  await tellSale({ kind: 'answer', text: '', facts: [], draft: { ...SOLD, state: 'shipped' } });
+  expect(last()).toContain('Contará como venta cuando llegue.');
+});
+
+test('without the day it was ordered it can’t be saved from the card: the form asks for it', async () => {
+  const { server, before } = await tellSale(sold({ placed: null }), 'Completarla');
+  expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
+  expect(last()).toContain('Falta el día en que lo pidieron.');
+  await userEvent.click(button('Completarla'));
+  const form = within(await screen.findByRole('dialog', { name: 'Registrar un movimiento' }));
+  expect(form.getByLabelText('Cuánto paga el cliente')).toHaveValue('239.800');
+  expect(form.getByLabelText('Cuánto paga el cliente')).toHaveFocus();
+  expect(form.getByLabelText('Cuántas unidades')).toHaveValue('2');
+  expect(form.getByRole('radio', { name: 'Ya llegó' })).toBeChecked();
+  expect(form.getByLabelText('Qué día llegó')).toHaveValue('2026-12-22');
+  expect(form.getByLabelText('Qué día lo pidieron')).toHaveValue('');
+  await userEvent.type(form.getByLabelText('Qué día lo pidieron'), '2026-12-19');
+  await userEvent.click(form.getByRole('button', { name: 'Guardar venta' }));
+  expect(await screen.findByText('Guardada en tus pedidos.')).toBeVisible();
+  expect(server.orders).toHaveLength(before + 1);
+  expect(server.orders.at(-1)).toMatchObject({ placed_on: '2026-12-19', delivered_on: '2026-12-22', product_id: VACUUM.id });
+});
+
+test('saved from the form after the answer of the card was lost, it is still one order', async () => {
+  const { server, before } = await tellSale(sold());
+  server.loseAnswer = true;
+  await userEvent.click(button('Guardar'));
+  expect(await screen.findByRole('alert')).toBeVisible();
+  await userEvent.click(button('Cambiar algo'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Guardar venta' }));
+  expect(await screen.findByText('Guardada en tus pedidos.')).toBeVisible();
+  expect(server.orders).toHaveLength(before + 1);
+});
+
 test.each([
   [{ do: 'open', page: 'test', product: VACUUM.id }, 'Ir a la prueba', 'Empezar una prueba'],
   [{ do: 'open', page: 'budget', product: null }, 'Cambiar tu presupuesto', 'Cambiar presupuesto'],

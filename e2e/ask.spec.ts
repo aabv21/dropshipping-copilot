@@ -96,7 +96,7 @@ test('it can be told out loud, and what it hears can be corrected before asking'
   await expect(panel.getByRole('log')).toContainText('Este mes no has anotado nada todavía.');
 });
 
-test('talking with the assistant: an answer with the figures of the app, and an expense saved only when the person says so', async ({ page }) => {
+test('talking with the assistant: an answer with the figures of the app, and an expense and a sale saved only when the person says so', async ({ page }) => {
   const { id: user_id } = await arriveSignedIn(page, 'Ana');
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
   const product_id = crypto.randomUUID();
@@ -108,6 +108,8 @@ test('talking with the assistant: an answer with the figures of the app, and an 
     claudeSays({ type: 'text', text: 'Todavía no ha entrado nada: llevas 45.000 pesos puestos.' }),
     claudeSays({ type: 'use', name: 'propose_entry', input: { type: 'ad_spend', amount: 30_000, day, product: 'p1' } }),
     claudeSays({ type: 'text', text: '¿Lo guardo así?' }),
+    claudeSays({ type: 'use', name: 'propose_sale', input: { product: 'p1', units: 2, amount: 90_000, amount_is: 'each', state: 'placed', placed_on: day, since: null } }),
+    claudeSays({ type: 'text', text: 'Son 180.000 pesos por las 2. ¿La guardo así?' }),
   ]);
   await page.goto('/');
   await page.getByRole('link', { name: 'Preguntar' }).click();
@@ -132,8 +134,17 @@ test('talking with the assistant: an answer with the figures of the app, and an 
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar movimiento' }).click();
   await expect(panel.getByText('Guardado en tus cuentas.')).toBeVisible();
   expect(await entries()).toEqual([45_000, 32_000]);
-  await panel.getByRole('link', { name: 'Verlo' }).click();
-  await expect(page.getByRole('dialog', { name: 'Publicidad' })).toContainText('32.000');
+
+  await ask('vendí 2 aspiradoras a 90 mil cada una, me falta enviarlas');
+  await expect(panel.getByRole('row', { name: 'Cuánto paga el cliente $ 180.000' })).toBeVisible();
+  await checkScreen(page, 'a sale to confirm');
+  const orders = async () => (await admin.from('orders').select('product_id, units, amount_minor, placed_on, state').eq('user_id', user_id).throwOnError()).data;
+  expect(await orders()).toEqual([]);
+  await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(panel.getByText('Guardada en tus pedidos.')).toBeVisible();
+  expect(await orders()).toEqual([{ product_id, units: 2, amount_minor: 180_000, placed_on: day, state: 'placed' }]);
+  await panel.getByRole('link', { name: 'Verlo' }).last().click();
+  await expect(page.getByRole('dialog', { name: 'Aspiradora para carro' })).toContainText('180.000');
 });
 
 test('with no messages left it says until when, and the app still answers', async ({ page }) => {

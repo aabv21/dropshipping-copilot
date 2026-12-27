@@ -1,5 +1,6 @@
 import { type SyntheticEvent, useState } from 'react';
 
+import { SALE_STATES, type SaleDraft } from '../../supabase/functions/_shared/assistant/types.ts';
 import { formatMoney, parseAmount } from '../../supabase/functions/_shared/money.ts';
 import { useAdsOn } from '../campaigns/useCampaign.ts';
 import { AdHint, usedAds, WhichAd } from '../campaigns/WhichAd.tsx';
@@ -12,26 +13,28 @@ import { Field } from '../ui/Field.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { type OrderRow, useWriteOrder } from './useOrders.ts';
 
-const STATES = ['placed', 'shipped', 'delivered'] as const;
 type Problem = { field: 'amount' | 'product' | 'name' | 'units' | 'placed' | 'since'; text: string };
 
-/** Records a sale, wherever it is, or changes what an order says. `onSaved` gets the day it became income, or null if it hasn't. */
-export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow; product?: string | null | undefined; onSaved: (arrived: string | null) => void }) {
+/** Records a sale, wherever it is, or changes what an order says. `start` is what a new one says already. `onSaved` gets the day it became income, or null if it hasn't. */
+export function OrderForm({ order, start, product: about, onSaved }: { order?: OrderRow; start?: Omit<SaleDraft, 'do'> & { id: string }; product?: string | null | undefined; onSaved: (arrived: string | null) => void }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const { save } = useWriteOrder();
   const productId = useProductId();
   const { busy, error, run } = useTask<MessageKey>();
   // One per form, so saving again after a lost answer changes the same order instead of adding another.
-  const [id] = useState(() => order?.id ?? crypto.randomUUID());
+  const [id] = useState(() => order?.id ?? start?.id ?? crypto.randomUUID());
   const today = dayOf(new Date());
 
-  const [amountText, setAmountText] = useState(order === undefined ? '' : digits(formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)));
-  const [product, setProduct] = useState<PickedProduct>({ id: order?.product_id ?? about ?? '', name: null });
-  const [units, setUnits] = useState(String(order?.units ?? 1));
-  const [state, setState] = useState<(typeof STATES)[number]>('placed');
-  const [placedTyped, setPlaced] = useState(order?.placed_on ?? null);
-  const [since, setSince] = useState(today);
+  const [amountText, setAmountText] = useState(() => {
+    const minor = order?.amount_minor ?? start?.amount;
+    return minor === undefined ? '' : digits(formatMoney({ minor, currency: 'COP' }, locale));
+  });
+  const [product, setProduct] = useState<PickedProduct>({ id: order?.product_id ?? start?.product ?? about ?? '', name: null });
+  const [units, setUnits] = useState(String(order?.units ?? start?.units ?? 1));
+  const [state, setState] = useState<SaleDraft['state']>(start?.state ?? 'placed');
+  const [placedTyped, setPlaced] = useState(order?.placed_on ?? start?.placed ?? null);
+  const [since, setSince] = useState(start?.since ?? today);
   const [note, setNote] = useState(order?.note ?? '');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [adPicked, setAd] = useState({ campaign: order?.campaign_id ?? null, number: order?.ad_number ?? null });
@@ -86,7 +89,7 @@ export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow
 
   return (
     <form className="form" noValidate onSubmit={submit}>
-      <Field label={t('sale.amount')} className="big" name="amount" inputMode="decimal" autoComplete="off" autoFocus={order !== undefined} value={amountText} error={problemOf('amount')}
+      <Field label={t('sale.amount')} className="big" name="amount" inputMode="decimal" autoComplete="off" autoFocus={order !== undefined || start !== undefined} value={amountText} error={problemOf('amount')}
         onChange={({ target }) => { changes(setAmountText)(target.value); }} />
       <div className="pair">
         <ProductPicker label={t('sale.product')} none={t('sale.product.none')} picked={product} error={problemOf('product', 'name')} onChange={changes(setProduct)} />
@@ -97,7 +100,7 @@ export function OrderForm({ order, product: about, onSaved }: { order?: OrderRow
           <fieldset>
             <legend>{t('sale.state')}</legend>
             <div className="pick">
-              {STATES.map((option) => (
+              {SALE_STATES.map((option) => (
                 <label key={option}><input type="radio" name="state" checked={state === option} onChange={() => { changes(setState)(option); }} />{t(`sale.state.${option}`)}</label>
               ))}
             </div>

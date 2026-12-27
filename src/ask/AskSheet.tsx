@@ -7,6 +7,7 @@ import { MOST_ANSWER, MOST_TURNS } from '../../supabase/functions/_shared/assist
 import { dayOf } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { EntryForm } from '../ledger/EntryForm.tsx';
+import { OrderForm } from '../orders/OrderForm.tsx';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
@@ -41,14 +42,11 @@ function Questions({ keys, say, onAsk }: { keys: readonly QuestionKey[]; say: (k
   return <ul className="questions">{keys.map((key) => <li key={key}><button type="button" onClick={() => { onAsk(key); }}>{say(key)}<Icon name="next" /></button></li>)}</ul>;
 }
 
-/** A question and its answer. The last one is brought into view, and takes the focus when the button that asked it is gone. */
-function Asked({ title, name, isLast, wasTapped, children }: { title: string; name: string | undefined; isLast: boolean; wasTapped: boolean; children: ReactNode }) {
+/** A question and its answer. The last one is brought into view, again when the answer arrives, and takes the focus when the button that asked it is gone. */
+function Asked({ title, name, isLast, isWaiting = false, wasTapped, children }: { title: string; name: string | undefined; isLast: boolean; isWaiting?: boolean; wasTapped: boolean; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (!isLast) return;
-    heading.current?.scrollIntoView({ block: 'start' });
-    if (wasTapped) heading.current?.focus({ preventScroll: true });
-  }, [isLast, wasTapped]);
+  useEffect(() => { if (isLast) heading.current?.scrollIntoView({ block: 'start' }); }, [isLast, isWaiting]);
+  useEffect(() => { if (isLast && wasTapped) heading.current?.focus({ preventScroll: true }); }, [isLast, wasTapped]);
   return (
     <li>
       <h3 ref={heading} tabIndex={-1} className="long">{title}</h3>
@@ -180,13 +178,15 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
   const [no, until] = limit === undefined ? [] : sayWhy(limit, status, i18n);
 
   const changed = talk.find((said) => said.id === changing);
-  if (changed !== undefined && 'reply' in changed && changed.reply.kind === 'answer' && changed.reply.draft?.do === 'entry') {
-    const { type, amount, day, product } = changed.reply.draft;
-    const leave = () => { setTapped(changed.id); setChanging(undefined); };
+  if (changed !== undefined && 'reply' in changed && changed.reply.kind === 'answer' && changed.reply.draft !== null && changed.reply.draft.do !== 'open') {
+    const { id, reply: { draft } } = changed;
+    const leave = () => { setTapped(id); setChanging(undefined); };
+    const saved = (day: string | null) => { finish(id, { day }); leave(); };
     // The same panel, with other contents: closing one to open another would give the focus back to the page.
     return (
       <Sheet title={t('form.title')} onClose={onClose}>
-        <EntryForm id={changed.id} start={{ type, amount_minor: amount, day, product_id: product }} onSaved={(on) => { finish(changed.id, { day: on }); leave(); }} />
+        {draft.do === 'sale' ? <OrderForm start={{ id, ...draft }} onSaved={() => { saved(null); }} />
+          : <EntryForm id={id} start={{ type: draft.type, amount_minor: draft.amount, day: draft.day, product_id: draft.product }} onSaved={saved} />}
         <div className="actions"><button type="button" className="btn quiet" onClick={leave}><Icon name="back" />{t('draft.back')}</button></div>
       </Sheet>
     );
@@ -214,7 +214,7 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
               const common = { isLast: said === last && !isHearing, wasTapped: said.id === tapped };
               if ('stop' in said) {
                 return (
-                  <Asked key={said.id} {...common} title={said.text} name={undefined}>
+                  <Asked key={said.id} {...common} isWaiting title={said.text} name={undefined}>
                     <p className="muted">{t('talk.thinking')}</p>
                     <div className="actions"><button type="button" className="btn" onClick={() => { stop(said.id, said.text, said.stop); }}>{t('talk.stop')}</button></div>
                   </Asked>
@@ -228,7 +228,7 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
                       onRetry={() => { if (!isThinking) setTapped(think(asked, id)); }}>
                       <Questions keys={reply.kind === 'refused' ? offered.slice(0, 2) : offered} say={say} onAsk={tap} />
                     </AssistantReply>
-                    {reply.kind === 'answer' && reply.draft?.do === 'entry' && <DraftCard id={id} draft={reply.draft} done={done} nameOf={nameOf} onDone={(what) => { finish(id, what); }} onChange={() => { setChanging(id); }} />}
+                    {reply.kind === 'answer' && reply.draft !== null && reply.draft.do !== 'open' && <DraftCard id={id} draft={reply.draft} done={done} nameOf={nameOf} onDone={(what) => { finish(id, what); }} onChange={() => { setChanging(id); }} />}
                   </Asked>
                 );
               }
