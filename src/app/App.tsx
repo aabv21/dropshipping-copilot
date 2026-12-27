@@ -11,6 +11,7 @@ import { createUserCache } from '../lib/offlineCache.ts';
 import { usePush } from '../notices/push.ts';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen.tsx';
 import { PrivacyDoor } from '../privacy/PrivacyScreen.tsx';
+import { TermsScreen } from '../privacy/TermsScreen.tsx';
 import { useProfile } from '../profile/useProfile.ts';
 import { useSettingsSync } from '../profile/useSettingsSync.ts';
 
@@ -54,6 +55,7 @@ function Door({ router }: { router: DataRouter }) {
   const { status, userId, returnError, deleted } = useSession();
   if (status === 'loading') return <Entering />;
   if (userId === null && router.state.location.pathname === '/privacy') return <PrivacyDoor />;
+  if (userId === null && router.state.location.pathname === '/terms') return <TermsScreen isInside={false} />;
   if (userId === null) return <SignInScreen returnError={returnError} notice={deleted ? t('delete.done') : null} />;
   return <UserData key={userId} userId={userId}><OnceRestored><Inside router={router} /></OnceRestored></UserData>;
 }

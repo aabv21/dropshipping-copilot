@@ -65,6 +65,7 @@ export function SignInScreen({ returnError, notice = null }: { returnError: Auth
             {offered.length > 0 && <p className="or muted">{t('signin.or')}</p>}
             {offered.map((provider) => <button key={provider} type="button" className="btn full" onClick={() => { void leaveFor(provider); }}>{t(`signin.${provider}`)}</button>)}
             <p className="muted small">{t('signin.invited')} <a href="/privacy">{t('signin.privacy')}</a></p>
+            <p className="muted small">{t('signin.agree')} <a href="/terms">{t('signin.terms')}</a>.</p>
           </form>
         )}
         <div ref={captchaPlace} />

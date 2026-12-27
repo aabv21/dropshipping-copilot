@@ -17,6 +17,7 @@ import { NumbersScreen } from '../numbers/NumbersScreen.tsx';
 import { OrdersScreen } from '../orders/OrdersScreen.tsx';
 import { PlanScreen } from '../plan/PlanScreen.tsx';
 import { PrivacyScreen } from '../privacy/PrivacyScreen.tsx';
+import { TermsScreen } from '../privacy/TermsScreen.tsx';
 import { ConnectScreen } from '../shop/ConnectScreen.tsx';
 import { ShopScreen } from '../shop/ShopScreen.tsx';
 import { AppLayout } from './AppLayout.tsx';
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
       { path: 'more/shop', element: <ShopScreen /> },
       { path: 'more/shop/connect/:step', element: <ConnectScreen /> },
       { path: 'privacy', element: <PrivacyScreen /> },
+      { path: 'terms', element: <TermsScreen isInside /> },
       { path: '*', element: <LostScreen /> },
     ],
   },

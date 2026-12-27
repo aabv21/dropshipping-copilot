@@ -139,6 +139,7 @@ Nothing is published yet. In this order, because each step needs the one before.
 ### 3. What the person has to know
 
 - The privacy page (`src/privacy/`) read and approved by the owner, better with a lawyer. To check in it: who answers for the data, with their name; the country where the project keeps it; how long the backups of the hosting plan last, because the page says that deleting an account erases everything at once; and how each person agrees to it.
+- The terms of use (`src/privacy/TermsScreen.tsx`, `terms.*` in `src/i18n/`), read and approved the same way. To check in them: who offers the app, with their name; from what age it can be used; which law applies and where a complaint goes; and whether "as it is" is enough for people who pay, the day someone does.
 - `VITE_CONTACT_EMAIL` in the app: an address meant for this, because everyone sees it. The page shows whom to write to only when it is set.
 
 ### 4. The app

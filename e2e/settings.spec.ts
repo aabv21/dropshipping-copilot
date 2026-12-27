@@ -82,11 +82,14 @@ test('a person takes their data with them and deletes the account', async ({ pag
   await expect(page.getByRole('alert')).toContainText('Este correo no tiene invitación');
 });
 
-test('the plan and the data have their own pages, and the second one opens without signing in', async ({ page }) => {
+test('the plan, the data and the terms have their own pages, and the last two open without signing in', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Qué pasa con tus datos' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tus datos' })).toBeVisible();
   await checkScreen(page, 'privacy, without signing in');
+  await page.getByRole('link', { name: 'Condiciones de uso' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Condiciones de uso' })).toBeVisible();
+  await checkScreen(page, 'terms, without signing in');
   await page.getByRole('link', { name: 'Volver' }).click();
   await expect(page.getByRole('heading', { name: 'Entra con tu correo' })).toBeVisible();
 
