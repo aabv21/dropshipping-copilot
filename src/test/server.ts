@@ -241,6 +241,8 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
     server.calls.push({ method, path, body });
     if (path === '/rest/v1/profiles') {
+      // With nothing to change, the real one changes no row, and there is none to give back.
+      if (method === 'PATCH' && Object.keys(body ?? {}).length === 0) return Promise.resolve(json({ code: 'PGRST116', message: 'no rows' }, 406));
       if (method === 'PATCH') Object.assign(server.profile, body);
       return Promise.resolve(json(server.profile));
     }
@@ -264,8 +266,9 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     if (path === '/rest/v1/rpc/save_order') return Promise.resolve(saveOrder(body as OrderArgs));
     if (path === '/rest/v1/rpc/set_order_state') {
       const move = body as { p_order_id: string; p_state: OrderRow['state']; p_day: string; p_from?: OrderRow['state'] };
-      const now = server.orders.find(({ id }) => id === move.p_order_id)?.state;
-      if (move.p_from !== undefined && now !== undefined && now !== move.p_from && now !== move.p_state) return Promise.resolve(refused('moved_elsewhere'));
+      const now = server.orders.find(({ id }) => id === move.p_order_id);
+      const since = now && { placed: move.p_day, shipped: now.shipped_on, delivered: now.delivered_on, returned: now.returned_on, cancelled: now.cancelled_on }[move.p_state];
+      if (move.p_from !== undefined && now !== undefined && now.state !== move.p_from && !(now.state === move.p_state && since === move.p_day)) return Promise.resolve(refused('moved_elsewhere'));
       return Promise.resolve(moveParcel(move.p_order_id, move.p_state, move.p_day));
     }
     if (path === '/rest/v1/rpc/import_orders') return Promise.resolve(importOrders(body as Parameters<typeof importOrders>[0]));

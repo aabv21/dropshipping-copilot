@@ -239,7 +239,7 @@ test('it can be left, or gone back to from the form', async () => {
 });
 
 const SOLD = { do: 'sale', product: VACUUM.id, units: 2, amount: 239_800, state: 'delivered', placed: '2026-12-18', since: '2026-12-22' } as const;
-const sold = (change: Partial<{ placed: string | null }> = {}): Reply => ({ kind: 'answer', text: '¿La guardo así?', facts: [], draft: { ...SOLD, ...change } });
+const sold = (change: Partial<{ product: string; state: 'shipped' | 'delivered'; placed: string | null }> = {}): Reply => ({ kind: 'answer', text: '¿La guardo así?', facts: [], draft: { ...SOLD, ...change } });
 const tellSale = async (reply: Reply, change = 'Cambiar algo') => {
   const { server } = withAssistant(reply);
   open('/');
@@ -298,6 +298,30 @@ test('without the day it was ordered it can’t be saved from the card: the form
   expect(await screen.findByText('Guardada en tus pedidos.')).toBeVisible();
   expect(server.orders).toHaveLength(before + 1);
   expect(server.orders.at(-1)).toMatchObject({ placed_on: '2026-12-19', delivered_on: '2026-12-22', product_id: VACUUM.id });
+});
+
+test('for one already sent too, the form leaves the day it was ordered empty', async () => {
+  const { server, before } = await tellSale(sold({ state: 'shipped', placed: null }), 'Completarla');
+  await userEvent.click(button('Completarla'));
+  expect(await screen.findByLabelText('Qué día lo pidieron')).toHaveValue('');
+  await userEvent.click(button('Guardar venta'));
+  expect(screen.getByLabelText('Qué día lo pidieron')).toHaveFocus();
+  expect(server.orders).toHaveLength(before);
+});
+
+test('a day of another year says which one', async () => {
+  await tellSale(sold({ placed: '2025-12-28' }));
+  expect(last()).toContain('Domingo, 28 de diciembre de 2025');
+});
+
+test('of a product this device doesn’t know, the card says so and doesn’t save it: the form asks which one', async () => {
+  const { server, before } = await tellSale(sold({ product: '99999999-9999-4999-8999-999999999999' }), 'Completarla');
+  expect(last()).toContain('Ese producto no está en la lista de este dispositivo.');
+  expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
+  await userEvent.click(button('Completarla'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Guardar venta' }));
+  expect(screen.getByLabelText('Qué vendiste')).toHaveFocus();
+  expect(server.orders).toHaveLength(before);
 });
 
 test('saved from the form after the answer of the card was lost, it is still one order', async () => {

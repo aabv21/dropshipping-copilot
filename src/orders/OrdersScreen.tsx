@@ -144,7 +144,7 @@ export function OrdersScreen() {
           <button type="button" className="btn quiet" aria-disabled={busy} onClick={() => { void run(() => move(moved.order, moved.order.state, sinceDay(moved.order), moved.state)); }}>{t('order.undo')}</button>
         </div>
       )}
-      {error !== null && <p className="neg" role="alert">{t(error)}</p>}
+      {error !== null && error !== 'order.elsewhere' && <p className="neg" role="alert">{t(error)}</p>}
       <div className="columns">
         <div className="lists">
           {!showsDone && <Waiting nameOf={nameOf} />}

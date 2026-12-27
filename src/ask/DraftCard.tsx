@@ -69,7 +69,7 @@ function EntryCard({ draft: { type, amount, day, product }, id, nameOf, ...rest 
   const test = useTested().tested?.find(({ test: { product_id, stopped_on, started_on } }) => product_id === product && stopped_on === null && day >= started_on);
   const month = (rest.done !== 'left' && rest.done?.day) || day;
   return (
-    <Card {...rest} day={day} saved="draft.saved" to={address('/ledger', { month: month.slice(0, 7), open: id })}
+    <Card {...rest} day={day} lacks={product !== null && nameOf(product) === undefined ? 'draft.product.missing' : undefined} saved="draft.saved" to={address('/ledger', { month: month.slice(0, 7), open: id })}
       rows={[[type === 'other_income' ? 'draft.income' : 'draft.cost', t(`type.${type}`)], ['form.amount', pesos(amount, i18n)], ['draft.day', capital(weekdayName(day, locale))], ['entry.product', product === null ? undefined : nameOf(product)]]}
       save={() => write({ p_id: id, p_type: type, p_day: day, p_amount: amount, p_currency: 'COP', ...(product !== null && { p_product: product }) })}>
       {type === 'ad_spend' && test !== undefined && <p>{t('draft.limit', { spent: pesos(test.figures.spent + amount, i18n), limit: pesos(test.test.loss_limit, i18n) })}</p>}
@@ -85,7 +85,7 @@ function SaleCard({ draft: { product, units, amount, state, placed, since }, id,
   const [ad, setAd] = useState<Parameters<Parameters<typeof WhichAd>[0]['onPick']>[0]>(null);
   const dayOn = (day: string) => capital(weekdayName(day, locale));
   return (
-    <Card {...rest} day={null} saved="draft.sold" to={address('/ledger/orders', { open: id })} lacks={placed === null ? 'draft.placed.missing' : undefined}
+    <Card {...rest} day={null} saved="draft.sold" to={address('/ledger/orders', { open: id })} lacks={nameOf(product) === undefined ? 'draft.product.missing' : placed === null ? 'draft.placed.missing' : undefined}
       rows={[
         ['sale.product', nameOf(product)], ['sale.units', String(units)], ['sale.amount', pesos(amount, i18n)], ['sale.state', t(`sale.state.${state}`)],
         ['sale.placed', placed === null ? undefined : dayOn(placed)], ...(state === 'placed' ? [] : [[`sale.since.${state}`, dayOn(since)] as const]),

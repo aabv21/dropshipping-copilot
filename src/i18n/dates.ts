@@ -11,16 +11,18 @@ export const dayOf = (moment: Date | string) => new Intl.DateTimeFormat('en-CA',
 
 const write = (day: string, locale: Locale, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(REGION[locale], { ...options, timeZone: 'UTC' }).format(new Date(day));
 
+const yearOf = (day: string): Intl.DateTimeFormatOptions => (day.slice(0, 4) === dayOf(new Date()).slice(0, 4) ? {} : { year: 'numeric' });
+
 export const dayName = (day: string, locale: Locale) => write(day, locale, { day: 'numeric', month: 'long' });
-export const weekdayName = (day: string, locale: Locale) => write(day, locale, { weekday: 'long', day: 'numeric', month: 'long' });
+/** The year only when it isn't this one, as `monthSaid`. */
+export const weekdayName = (day: string, locale: Locale) => write(day, locale, { weekday: 'long', day: 'numeric', month: 'long', ...yearOf(day) });
 /** 0 for Monday, 6 for Sunday. */
 export const weekdayOf = (day: string) => (new Date(day).getUTCDay() + 6) % 7;
 /** The letter of a weekday, for the top of a calendar. 1 January 2024 was a Monday. */
 export const weekdayLetter = (weekday: number, locale: Locale) => write(moveDay('2024-01-01', weekday), locale, { weekday: 'narrow' }).toLocaleUpperCase();
 export const monthName = (month: string, locale: Locale) => write(`${month}-01`, locale, { month: 'long', year: 'numeric' });
 /** As it is said: the year only when it isn't this one. */
-export const monthSaid = (month: string, locale: Locale) =>
-  write(`${month}-01`, locale, { month: 'long', ...(month.slice(0, 4) !== dayOf(new Date()).slice(0, 4) && { year: 'numeric' }) });
+export const monthSaid = (month: string, locale: Locale) => write(`${month}-01`, locale, { month: 'long', ...yearOf(month) });
 /** "7–13 de diciembre". */
 export const daysName = ({ from, to }: Period, locale: Locale) =>
   new Intl.DateTimeFormat(REGION[locale], { day: 'numeric', month: 'long', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to));

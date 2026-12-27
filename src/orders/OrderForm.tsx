@@ -41,8 +41,8 @@ export function OrderForm({ order, start, product: about, onSaved }: { order?: O
   const problemOf = (...fields: Problem['field'][]) => (problem !== null && fields.includes(problem.field) ? problem.text : null);
   const changes = <T,>(set: (value: T) => void) => (value: T) => { set(value); setProblem(null); };
 
-  // An order that arrived was hardly placed today. Left empty, or the days it took would be made up.
-  const placed = placedTyped ?? (state === 'delivered' ? '' : today);
+  // An order that arrived was hardly placed today, and what the assistant didn't hear isn't today either. Left empty, or the days it took would be made up.
+  const placed = placedTyped ?? (state === 'delivered' || start?.placed === null ? '' : today);
   const campaign = useAdsOn(product.name === null ? product.id : '', placed);
   // Of those ads and no others: with another product or another day, what was said before no longer holds.
   const ad = campaign !== undefined && adPicked.campaign === campaign.id ? usedAds(campaign).find(({ number }) => number === adPicked.number)?.number ?? null : null;

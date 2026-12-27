@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(52);
+select plan(53);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -81,6 +81,7 @@ select throws_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-00000
 select results_eq($$ select state, shipped_on, delivered_on from public.orders $$, $$ values ('shipped', '2025-12-02'::date, null::date) $$, 'the order is where it was');
 select lives_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'shipped', '2025-12-02', 'placed') $$, 'asking again for what is already done, after losing the answer, is not an error');
 select lives_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'delivered', '2025-12-05', 'shipped') $$, 'from where it is, it moves');
+select throws_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'delivered', '2025-12-20', 'shipped') $$, 'P0001', 'moved_elsewhere', 'said again with another day, from an old list, the sale stays on its day');
 select lives_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000001', 'shipped', '2025-12-02', 'delivered') $$, 'and goes back');
 
 select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 2, 150000, '2025-12-03', null, 'delivered', '2025-12-04') $$, 'an order can be saved when it already arrived');

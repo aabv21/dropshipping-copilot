@@ -17,8 +17,13 @@ declare
 begin
   -- A notice of the shop about the same parcel waits, or each could hold what the other needs.
   perform private.take_turn(v_user);
-  -- Already where it was asked to go is the same request again, after losing the answer.
-  if exists (select from public.orders o where o.user_id = v_user and o.id = p_order_id and o.state not in (p_from, p_state)) then
+  -- Already where it was asked to go, on that same day, is the same request again, after losing the answer.
+  if exists (
+    select from public.orders o
+    where o.user_id = v_user and o.id = p_order_id and o.state <> p_from
+      and (o.state, case o.state when 'shipped' then o.shipped_on when 'delivered' then o.delivered_on when 'returned' then o.returned_on when 'cancelled' then o.cancelled_on else p_day end)
+        is distinct from (p_state, p_day)
+  ) then
     raise exception 'moved_elsewhere' using errcode = 'P0001';
   end if;
   select pg_catalog.array_agg(r.id order by r.id) into v_rest

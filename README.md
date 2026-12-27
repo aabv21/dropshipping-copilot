@@ -21,7 +21,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
 - take their entries to a spreadsheet as `.csv`, or with Premium the full report as `.xlsx`: summary, entries, orders, products, and what each figure means;
 - write the name of a product and find out in about ten minutes, for free, whether it is worth testing: the app opens the right search in Google Trends, Amazon, TikTok, Mercado Libre and Meta's ad library, remembers what the person saw and when, and answers with its reasons;
-- start from a photo, taken with the phone or the computer, or from a screenshot of an ad;
+- start from a photo, taken with the phone or the computer, or from a screenshot of an ad; and, if the owner turns the assistant on, ask it which product is in it;
 - see all their products by score, with the next step of each one and which to go for with this month's budget, less what the running tests hold, and put aside those they don't want, saying why;
 - work out what a product would leave, the most to pay for it and to spend on ads per order, and send the supplier a message that is already written;
 - prepare the ads of a product by answering a few questions: three texts, each one starting from something different, a video to record with the phone scene by scene, a warning about what Meta or the law may not allow, how much to spend and when to stop, worked out with the numbers of that product, and what to put in each part of Meta, ready to copy: the app publishes nothing, the person does;
@@ -32,11 +32,11 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - be told, inside the app, when a test gets close to its limit, when an order takes long and when a result is known, and choose which of those they want; and get them on the phone too, at most two a day, never at night, and with no names or amounts on a locked screen unless they ask;
 - say where the app was wrong about a product, and what they think explains each result; and let the app learn from it, or from what keeps happening in their tests: as a reminder, or as a rule that moves the score of the next ones, always in sight and theirs to change or delete;
 - ask the app from any screen, by text or voice, about their month, their tests, their budget or the product they are looking at: it answers with their own figures and says where each one comes from, with no AI and no connection needed; and have the answers read aloud;
-- if the owner turns the assistant on, ask anything else about their business, or tell it about an expense: it answers with the figures the app worked out, and what it prepares is saved only when they say so; and have it write another version of the three ads, only with what they said of the product, to use, change or refuse;
+- if the owner turns the assistant on, ask anything else about their business, or tell it about an expense or a sale: it answers with the figures the app worked out, and what it prepares is saved only when they say so; and have it write another version of the three ads, only with what they said of the product, to use, change or refuse;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;
 - see what each plan has, and say they want Premium when it exists: nobody is charged yet;
-- read what happens with their data before giving an email, download everything they have saved, or delete their account.
+- read what happens with their data and the terms of use before giving an email, download everything they have saved, or delete their account.
 
 The assistant is off by default: it needs two outside services, and each answer costs money. It was tested with made-up answers, and not yet with the real models.
 

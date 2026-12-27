@@ -7,7 +7,7 @@ import { limitOf } from '../ask/AssistantReply.tsx';
 import { NoMore } from '../ask/NoMore.tsx';
 import { type SeenReply, useAskPhoto, useAssistantStatus } from '../ask/useAssistant.ts';
 import { useI18n } from '../i18n/index.ts';
-import { focusHere } from '../ui/focusHere.ts';
+import { focusUnlessWriting } from '../ui/focusHere.ts';
 
 /** How many a month there are with Premium. The server is the one who counts. */
 const WITH_PREMIUM = 100;
@@ -28,8 +28,10 @@ export function Recognize({ photo, onNamed }: { photo: string; onNamed: (named: 
     else setReply(said);
   };
 
-  if (reply !== null && !isWaiting && reply.kind === 'refused') return <p ref={focusHere} tabIndex={-1}>{t('camera.ai.unclear')}</p>;
-  const failed = reply !== null && !isWaiting && <p ref={focusHere} tabIndex={-1}>{t(reply.why === 'offline' ? 'camera.ai.offline' : 'camera.ai.failed')}</p>;
+  if (reply !== null && !isWaiting && reply.kind === 'refused') return <p ref={focusUnlessWriting} tabIndex={-1}>{t('camera.ai.unclear')}</p>;
+  // The money of everyone isn't in the status: only this answer says it is used up.
+  if (reply !== null && !isWaiting && reply.why === 'cap') return <p ref={focusUnlessWriting} tabIndex={-1}>{t('talk.no.cap')}</p>;
+  const failed = reply !== null && !isWaiting && <p ref={focusUnlessWriting} tabIndex={-1}>{t(reply.why === 'offline' ? 'camera.ai.offline' : 'camera.ai.failed')}</p>;
   if (status?.is_on !== true) return failed;
   const { photos_used: used, photos_most: most, photos_again_on: again } = status;
   const limit = limitOf({ ...status, used, most, again_on: again });

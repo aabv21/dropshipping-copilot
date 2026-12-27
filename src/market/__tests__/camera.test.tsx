@@ -269,6 +269,25 @@ describe('with the assistant', () => {
     expect(await screen.findByRole('heading', { name: '¿Es esto?' })).toBeVisible();
   });
 
+  test.each<[string, PhotoReply]>([['named', BLENDER], ['unclear', { kind: 'refused' }], ['failed', { kind: 'unavailable', why: 'failed' }]])('who is already writing the name isn’t taken away from it: %s', async (_, reply) => {
+    const waiting = Promise.withResolvers<PhotoReply>();
+    await taken(waiting.promise);
+    await press('Reconocerlo');
+    await userEvent.type(name(), 'Mi lic');
+    waiting.resolve(reply);
+    await waitFor(() => { expect(screen.queryByText('Mirando la foto…')).not.toBeInTheDocument(); });
+    expect(name()).toHaveFocus();
+    expect(name()).toHaveValue('Mi lic');
+  });
+
+  test('with the money of the month used up it says so, and doesn’t offer to try again', async () => {
+    await taken({ kind: 'unavailable', why: 'cap' });
+    await press('Reconocerlo');
+    expect(await screen.findByText('El asistente llegó a lo máximo que puede gastar este mes.')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Reconocerlo' })).not.toBeInTheDocument();
+    expect(name()).toBeVisible();
+  });
+
   test('while it looks it says so, and pressing again doesn’t ask twice', async () => {
     const waiting = Promise.withResolvers<PhotoReply>();
     const { see } = await taken(waiting.promise);

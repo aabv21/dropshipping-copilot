@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import type { Named } from '../../supabase/functions/_shared/assistant/types.ts';
 import { useI18n } from '../i18n/index.ts';
 import { FilePicker } from '../ui/FilePicker.tsx';
-import { focusHere } from '../ui/focusHere.ts';
+import { focusHere, focusUnlessWriting } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
 import { shrink } from './photo.ts';
@@ -70,7 +70,7 @@ function Taken({ photo, onAgain }: { photo: string; onAgain: () => void }) {
         <p className="muted small">{t('camera.private')}</p>
       </section>
       <section className="card c7">
-        <h2 ref={focusHere} tabIndex={-1} key={String(named === null)}>{t(named === null ? 'camera.name' : 'camera.is')}</h2>
+        <h2 ref={focusUnlessWriting} tabIndex={-1} key={String(named === null)}>{t(named === null ? 'camera.name' : 'camera.is')}</h2>
         {named !== null && <p>{t('camera.is.maybe', { name: named.name })}</p>}
         {named?.brand === true && <p className="aside">{t('camera.is.brand')} {t('q.brand.warn')}</p>}
         <DescribeForm now={named === null ? undefined : { name: named.name, nameThere: named.english, niche: named.niche }} submit="add.start" onSave={async (described) => {

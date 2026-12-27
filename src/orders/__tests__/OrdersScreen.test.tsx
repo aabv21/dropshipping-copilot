@@ -87,9 +87,31 @@ test('from an old list, what was done on another device stays, and the person is
   const ask = await card('¿Qué pasó con este pedido?');
   Object.assign(server.orders[0] ?? {}, { state: 'returned', returned_on: '2026-12-22' });
   await userEvent.click(ask.getByRole('button', { name: 'Llegó' }));
-  expect(await screen.findByText('Ese pedido ya cambió en otro dispositivo. Aquí está como quedó.')).toBeVisible();
+  expect(await screen.findByText('Ese pedido ya había cambiado. La lista ya está al día.')).toBeVisible();
   expect(server.orders[0]).toMatchObject({ state: 'returned', returned_on: '2026-12-22', delivered_on: null });
   await waitFor(() => { expect(screen.queryByText(/Guía 1/)).not.toBeInTheDocument(); });
+});
+
+test('marked as arrived on another device on another day, the day of that sale stays', async () => {
+  const server = shop();
+  server.orders = [shipped('2026-12-15', 'Guía 1')];
+  open();
+  const ask = await card('¿Qué pasó con este pedido?');
+  Object.assign(server.orders[0] ?? {}, { state: 'delivered', delivered_on: '2026-12-20' });
+  await userEvent.click(ask.getByRole('button', { name: 'Llegó' }));
+  expect(await screen.findByText('Ese pedido ya había cambiado. La lista ya está al día.')).toBeVisible();
+  expect(server.orders[0]).toMatchObject({ state: 'delivered', delivered_on: '2026-12-20' });
+});
+
+test('undoing what changed elsewhere since is said once', async () => {
+  const server = shop();
+  server.orders = [shipped('2026-12-15', 'Guía 1')];
+  open();
+  await userEvent.click((await card('¿Qué pasó con este pedido?')).getByRole('button', { name: 'Llegó' }));
+  const undo = await screen.findByRole('button', { name: 'Deshacer' });
+  Object.assign(server.orders[0] ?? {}, { state: 'returned', returned_on: '2026-12-23' });
+  await userEvent.click(undo);
+  expect(await screen.findAllByText('Ese pedido ya había cambiado. La lista ya está al día.')).toHaveLength(1);
 });
 
 test('after marking one from the list, the focus goes to what was said of it', async () => {

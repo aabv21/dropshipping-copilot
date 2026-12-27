@@ -38,6 +38,7 @@ export function useSaveProfile(): (fields: ProfileUpdate) => Promise<SaveError |
   const client = useQueryClient();
   const { userId } = useSession();
   return useCallback(async (fields) => {
+    if (Object.keys(fields).length === 0) return null;
     if (isOffline()) return 'save.offline';
     const { data, error, status } = await supabase.from('profiles').update(fields).eq('user_id', userId ?? '').select(COLUMNS).single();
     if (error !== null) return saveError(status);

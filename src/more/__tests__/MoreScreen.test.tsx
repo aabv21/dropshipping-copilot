@@ -138,6 +138,16 @@ test('the profile is not lost when there is no connection to save it', async () 
   expect(server.profile).toMatchObject({ display_name: 'Ana María', niches_liked: [], niches_never: ['home'] });
 });
 
+test('saving with nothing changed closes it, and asks for nothing', async () => {
+  const server = fakeServer(profile);
+  open();
+  await follow('Cambiar perfil');
+  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Cambiar perfil' })).getByRole('button', { name: 'Guardar perfil' }));
+  await waitFor(() => { expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); });
+  // The time zone of the device is saved by itself.
+  expect(server.calls.filter(({ method, body }) => method === 'PATCH' && !Object.hasOwn(body ?? {}, 'timezone'))).toEqual([]);
+});
+
 test('only what changed is saved: the rest may have changed on another device', async () => {
   const server = fakeServer(profile);
   open();

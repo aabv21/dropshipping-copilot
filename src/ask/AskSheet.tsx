@@ -180,13 +180,15 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
   const changed = talk.find((said) => said.id === changing);
   if (changed !== undefined && 'reply' in changed && changed.reply.kind === 'answer' && changed.reply.draft !== null && changed.reply.draft.do !== 'open') {
     const { id, reply: { draft } } = changed;
+    // One this device doesn't know is chosen again: the list can't show it, and saving it would be blind.
+    const product = draft.product !== null && nameOf(draft.product) !== undefined ? draft.product : null;
     const leave = () => { setTapped(id); setChanging(undefined); };
     const saved = (day: string | null) => { finish(id, { day }); leave(); };
     // The same panel, with other contents: closing one to open another would give the focus back to the page.
     return (
       <Sheet title={t('form.title')} onClose={onClose}>
-        {draft.do === 'sale' ? <OrderForm start={{ id, ...draft }} onSaved={() => { saved(null); }} />
-          : <EntryForm id={id} start={{ type: draft.type, amount_minor: draft.amount, day: draft.day, product_id: draft.product }} onSaved={saved} />}
+        {draft.do === 'sale' ? <OrderForm start={{ id, ...draft, product: product ?? '' }} onSaved={() => { saved(null); }} />
+          : <EntryForm id={id} start={{ type: draft.type, amount_minor: draft.amount, day: draft.day, product_id: product }} onSaved={saved} />}
         <div className="actions"><button type="button" className="btn quiet" onClick={leave}><Icon name="back" />{t('draft.back')}</button></div>
       </Sheet>
     );
