@@ -159,7 +159,7 @@ Meta changes the names of its options, and nobody has compared these with its pa
 
 ### 6. Check it on real devices
 
-Invite yourself (`pnpm invite add`), and do this on an iPhone and on an Android phone. The automatic tests only cover Chrome.
+Invite yourself (`pnpm invite add`), and do this on an iPhone and on an Android phone. The automatic tests cover Chrome and the engine of Safari, but not a real phone: its camera, its notices and the app added to the home screen are only seen there.
 
 | Do this | It should |
 |---|---|

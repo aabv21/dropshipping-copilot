@@ -243,7 +243,8 @@ summary { min-height: 2.75rem; display: inline-flex; align-items: center; text-d
 .drop:hover { border-color: var(--text); }
 /* The input itself is there, unseen: it is what takes the file that is dropped. */
 .drop input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.btn > input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* Hidden, or in Safari what it has inside widens the page. */
+.btn > input[type='file'] { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 :is(.drop, .btn):has(> input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
 .named { display: flex; gap: .75rem; align-items: center; min-width: 0; }
 .named img { width: 3.25rem; height: 3.25rem; flex: none; object-fit: cover; border-radius: var(--radius-control); }

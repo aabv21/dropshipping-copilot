@@ -8,6 +8,9 @@ import { handle } from '../supabase/functions/_shared/assistant/handle.ts';
 import { handleDraft } from '../supabase/functions/_shared/campaign/draft.ts';
 import { handlePhoto } from '../supabase/functions/_shared/photo/identify.ts';
 
+/** For the tests that answer in place of a server: in Safari's engine, what goes by the service worker can't be answered here. */
+export const NO_WORKER = { serviceWorkers: 'block' } as const;
+
 /** Signs in through the screens, with the code from the mailbox. */
 export async function signIn(page: Page, email: string) {
   await page.getByLabel('Tu correo').fill(email);

@@ -2,11 +2,14 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { admin, removeInvited } from '../integration/stack.ts';
 import { claudeSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
-import { arriveSignedIn, checkScreen, withAssistant } from './helpers.ts';
+import { arriveSignedIn, checkScreen, NO_WORKER, withAssistant } from './helpers.ts';
 
 // A camera that isn't there, a picture that moves, and a yes to every question: this browser has no window to ask in.
-test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
+test.use({ ...NO_WORKER, launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
 test.afterAll(removeInvited);
+
+/** Where it was taken. The word "Exif" isn't looked for: Safari's engine writes a part of its own with that name, that only has the size. */
+const PLACE = /GPS|4\.6097/;
 
 /** A photo as phones make them: large, and with where it was taken written inside. */
 async function phonePhoto(page: Page) {
@@ -45,7 +48,7 @@ test('a photo from the device starts a check, without the place where it was tak
   await checkScreen(page, 'a file that is not an image');
 
   const photo = await phonePhoto(page);
-  expect(photo.toString('latin1')).toContain('GPS');
+  expect(photo.toString('latin1')).toMatch(PLACE);
   await page.getByLabel(/^Elegir una imagen/).setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: photo });
   await expect(page.getByRole('img', { name: 'Tu foto' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '¿Qué producto es?' })).toBeFocused();
@@ -56,7 +59,7 @@ test('a photo from the device starts a check, without the place where it was tak
   await describeIt(page, 'Licuadora portátil');
   const [saved] = await kept();
   expect(saved?.image.length).toBeLessThanOrEqual(120_000);
-  expect(Buffer.from(saved?.image.split(',')[1] ?? '', 'base64').toString('latin1')).not.toMatch(/Exif|GPS/);
+  expect(Buffer.from(saved?.image.split(',')[1] ?? '', 'base64').toString('latin1')).not.toMatch(PLACE);
   await page.reload();
   const thumb = page.locator('.top img');
   await expect(thumb).toBeVisible();
@@ -128,7 +131,7 @@ test('the assistant says what the product is, and the person saves it', async ({
   // The photo leaves with nothing else: not where it was taken, nor whose it is.
   for (const body of sent) {
     expect(Object.keys(JSON.parse(body) as object)).toEqual(['photo']);
-    expect(Buffer.from((JSON.parse(body) as { photo: string }).photo.split(',')[1] ?? '', 'base64').toString('latin1')).not.toMatch(/Exif|GPS/);
+    expect(Buffer.from((JSON.parse(body) as { photo: string }).photo.split(',')[1] ?? '', 'base64').toString('latin1')).not.toMatch(PLACE);
   }
   expect(sent).toHaveLength(2);
   expect((await admin.from('products').select('id').eq('user_id', id).throwOnError()).data).toEqual([]);

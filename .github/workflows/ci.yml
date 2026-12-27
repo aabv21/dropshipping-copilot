@@ -115,7 +115,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       - run: pnpm db:start
       - run: pnpm env:local
       - run: pnpm e2e

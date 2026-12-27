@@ -3,8 +3,9 @@ import { expect, type Page, test } from '@playwright/test';
 import { admin, local, removeInvited } from '../integration/stack.ts';
 import { KEY, lampAd, type MadeUpMeta, madeUpMeta, simulatedMeta } from '../supabase/functions/_shared/meta/__tests__/simulated.ts';
 import { handleMeta } from '../supabase/functions/_shared/meta/attend.ts';
-import { arriveSignedIn, checkScreen, dayAgo } from './helpers.ts';
+import { arriveSignedIn, checkScreen, dayAgo, NO_WORKER } from './helpers.ts';
 
+test.use(NO_WORKER);
 test.afterAll(removeInvited);
 
 const PROMO = { id: '120000000000002', name: 'Promo de diciembre', days: [{ day: dayAgo(3), spend: '7000', clicks: 40 }] };

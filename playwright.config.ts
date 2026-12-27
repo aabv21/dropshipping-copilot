@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const URL = 'http://127.0.0.1:5273';
-const CHROME = { ...devices['Desktop Chrome'], locale: 'es-CO', timezoneId: 'America/Bogota' };
+const HERE = { locale: 'es-CO', timezoneId: 'America/Bogota' };
+const CHROME = { ...devices['Desktop Chrome'], ...HERE };
 
 // The built app, not the development server: only the built one has the service worker.
 export default defineConfig({
@@ -18,6 +19,8 @@ export default defineConfig({
   projects: [
     { name: 'phone', use: { ...CHROME, viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: 'desktop', use: { ...CHROME, viewport: { width: 1280, height: 800 } } },
+    // Every browser of an iPhone is Safari inside.
+    { name: 'safari', use: { ...devices['iPhone 15'], ...HERE } },
   ],
   // The key of the example in RFC 8291: enough for the app to offer the notices of the phone.
   webServer: { command: 'pnpm build && pnpm preview', url: URL, env: { VITE_PUSH_PUBLIC_KEY: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' } },

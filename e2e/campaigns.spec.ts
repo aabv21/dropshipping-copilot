@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { admin, removeInvited } from '../integration/stack.ts';
 import { claudeSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
-import { arriveSignedIn, checkedProduct, checkScreen, dayAgo, withAssistant } from './helpers.ts';
+import { arriveSignedIn, checkedProduct, checkScreen, dayAgo, NO_WORKER, withAssistant } from './helpers.ts';
 
+test.use(NO_WORKER);
 test.afterAll(removeInvited);
 
 test('the ads of a product, from what it does to turning off the one that doesn’t sell', async ({ page }) => {

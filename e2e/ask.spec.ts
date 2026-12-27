@@ -2,13 +2,17 @@ import { expect, test } from '@playwright/test';
 
 import { admin, removeInvited } from '../integration/stack.ts';
 import { claudeSays } from '../supabase/functions/_shared/assistant/__tests__/sample.ts';
-import { arriveSignedIn, checkScreen, goOffline, withAssistant } from './helpers.ts';
+import { arriveSignedIn, checkScreen, goOffline, NO_WORKER, withAssistant } from './helpers.ts';
 
 test.afterAll(removeInvited);
 
 test('from any screen the app answers with the person’s own figures, also with no connection', async ({ page, context }) => {
   // Other tests turn the assistant on, and its switch is one for the whole database.
-  await page.route('**/rest/v1/rpc/assistant_status', (route) => route.fulfill({ json: { is_on: false, used: 0, most: 100, again_on: null, drafts_used: 0, drafts_most: 2, drafts_again_on: null }, headers: { 'access-control-allow-origin': '*' } }));
+  await page.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    const off = { is_on: false, used: 0, most: 100, again_on: null, drafts_used: 0, drafts_most: 2, drafts_again_on: null };
+    window.fetch = (input, init) => ((input instanceof Request ? input.url : String(input)).endsWith('/assistant_status') ? Promise.resolve(Response.json(off)) : real(input, init));
+  });
   const { id: user_id } = await arriveSignedIn(page, 'Ana');
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
   const spent = { id: crypto.randomUUID(), user_id, type: 'ad_spend', day, currency: 'COP', amount_minor: 45_000, main_minor: 45_000 };
@@ -21,7 +25,8 @@ test('from any screen the app answers with the person’s own figures, also with
   await page.getByRole('navigation').getByRole('link', { name: 'Cuentas' }).click();
 
   const button = page.getByRole('link', { name: 'Preguntar' });
-  await button.click();
+  // With the keyboard: Safari gives no focus to what is tapped, so it would have none to give back.
+  await button.press('Enter');
   const panel = page.getByRole('dialog', { name: 'Pregúntale a la app' });
   await panel.getByRole('button', { name: '¿Cuánto me quedó este mes?' }).click();
   await expect(panel.getByRole('log')).toContainText('Has puesto $ 45.000, y no ha terminado ningún pedido.');
@@ -50,7 +55,7 @@ test('from any screen the app answers with the person’s own figures, also with
 test('the button never covers the last thing on a page, on the smallest phone', async ({ page }) => {
   await arriveSignedIn(page, 'Ana');
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/', '/radar', '/ledger', '/ledger/numbers', '/more', '/more/plan', '/privacy']) {
+  for (const path of ['/', '/radar', '/ledger', '/ledger/numbers', '/more', '/more/plan', '/privacy', '/terms']) {
     await page.goto(path);
     await page.getByRole('heading').first().waitFor();
     await expect(page.getByRole('link', { name: 'Preguntar' })).toBeInViewport();
@@ -96,65 +101,69 @@ test('it can be told out loud, and what it hears can be corrected before asking'
   await expect(panel.getByRole('log')).toContainText('Este mes no has anotado nada todavía.');
 });
 
-test('talking with the assistant: an answer with the figures of the app, and an expense and a sale saved only when the person says so', async ({ page }) => {
-  const { id: user_id } = await arriveSignedIn(page, 'Ana');
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
-  const product_id = crypto.randomUUID();
-  await admin.from('products').insert({ id: product_id, user_id, name: 'Aspiradora para carro' }).throwOnError();
-  await admin.from('ledger_entries').insert({ id: crypto.randomUUID(), user_id, type: 'ad_spend', day, currency: 'COP', amount_minor: 45_000, main_minor: 45_000 }).throwOnError();
-  const entries = async () => (await admin.from('ledger_entries').select('amount_minor').eq('user_id', user_id).order('created_at').throwOnError()).data.map(({ amount_minor }) => amount_minor);
-  await withAssistant(page, [
-    claudeSays({ type: 'use', name: 'look_up', input: { question: 'month', product: null } }),
-    claudeSays({ type: 'text', text: 'Todavía no ha entrado nada: llevas 45.000 pesos puestos.' }),
-    claudeSays({ type: 'use', name: 'propose_entry', input: { type: 'ad_spend', amount: 30_000, day, product: 'p1' } }),
-    claudeSays({ type: 'text', text: '¿Lo guardo así?' }),
-    claudeSays({ type: 'use', name: 'propose_sale', input: { product: 'p1', units: 2, amount: 90_000, amount_is: 'each', state: 'placed', placed_on: day, since: null } }),
-    claudeSays({ type: 'text', text: 'Son 180.000 pesos por las 2. ¿La guardo así?' }),
-  ]);
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Preguntar' }).click();
-  const panel = page.getByRole('dialog', { name: 'Pregúntale a la app' });
-  await expect(panel).toContainText('Lo que escribes lo lee un asistente de inteligencia artificial.');
-  await checkScreen(page, 'before talking with the assistant');
+test.describe('with the assistant', () => {
+  test.use(NO_WORKER);
 
-  const ask = async (text: string) => { await panel.getByLabel('Tu pregunta').fill(text); await panel.getByLabel('Tu pregunta').press('Enter'); };
-  await ask('explícame por qué siento que no gano nada');
-  await expect(panel.getByRole('log')).toContainText('Todavía no ha entrado nada: llevas 45.000 pesos puestos.');
-  await expect(panel.getByRole('log')).toContainText('Has puesto $ 45.000, y no ha terminado ningún pedido.');
-  await checkScreen(page, 'an answer of the assistant');
+  test('talking with the assistant: an answer with the figures of the app, and an expense and a sale saved only when the person says so', async ({ page }) => {
+    const { id: user_id } = await arriveSignedIn(page, 'Ana');
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+    const product_id = crypto.randomUUID();
+    await admin.from('products').insert({ id: product_id, user_id, name: 'Aspiradora para carro' }).throwOnError();
+    await admin.from('ledger_entries').insert({ id: crypto.randomUUID(), user_id, type: 'ad_spend', day, currency: 'COP', amount_minor: 45_000, main_minor: 45_000 }).throwOnError();
+    const entries = async () => (await admin.from('ledger_entries').select('amount_minor').eq('user_id', user_id).order('created_at').throwOnError()).data.map(({ amount_minor }) => amount_minor);
+    await withAssistant(page, [
+      claudeSays({ type: 'use', name: 'look_up', input: { question: 'month', product: null } }),
+      claudeSays({ type: 'text', text: 'Todavía no ha entrado nada: llevas 45.000 pesos puestos.' }),
+      claudeSays({ type: 'use', name: 'propose_entry', input: { type: 'ad_spend', amount: 30_000, day, product: 'p1' } }),
+      claudeSays({ type: 'text', text: '¿Lo guardo así?' }),
+      claudeSays({ type: 'use', name: 'propose_sale', input: { product: 'p1', units: 2, amount: 90_000, amount_is: 'each', state: 'placed', placed_on: day, since: null } }),
+      claudeSays({ type: 'text', text: 'Son 180.000 pesos por las 2. ¿La guardo así?' }),
+    ]);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Preguntar' }).click();
+    const panel = page.getByRole('dialog', { name: 'Pregúntale a la app' });
+    await expect(panel).toContainText('Lo que escribes lo lee un asistente de inteligencia artificial.');
+    await checkScreen(page, 'before talking with the assistant');
 
-  await ask('hoy gasté 30 mil en anuncios de la aspiradora');
-  await expect(panel.getByRole('heading', { name: '¿Lo guardo así?' })).toBeVisible();
-  await expect(panel.getByRole('row', { name: 'Producto Aspiradora para carro' })).toBeVisible();
-  await checkScreen(page, 'an expense to confirm');
-  expect(await entries()).toEqual([45_000]);
-  await panel.getByRole('button', { name: 'Cambiar algo' }).click();
-  await page.getByRole('dialog').getByLabel('Cuánto').fill('32.000');
-  await checkScreen(page, 'changing an expense of the assistant');
-  await page.getByRole('dialog').getByRole('button', { name: 'Guardar movimiento' }).click();
-  await expect(panel.getByText('Guardado en tus cuentas.')).toBeVisible();
-  expect(await entries()).toEqual([45_000, 32_000]);
+    const ask = async (text: string) => { await panel.getByLabel('Tu pregunta').fill(text); await panel.getByLabel('Tu pregunta').press('Enter'); };
+    await ask('explícame por qué siento que no gano nada');
+    await expect(panel.getByRole('log')).toContainText('Todavía no ha entrado nada: llevas 45.000 pesos puestos.');
+    await expect(panel.getByRole('log')).toContainText('Has puesto $ 45.000, y no ha terminado ningún pedido.');
+    await checkScreen(page, 'an answer of the assistant');
 
-  await ask('vendí 2 aspiradoras a 90 mil cada una, me falta enviarlas');
-  await expect(panel.getByRole('row', { name: 'Cuánto paga el cliente $ 180.000' })).toBeVisible();
-  await checkScreen(page, 'a sale to confirm');
-  const orders = async () => (await admin.from('orders').select('product_id, units, amount_minor, placed_on, state').eq('user_id', user_id).throwOnError()).data;
-  expect(await orders()).toEqual([]);
-  await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await expect(panel.getByText('Guardada en tus pedidos.')).toBeVisible();
-  expect(await orders()).toEqual([{ product_id, units: 2, amount_minor: 180_000, placed_on: day, state: 'placed' }]);
-  await panel.getByRole('link', { name: 'Verlo' }).last().click();
-  await expect(page.getByRole('dialog', { name: 'Aspiradora para carro' })).toContainText('180.000');
-});
+    await ask('hoy gasté 30 mil en anuncios de la aspiradora');
+    await expect(panel.getByRole('heading', { name: '¿Lo guardo así?' })).toBeVisible();
+    await expect(panel.getByRole('row', { name: 'Producto Aspiradora para carro' })).toBeVisible();
+    await checkScreen(page, 'an expense to confirm');
+    expect(await entries()).toEqual([45_000]);
+    await panel.getByRole('button', { name: 'Cambiar algo' }).click();
+    await page.getByRole('dialog').getByLabel('Cuánto').fill('32.000');
+    await checkScreen(page, 'changing an expense of the assistant');
+    await page.getByRole('dialog').getByRole('button', { name: 'Guardar movimiento' }).click();
+    await expect(panel.getByText('Guardado en tus cuentas.')).toBeVisible();
+    expect(await entries()).toEqual([45_000, 32_000]);
 
-test('with no messages left it says until when, and the app still answers', async ({ page }) => {
-  await arriveSignedIn(page, 'Ana');
-  await withAssistant(page, [], { status: { used: 100, again_on: '2099-01-01' } });
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Preguntar' }).click();
-  const panel = page.getByRole('dialog', { name: 'Pregúntale a la app' });
-  await expect(panel).toContainText('Ya usaste tus 100 mensajes');
-  await checkScreen(page, 'no messages left');
-  await panel.getByRole('button', { name: '¿Cuánto me quedó este mes?' }).click();
-  await expect(panel.getByRole('log')).toContainText('Este mes no has anotado nada todavía.');
+    await ask('vendí 2 aspiradoras a 90 mil cada una, me falta enviarlas');
+    await expect(panel.getByRole('row', { name: 'Cuánto paga el cliente $ 180.000' })).toBeVisible();
+    await checkScreen(page, 'a sale to confirm');
+    const orders = async () => (await admin.from('orders').select('product_id, units, amount_minor, placed_on, state').eq('user_id', user_id).throwOnError()).data;
+    expect(await orders()).toEqual([]);
+    await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(panel.getByText('Guardada en tus pedidos.')).toBeVisible();
+    expect(await orders()).toEqual([{ product_id, units: 2, amount_minor: 180_000, placed_on: day, state: 'placed' }]);
+    await panel.getByRole('link', { name: 'Verlo' }).last().click();
+    await expect(page.getByRole('dialog', { name: 'Aspiradora para carro' })).toContainText('180.000');
+  });
+
+  test('with no messages left it says until when, and the app still answers', async ({ page }) => {
+    await arriveSignedIn(page, 'Ana');
+    await withAssistant(page, [], { status: { used: 100, again_on: '2099-01-01' } });
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Preguntar' }).click();
+    const panel = page.getByRole('dialog', { name: 'Pregúntale a la app' });
+    await expect(panel).toContainText('Ya usaste tus 100 mensajes');
+    await checkScreen(page, 'no messages left');
+    await panel.getByRole('button', { name: '¿Cuánto me quedó este mes?' }).click();
+    await expect(panel.getByRole('log')).toContainText('Este mes no has anotado nada todavía.');
+  });
 });

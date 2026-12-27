@@ -14,7 +14,7 @@ A web app that helps dropshipping sellers choose products, test them with a loss
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` / `pnpm build` | the checks CI runs |
 | `pnpm check:supply-chain` | fails if the dependency policy was weakened |
 | `pnpm test:int` | tests against the local database, after `pnpm db:start` and `pnpm env:local` |
-| `pnpm e2e` | the whole app in a browser, phone and computer; needs the same two |
+| `pnpm e2e` | the whole app in Chrome, as a phone and a computer, and in Safari's engine, as an iPhone; needs the same two |
 | `pnpm db:start` / `db:stop` / `db:reset` | the local database, needs Docker |
 | `pnpm db:test` / `db:lint` | database tests and checks |
 | `pnpm db:types` | regenerates `src/lib/database.types.ts`; run it after every migration |

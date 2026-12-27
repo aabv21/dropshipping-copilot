@@ -5,7 +5,7 @@ import { arriveSignedIn, checkScreen } from './helpers.ts';
 
 test.afterAll(removeInvited);
 
-test('it offers to tell on this device, and what arrives opens where it is solved', async ({ page, context, baseURL }) => {
+test('it offers to tell on this device', async ({ page }) => {
   await arriveSignedIn(page, 'Ana');
   await page.goto('/notices');
   await expect(page.getByRole('heading', { name: '¿Te avisamos en este dispositivo?' })).toBeVisible();
@@ -18,6 +18,14 @@ test('it offers to tell on this device, and what arrives opens where it is solve
   await page.reload();
   await expect(page.getByText(/^Aún no hay avisos/)).toBeVisible();
   await expect(page.getByRole('heading', { name: '¿Te avisamos en este dispositivo?' })).toBeHidden();
+});
+
+test('what arrives opens where it is solved', async ({ page, context, baseURL, browserName }) => {
+  test.skip(browserName === 'webkit', 'only the tools of Chrome can put a message in the hands of the service worker');
+  await arriveSignedIn(page, 'Ana');
+  // A service worker gets messages once it is installed, and only sends a page somewhere if it was there when the page loaded.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
 
   // The browser of the tests has no push service and never lets a page show notices. Its own tools put the message
   // in the hands of the service worker, and this writes down what it asks to show.
