@@ -38,7 +38,7 @@ The assistant answers any question and writes ads, and each time costs money. It
 
 ```bash
 pnpm assistant on --cap 5      # at most 5 dollars a month
-pnpm assistant status          # how many messages and sets of ads this month, and about how much they cost
+pnpm assistant status          # how many messages, sets of ads and photos this month, and about how much they cost
 pnpm assistant off             # nobody can write to it from this moment; the limit stays saved
 ```
 
@@ -51,7 +51,7 @@ The first time, before turning it on:
 5. Publish it: `pnpm supabase secrets set --env-file .env.ask` and `pnpm supabase functions deploy ask draft`. Then delete the file.
 
 - Near the limit it stops by itself, and starts again the next month. The app goes on with the questions it answers for free.
-- Each person has 100 messages a month, 500 with premium, and at most 60 tries a day. It writes ads 2 times a month, 20 with premium, and at most 10 tries a day.
+- Each person has 100 messages a month, 500 with premium, and at most 60 tries a day. It writes ads 2 times a month, 20 with premium, and at most 10 tries a day. It says what is in 10 photos a month, 100 with premium, and at most 20 tries a day.
 - Nobody uses more than a fifth of the limit in a month, or two fifths with premium: with 5 dollars, 1 dollar each, or 2. If you are the only one, count on that when you choose the limit.
 - The cost comes from what the providers say they used. When one doesn't answer, it counts the most it could be. Compare it with their bill from time to time, and set a limit in their pages too.
 

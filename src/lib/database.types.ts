@@ -524,7 +524,7 @@ isOneToOne: false
                            },
 "assistant_status":
 { Args: Record<PropertyKey, never>; Returns: {
-              "again_on": string,"drafts_again_on": string,"drafts_most": number,"drafts_used": number,"is_on": boolean,"most": number,"used": number
+              "again_on": string,"drafts_again_on": string,"drafts_most": number,"drafts_used": number,"is_on": boolean,"most": number,"photos_again_on": string,"photos_most": number,"photos_used": number,"used": number
             }[]
                            },
 "choose_meta":
@@ -538,6 +538,9 @@ isOneToOne: false
                            },
 "close_meta":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"close_photo":
+{ Args: { "p_cost_micros": number,"p_outcome": string,"p_user": string }; Returns: undefined
                            },
 "close_shop":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -570,7 +573,7 @@ isOneToOne: false
                            },
 "manage_assistant":
 { Args: { "p_cap_micros"?: number,"p_enabled"?: boolean }; Returns: {
-              "drafts": number,"enabled": boolean,"messages": number,"monthly_cap_micros": number,"spent_micros": number
+              "drafts": number,"enabled": boolean,"messages": number,"monthly_cap_micros": number,"photos": number,"spent_micros": number
             }[]
                            },
 "meta_apart":
@@ -658,6 +661,9 @@ isOneToOne: false
                            },
 "take_meta":
 { Args: { "p_account": string,"p_ads": Json,"p_at": string,"p_trouble": boolean,"p_user": string }; Returns: undefined
+                           },
+"take_photo":
+{ Args: { "p_user": string }; Returns: string
                            },
 "take_pushes":
 { Args: { "p_now"?: string }; Returns: {

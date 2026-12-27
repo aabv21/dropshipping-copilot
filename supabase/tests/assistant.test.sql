@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(72);
+select plan(86);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -169,7 +169,36 @@ update private.assistant_settings set spent_micros = 4960000;
 delete from public.assistant_days;
 select is(public.take_draft(pg_temp.a()), 'cap', 'what the ads could cost does not fit');
 select is(public.take_message(pg_temp.a()), 'ok', 'though a message does');
-select throws_ok($$ insert into public.assistant_days (user_id, day, kind) values (pg_temp.a(), pg_temp.today(), 'photo') $$, '23514', null, 'nothing else is counted here');
+select throws_ok($$ insert into public.assistant_days (user_id, day, kind) values (pg_temp.a(), pg_temp.today(), 'poem') $$, '23514', null, 'nothing else is counted here');
+
+-- Saying what is in a photo: its own times a month, and far less money.
+delete from public.assistant_days;
+delete from public.entitlements;
+update private.assistant_settings set monthly_cap_micros = 5000000, spent_micros = 0;
+set local role authenticated;
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111');
+select throws_ok($$ select public.take_photo(pg_temp.a()) $$, '42501', null, 'a person cannot take a photo by themselves');
+select throws_ok($$ select public.close_photo(pg_temp.a(), 'failed', 0) $$, '42501', null, 'nor give one back');
+select results_eq($$ select photos_used, photos_most, photos_again_on from public.assistant_status() $$, $$ values (0, 10, null::date) $$, 'everyone has ten a month');
+set local role service_role;
+select set_config('request.jwt.claims', '', true);
+select is(public.take_photo(pg_temp.a()), 'ok', 'one is taken');
+select is((select spent_micros from public.manage_assistant()), 5000::bigint, 'with the most it could cost set aside');
+select lives_ok($$ select public.close_photo(pg_temp.a(), 'answered', 300) $$, 'it is named');
+select results_eq($$ select spent_micros, messages, drafts, photos from public.manage_assistant() $$, $$ values (300::bigint, 0::bigint, 0::bigint, 1::bigint) $$, 'and counted apart, on the same money');
+select is(public.take_photo(pg_temp.a()), 'ok', 'another');
+select lives_ok($$ select public.close_photo(pg_temp.a(), 'refused', 300) $$, 'where nothing is clear');
+reset role;
+update public.assistant_days set messages = 10 where kind = 'photo';
+select is(public.take_photo(pg_temp.a()), 'month', 'is given back, and the eleventh is too many');
+insert into public.entitlements (user_id, granted) values (pg_temp.a(), true);
+update public.assistant_days set messages = 1, refused = 18 where kind = 'photo';
+select is(public.take_photo(pg_temp.a()), 'ok', 'the attempt 20 of a day goes');
+select is(public.take_photo(pg_temp.a()), 'today', 'and 21 does not');
+delete from public.assistant_days;
+insert into public.assistant_days (user_id, day, kind, messages) values (pg_temp.a(), pg_temp.other_day(), 'photo', 99);
+select is(public.take_photo(pg_temp.a()), 'ok', 'with premium there are 100');
+select is(public.take_photo(pg_temp.a()), 'month', 'and not 101');
 
 select is(private.assistant_day('2026-12-01 03:00+00'), '2026-11-30'::date, 'the day is the one in Bogotá');
 
