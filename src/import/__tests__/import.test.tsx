@@ -149,6 +149,17 @@ test('expenses: what each one was, and in which product', async () => {
   expect(screen.getByRole('link', { name: 'Ver las cuentas' })).toHaveAttribute('href', '/ledger');
 });
 
+test('expenses: the words people use for each kind are known', async () => {
+  fakeServer(profile);
+  open('/ledger/import');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Gastos' }));
+  const kinds = [['Pago al proveedor', 'Producto'], ['Fletes', 'Envío'], ['Pauta', 'Publicidad'], ['Comisión de pago', 'Comisión por cobrar'], ['Impuestos', 'Impuesto'], ['Herramientas', 'Herramienta'], ['EMPAQUE', 'Otro gasto'], ['Envío', 'Envío']] as const;
+  await choose(new File([['Fecha;Tipo;Valor', ...kinds.map(([word], index) => `2026-12-0${String(index + 1)};${word};10.000`), '2026-12-09;Almuerzo;10.000', '2026-12-10;Devoluciones;10.000'].join('\n')], 'gastos.csv'));
+  for (const [word, kind] of kinds) expect(await screen.findByRole('combobox', { name: word })).toHaveDisplayValue(kind);
+  // One it doesn't know is asked, and so is one that may be two things.
+  for (const word of ['Almuerzo', 'Devoluciones']) expect(screen.getByRole('combobox', { name: word })).toHaveDisplayValue('Elige');
+});
+
 /** The products take their time to be read, until what it gives is called. */
 function slowProducts() {
   const { fetch: real } = globalThis;

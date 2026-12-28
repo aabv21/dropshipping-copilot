@@ -16,6 +16,21 @@ export const FIELDS: Record<ImportKind, ReadonlyMap<Field, MessageKey>> = {
 /** What an expense can be. A refund and a sale belong to an order. */
 export const EXPENSES = ['product_cost', 'shipping', 'return_shipping', 'import_cost', 'ad_spend', 'payment_fee', 'platform_fee', 'tax', 'tool', 'other'] as const satisfies readonly EntryType[];
 
+type Expense = (typeof EXPENSES)[number];
+/** Other names of each one, besides the one it has on screen. "Return" isn't here: it may be the parcel, or the money given back. */
+const EXPENSE_WORDS: Record<Expense, readonly string[]> = {
+  product_cost: ['productos', 'proveedor', 'pago al proveedor', 'pago a proveedor', 'compra de producto', 'compra de productos', 'costo del producto', 'mercancia', 'inventario', 'products', 'supplier'],
+  shipping: ['envios', 'flete', 'fletes', 'shipping'],
+  return_shipping: ['envios de devolucion', 'flete de devolucion', 'fletes de devolucion'],
+  import_cost: ['importaciones', 'aduana', 'customs'],
+  ad_spend: ['anuncio', 'anuncios', 'pauta', 'pauta digital', 'facebook ads', 'meta ads', 'tiktok ads', 'google ads', 'ads', 'advertising'],
+  payment_fee: ['comision de pago', 'comision por pago', 'comision por recaudo', 'comision de recaudo', 'comision de la pasarela', 'pasarela de pago', 'pasarela', 'payment fee', 'payment fees'],
+  platform_fee: ['comision de plataforma', 'comision plataforma', 'platform fee', 'platform fees'],
+  tax: ['impuestos', 'iva', 'tax', 'taxes'],
+  tool: ['herramientas', 'aplicacion', 'aplicaciones', 'apps', 'software', 'tool', 'tools'],
+  other: ['otro', 'otros', 'otros gastos', 'empaque', 'empaques', 'bolsas', 'papeleria', 'packaging', 'other'],
+};
+
 const WORDS: Record<OrderState, readonly string[]> = {
   placed: ['pendiente', 'pendiente confirmacion', 'por confirmar', 'confirmado', 'nuevo', 'pagado', 'preparando', 'en preparacion', 'por enviar', 'guia generada', 'pending', 'paid', 'unfulfilled', 'processing'],
   shipped: ['enviado', 'despachado', 'en camino', 'en transito', 'en reparto', 'en ruta', 'en distribucion', 'en bodega transportadora', 'shipped', 'in transit', 'out for delivery', 'fulfilled'],
@@ -23,8 +38,10 @@ const WORDS: Record<OrderState, readonly string[]> = {
   returned: ['devolucion', 'devuelto', 'devuelta', 'returned', 'return'],
   cancelled: ['cancelado', 'cancelada', 'anulado', 'anulada', 'cancelled', 'canceled', 'voided'],
 };
-/** What the reports call each state. A word that isn't here is asked. */
-export const STATES: ReadonlyMap<string, OrderState> = new Map((Object.keys(WORDS) as OrderState[]).flatMap((state) => WORDS[state].map((word) => [word, state] as const)));
+const byWord = <Kind extends string>(words: Record<Kind, readonly string[]>): ReadonlyMap<string, Kind> => new Map((Object.keys(words) as Kind[]).flatMap((kind) => words[kind].map((word) => [word, kind] as const)));
+/** What the reports call each state, and what people call each expense. A word that isn't here is asked. */
+export const STATES = byWord(WORDS);
+export const KINDS = byWord(EXPENSE_WORDS);
 
 /** The names that the reports of the shops and carriers of here give to each one, the surest first. */
 const DAY = [/^(fecha|dia|date|day)$/, /^(fecha|dia) (de |del |de la )?(pedido|orden|venta|creacion|compra|gasto|pago)$/, /^(created at|order date|inicio del informe|reporting starts)$/];

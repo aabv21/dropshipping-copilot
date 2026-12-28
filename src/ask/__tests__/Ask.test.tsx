@@ -78,7 +78,7 @@ test('inside a product it asks about that product', async () => {
   await userEvent.click(panel.getByRole('button', { name: '¿Por qué dice «Espera»?' }));
   // The words of the screen itself, and the account behind them.
   expect(last()).toContain('La gente lo quiere, pero con las cuentas de hoy no te queda lo suficiente.');
-  expect(last()).toContain('Cada pedido te deja $ 19.475 antes de publicidad, y conseguir uno cuesta unos $ 22.475. Buscamos que te quede al menos el 15 % de cada venta.');
+  expect(last()).toContain('Cada pedido te deja $ 19.475 antes de publicidad, y conseguir uno cuesta unos $ 22.475. Buscamos que te quede al menos el 15% de cada venta.');
 });
 
 test('a product whose numbers already work is not asked what to change', async () => {
