@@ -33,6 +33,8 @@ export async function arriveSignedIn(page: Page, name: string) {
   await page.evaluate(([key, session]) => { localStorage.setItem(key, session); }, [AUTH_STORAGE_KEY, JSON.stringify(data.session)] as const);
   await page.goto('/');
   await page.getByRole('navigation').waitFor();
+  // Safari's engine never finishes the install of a service worker that another page load cuts short. With `NO_WORKER` there is none to wait for.
+  await page.evaluate(async () => { if (navigator.serviceWorker.register.toString().includes('[native code]')) await navigator.serviceWorker.ready; });
   return { email, id };
 }
 
