@@ -67,6 +67,24 @@ test('it won: what it left, and money of its own only if the person says so', as
   expect(server.tests).toMatchObject([{ own_budget: 300_000 }]);
 });
 
+test('it won with a purchase that seems to be missing: it says so, and proposes only what would be left with it', async () => {
+  finished([10, 1, 1], [cost('product_cost', 189_000), ...COSTS.slice(1)]);
+  open('/radar/p-vacuum');
+  const won = await card('La prueba te dejó');
+  expect(won.text()).toContain('$ 579.000Ganó con 10 pedidos entregados de 12.');
+  expect(won.text()).toContain('Anotaste $ 81.000 menos de lo que dicen las cuentas de este producto: producto. Si te falta anotar algo, te quedaron $ 498.000.');
+  expect(won.text()).toContain('Propuesta: hasta $ 498.000 al mes en publicidad. Es lo que te quedaría con lo que parece faltar');
+  expect(won.getByRole('link', { name: 'Anotar un gasto' })).toHaveAttribute('href', '/ledger?open=new');
+});
+
+test('when what seems to be missing would have taken it all, it does not say that it won', async () => {
+  finished([10, 1, 1], [cost('product_cost', 189_000), ...COSTS.slice(1, 4), cost('ad_spend', 740_000)], { ads_complete_to: '2026-12-07' });
+  open('/radar/p-vacuum');
+  const went = await card('¿Cómo salió la prueba?');
+  expect(went.text()).toContain('No se sabeAnotaste $ 81.000 menos de lo que dicen las cuentas de este producto: producto. Si te falta anotar algo, perdiste $ 32.000.');
+  expect(went.getByRole('link', { name: 'Anotar un gasto' })).toBeInTheDocument();
+});
+
 test('it lost: how much, whether it stayed within the limit, and why the person thinks so', async () => {
   const server = finished([2, 1, 0], [cost('product_cost', 54_000), cost('shipping', 43_800), cost('return_shipping', 9_000), cost('payment_fee', 9_600), cost('ad_spend', 200_000)]);
   open('/radar/p-vacuum');

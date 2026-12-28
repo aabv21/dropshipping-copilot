@@ -1196,8 +1196,12 @@ export const en = {
   'tests.early': 'With fewer than 10 finished tests it is too early to say how often the app is right. The ones it advised that won or lost count: {n} so far.',
   'tests.right': 'Of the {n} the app advised with a known result, {right} won.',
 
+  'test.short': 'You wrote down {less} less than the numbers of this product say: {parts}.',
+  'test.short.left': 'If you forgot something, you kept {amount}.',
+  'test.short.lost': 'If you forgot something, you lost {amount}.',
   'own.title': 'What now? Give it its own money',
   'own.offer': 'A suggestion: up to {amount} a month in ads. It is what the test left you, so the first month doesn’t come out of your pocket. The others depend on what it goes on leaving.',
+  'own.offer.short': 'A suggestion: up to {amount} a month in ads. It is what you would keep with what seems to be missing, so the first month doesn’t come out of your pocket. The others depend on what it goes on leaving.',
   'own.has': "It has its own money: up to {amount} a month in ads. It doesn't come out of the budget for tests.",
   'own.spent': '{spent} spent this month.',
   'own.use': 'Use that amount',

@@ -1198,8 +1198,12 @@ export const es: Record<keyof typeof en, string> = {
   'tests.early': 'Con menos de 10 pruebas terminadas es pronto para decir cuánto acierta la app. Cuentan las que aconsejó y ganaron o perdieron: van {n}.',
   'tests.right': 'De las {n} que la app aconsejó y ya se sabe cómo salieron, ganaron {right}.',
 
+  'test.short': 'Anotaste {less} menos de lo que dicen las cuentas de este producto: {parts}.',
+  'test.short.left': 'Si te falta anotar algo, te quedaron {amount}.',
+  'test.short.lost': 'Si te falta anotar algo, perdiste {amount}.',
   'own.title': '¿Y ahora? Dale su propio dinero',
   'own.offer': 'Propuesta: hasta {amount} al mes en publicidad. Es lo que te dejó la prueba, así que el primer mes no sale de tu bolsillo. Los demás dependen de lo que siga dejando.',
+  'own.offer.short': 'Propuesta: hasta {amount} al mes en publicidad. Es lo que te quedaría con lo que parece faltar, así que el primer mes no sale de tu bolsillo. Los demás dependen de lo que siga dejando.',
   'own.has': 'Tiene su propio dinero: hasta {amount} al mes en publicidad. No sale del presupuesto de pruebas.',
   'own.spent': 'Este mes lleva {spent}.',
   'own.use': 'Usar esa cifra',

@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 
 import { parseAmount } from '../../supabase/functions/_shared/money.ts';
-import { ENOUGH_DELIVERED, lacksAds, stillToClose, WAIT_DAYS } from '../../supabase/functions/_shared/outcome.ts';
+import { ENOUGH_DELIVERED, lacksAds, leastKept, stillToClose, WAIT_DAYS } from '../../supabase/functions/_shared/outcome.ts';
 import { dayName, dayOf, moveDay } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
@@ -85,15 +85,29 @@ export function Waiting({ tested, canUndo, moved, onMoved }: { tested: Tested; c
   );
 }
 
+/** Costs that seem to be missing. They may have been cheaper, so nothing is added: it says how much it would change. */
+function Short({ figures }: { figures: Tested['figures'] }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  if (figures.short.size === 0) return null;
+  const least = leastKept(figures);
+  return (
+    <p>
+      {t('test.short', { less: pesos(figures.kept - least, i18n), parts: sayCosts([...figures.short.keys()], i18n) })} {t(least < 0 ? 'test.short.lost' : 'test.short.left', { amount: pesos(Math.abs(least), i18n) })}{' '}
+      <Link to={address('/ledger', { open: 'new' })}>{t('stop.write')}</Link>
+    </p>
+  );
+}
+
 /** Money of its own for a product that won, apart from the money for tests. The app proposes; the person decides. */
-function OwnMoney({ tested: { test, figures: { kept }, ownSpent } }: { tested: Tested }) {
+function OwnMoney({ tested: { test, figures, ownSpent } }: { tested: Tested }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const { change } = useWriteTest();
   const { busy, error, run } = useTask<MessageKey>();
   const [typed, setTyped] = useState<string | null>(null);
   const [moved, setMoved] = useState(false);
-  const offer = Math.max(1_000, Math.floor(kept / 1_000) * 1_000);
+  const offer = Math.max(1_000, Math.floor(leastKept(figures) / 1_000) * 1_000);
   const minor = parseAmount(typed ?? '', 'COP', locale) ?? 0;
   const give = async (own_budget: number | null) => {
     const failure = await change(test.id, { own_budget });
@@ -119,7 +133,7 @@ function OwnMoney({ tested: { test, figures: { kept }, ownSpent } }: { tested: T
         </CheckForm>
       ) : (
         <>
-          <p ref={moved ? focusHere : undefined} tabIndex={-1}>{own === null ? t('own.offer', { amount: pesos(offer, i18n) }) : t('own.has', { amount: pesos(own, i18n) })}</p>
+          <p ref={moved ? focusHere : undefined} tabIndex={-1}>{own === null ? t(figures.short.size === 0 ? 'own.offer' : 'own.offer.short', { amount: pesos(offer, i18n) }) : t('own.has', { amount: pesos(own, i18n) })}</p>
           {own !== null && <LimitBar value={ownSpent} limit={own} label={pesos(own, i18n)} />}
           {own !== null && <p>{t('own.spent', { spent: pesos(ownSpent, i18n) })}</p>}
           {error !== null && <p className="neg" role="alert">{t(error)}</p>}
@@ -172,6 +186,7 @@ function Judged({ tested, won, moved, children }: { tested: Tested; won: boolean
           <h2 ref={moved ? focusHere : undefined} tabIndex={-1}>{t(won ? 'won.title' : 'lost.title')}</h2>
           <p className={`hero num ${won ? '' : 'neg'}`}>{pesos(Math.abs(kept), i18n)}</p>
           <p><span className={`chip ${won ? 'pos' : 'neg'}`}><Icon name={won ? 'check' : 'cross'} />{t(won ? 'result.won' : 'result.lost')}</span> {placed > 0 && t(arrived === 1 ? 'result.with.one' : 'result.with.other', { n: arrived, total: placed })}</p>
+          <Short figures={figures} />
         </div>
         {won ? <OwnMoney tested={tested} /> : (
           <div className="said">
@@ -196,13 +211,16 @@ function Unsure({ tested, canRepeat, moved, onMoved, children }: { tested: Teste
   const lacks = missing.length > 0;
   const isEmpty = placed === 0 && spent === 0;
   const asksAds = !lacks && !isEmpty && lacksAds(test, figures);
+  // Its own sentence already says it.
+  const mayHaveLost = kept > 0 && leastKept(figures) <= 0;
   const why = lacks ? t('unsure.costs', { parts: sayCosts(missing, i18n) })
-    : isEmpty ? t('unsure.nothing') : asksAds ? `${sayUnwritten(unwritten, i18n)} ${t('unsure.ads')}`
+    : isEmpty ? t('unsure.nothing') : asksAds ? `${sayUnwritten(unwritten, i18n)} ${t('unsure.ads')}` : mayHaveLost ? null
       : kept > 0 ? t('unsure.luck', { kept: pesos(kept, i18n), arrived: t(arrived === 1 ? 'unsure.arrived.one' : 'unsure.arrived.other', { n: arrived }), n: ENOUGH_DELIVERED })
         : kept === 0 ? t('unsure.even') : t('unsure.little', { lost: pesos(-kept, i18n) });
   return (
     <Question title={t('test.went')} icon="ask" word={t('result.inconclusive')} moved={moved}>
-      <p>{why}</p>
+      {why !== null && <p>{why}</p>}
+      <Short figures={figures} />
       {asksAds && <SpendForm tested={tested} onMoved={onMoved} onSaved={onMoved} />}
       <div className="actions">
         {lacks && <Link className="btn primary" to={`${check}?open=numbers`}>{t('money.fill')}</Link>}

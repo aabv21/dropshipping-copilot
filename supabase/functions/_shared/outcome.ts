@@ -40,6 +40,8 @@ export interface TestFigures {
   supposed: CostPart[];
   /** Costs nobody knows: what was kept is less than it says. */
   missing: CostPart[];
+  /** Costs that were written, but for less than the numbers of the product say, and by how much. Either they were cheaper or one was forgotten. */
+  short: ReadonlyMap<CostPart, number>;
 }
 
 /** From this many deliveries on, money kept says something about the product and not about luck. */
@@ -99,6 +101,7 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
 
   const supposed = new Set<CostPart>();
   const missing = new Set<CostPart>();
+  const short = new Map<CostPart, number>();
   for (const { part, types, cost } of SUPPOSED) {
     const written = counted.filter(({ type }) => types.includes(type));
     const lacking = placed.filter(({ id }) => sum(written.filter(({ order_id }) => order_id === id)) <= 0).map((order) => cost(order, costs)).filter((amount) => amount !== undefined);
@@ -111,7 +114,11 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
     // One payment for all of them says more than the numbers of the product. With less than half of what those say, it is of only some: a sample.
     const paid = Math.max(0, sum(written.filter(({ order_id }) => order_id === null)));
     const expected = known.reduce((total, amount) => total + amount, 0);
-    if (paid > 0 && paid * 2 >= expected) continue;
+    if (paid > 0 && paid * 2 >= expected) {
+      // Up to a tenth less is a discount, or numbers that were a little high.
+      if ((expected - paid) * 10 > expected) short.set(part, (short.get(part) ?? 0) + expected - paid);
+      continue;
+    }
     supposed.add(part);
     totals[part] += expected - paid;
   }
@@ -130,7 +137,7 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
     byAd, untold: placed.filter((order) => told(order) === null).map((order) => order.id),
     days, lastClosed: placed.flatMap(({ delivered_on, returned_on }) => returned_on ?? delivered_on ?? []).sort().at(-1) ?? null,
     unwritten, cameIn, parts, kept: cameIn - Object.values(parts).reduce((total, part) => total + part, 0),
-    supposed: [...supposed], missing: [...missing],
+    supposed: [...supposed], missing: [...missing], short,
   };
 }
 
@@ -188,11 +195,14 @@ export function lacksAds(test: Test, figures: TestFigures): boolean {
   return spent === 0 || (kept > 0 ? kept <= most - spent : most * 2 >= test.loss_limit);
 }
 
+/** What was kept if the costs that seem to be missing were forgotten. */
+export const leastKept = ({ kept, short }: Pick<TestFigures, 'kept' | 'short'>): number => [...short.values()].reduce((left, less) => left - less, kept);
+
 /** How a test went. It is never stored: a correction in the accounts changes it. */
 export function outcome(test: Test, figures: TestFigures, today: string): 'won' | 'lost' | 'inconclusive' | 'pending' {
   if (phase(test, figures, today) !== 'finished') return 'pending';
   const { kept, arrived, missing, spent } = figures;
-  if (kept > 0 && arrived >= ENOUGH_DELIVERED && missing.length === 0 && !lacksAds(test, figures)) return 'won';
+  if (leastKept(figures) > 0 && arrived >= ENOUGH_DELIVERED && missing.length === 0 && !lacksAds(test, figures)) return 'won';
   // A cost nobody knows, or wrote, only makes it worse.
   return kept < 0 && spent * 2 >= test.loss_limit ? 'lost' : 'inconclusive';
 }
