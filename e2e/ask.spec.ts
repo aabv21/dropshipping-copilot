@@ -25,6 +25,10 @@ test('from any screen the app answers with the person’s own figures, also with
   await page.getByRole('navigation').getByRole('link', { name: 'Cuentas' }).click();
 
   const button = page.getByRole('link', { name: 'Preguntar' });
+  // On a phone it is over the page, so only its drawing is seen. On a wide screen there is room for the word.
+  const isPhone = (page.viewportSize()?.width ?? 0) < 600;
+  const { width = 0 } = await button.boundingBox() ?? {};
+  expect(isPhone ? width <= 52 && width >= 44 : width > 90).toBe(true);
   // With the keyboard: Safari gives no focus to what is tapped, so it would have none to give back.
   await button.press('Enter');
   const panel = page.getByRole('dialog', { name: 'Pregúntale a la app' });

@@ -1128,6 +1128,7 @@ export const en = {
   'test.days': 'Day by day',
   'test.days.what': 'A dot for each order. Below, what you spent on ads.',
   'test.day.said': '{day}: {orders}, {spent} in ads',
+  'test.day.unwritten': '{day}: {orders}, no ads written down',
   'test.thousands': '{n}k',
   'test.order': 'Record an order',
 

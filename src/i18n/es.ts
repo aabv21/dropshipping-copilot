@@ -1130,6 +1130,7 @@ export const es: Record<keyof typeof en, string> = {
   'test.days': 'Día por día',
   'test.days.what': 'Un punto por cada pedido. Debajo, lo que gastaste en publicidad.',
   'test.day.said': '{day}: {orders}, {spent} en publicidad',
+  'test.day.unwritten': '{day}: {orders}, sin publicidad anotada',
   'test.thousands': '{n} mil',
   'test.order': 'Registrar un pedido',
 
