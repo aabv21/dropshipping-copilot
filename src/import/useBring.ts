@@ -45,7 +45,7 @@ function packsOf(batch: OrderRows) {
 }
 
 const send = (rows: readonly WithId<ImportOrder>[], isShop: boolean, idOf: (product: string) => string | undefined, look: boolean) => supabase.rpc('import_orders', {
-  p_orders: rows.map(({ id, number, product, units, amount, day, state, stateDay, shipping }) => ({ id, number, product: idOf(simple(product)), units, amount, day, state, state_day: stateDay, shipping })),
+  p_orders: rows.map(({ id, number, supplierNumber, product, units, amount, day, state, stateDay, shipping }) => ({ id, number, supplier_number: supplierNumber, product: idOf(simple(product)), units, amount, day, state, state_day: stateDay, shipping })),
   p_is_shop: isShop, p_look: look,
 });
 

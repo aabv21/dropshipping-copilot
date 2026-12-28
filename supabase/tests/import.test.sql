@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(29);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -62,12 +62,19 @@ select lives_ok($$ select public.set_order_state(pg_temp.id(3), 'shipped', '2025
 select is(pg_temp.bring(pg_temp.one(3, 'delivered')), 'moved', 'a file with an earlier day still moves it');
 select is((select delivered_on from public.orders where id = pg_temp.id(3)), '2025-12-10'::date, 'to a day that is not before the corrected one');
 
+-- The number the supplier gave it, so the person can tell apart two that look the same.
+select is(pg_temp.bring(pg_temp.one(6, 'placed', '{"supplier_number": "70022"}'), pg_temp.one(7, 'placed')), 'saved saved', 'one with its number, and one without');
+select results_eq($$ select supplier_number from public.orders where id in (pg_temp.id(6), pg_temp.id(7)) order by id $$, array['70022', null], 'each one says what its file said');
+select is(pg_temp.bring(pg_temp.one(6, 'shipped'), pg_temp.one(7, 'shipped', '{"supplier_number": "70023"}')), 'moved moved', 'a later file');
+select results_eq($$ select supplier_number from public.orders where id in (pg_temp.id(6), pg_temp.id(7)) order by id $$, array['70022', '70023'], 'adds the one that was missing and never takes one away');
+
 -- What it refuses, with nothing saved.
 create temporary table saved on commit drop as select count(*) as orders from public.orders;
 select throws_ok($$ select public.import_orders((select jsonb_agg(pg_temp.one(n, 'placed')) from generate_series(100, 300) n)) $$, 'P0001', 'too_many', '201 at a time are too many');
 select throws_ok($$ select pg_temp.bring(pg_temp.one(100, 'placed'), pg_temp.one(101, 'placed', '{"product": "bbbbbbbb-0000-0000-0000-000000000001"}')) $$, '23503', null, 'a product of someone else is refused');
 select throws_ok($$ select pg_temp.bring(pg_temp.one(100, 'placed'), pg_temp.one(101, 'placed', jsonb_build_object('day', current_date + 2))) $$, 'P0001', 'day_out_of_range', 'and so is a day to come');
 select throws_ok($$ select pg_temp.bring(pg_temp.one(100, 'placed'), pg_temp.one(101, 'lost')) $$, '23514', null, 'and a state that does not exist');
+select throws_ok($$ select pg_temp.bring(pg_temp.one(100, 'placed', jsonb_build_object('supplier_number', repeat('7', 31)))) $$, '23514', null, 'and a number that is too long');
 select is((select count(*) from public.orders), (select orders from saved), 'none of those left anything');
 
 select * from finish();

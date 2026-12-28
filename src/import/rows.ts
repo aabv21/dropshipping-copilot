@@ -26,6 +26,8 @@ export interface ImportOrder extends Found {
   shipping: number | null;
   /** The one that the shop gave it, which the file of a supplier may know too. */
   number: string | null;
+  /** The one of the supplier, to find it there. */
+  supplierNumber: string | null;
 }
 export interface ImportExpense extends Found { type: EntryType; note: string }
 export interface Wrong { at: number; what: MessageKey }
@@ -80,8 +82,8 @@ export function questionsOf({ rows }: Table, columns: Columns, kindField: 'state
   };
 }
 
-/** The number of an order in the shop, without the "#" that some programs write and others don't. */
-export function shopNumber(text: string): string | null {
+/** The number of an order, without the "#" that some programs write and others don't. */
+export function orderNumber(text: string): string | null {
   const number = text.replace(/^#/, '').trim();
   return number === '' || number.length > 30 ? null : number;
 }
@@ -113,9 +115,9 @@ export function toOrders({ rows }: Table, columns: Columns, { order, kinds, toda
       const product = productOf(read(row, 'product'));
       const ended = dayFrom(read(row, 'ended'), order);
       const knowsDay = ended !== null && ended >= day && ended <= today;
-      const shop = shopNumber(read(row, 'shop'));
+      const shop = orderNumber(read(row, 'shop'));
       orders.push({
-        at: row.at, product, units, amount, day, state, stateDay: knowsDay ? ended : day, knowsDay, shipping: LEFT.has(state) && shipping > 0 ? shipping : null, number: shop,
+        at: row.at, product, units, amount, day, state, stateDay: knowsDay ? ended : day, knowsDay, shipping: LEFT.has(state) && shipping > 0 ? shipping : null, number: shop, supplierNumber: orderNumber(number),
         // Without a number, by what doesn't change between one report and the next.
         key: number === '' ? ['', day, simple(product), String(units), String(amount)] : [number, day],
       });

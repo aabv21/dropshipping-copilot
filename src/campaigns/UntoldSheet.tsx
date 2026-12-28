@@ -4,6 +4,7 @@ import { dayName } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { CheckForm } from '../market/CheckForm.tsx';
 import { pesos } from '../market/words.ts';
+import { numberOf } from '../orders/steps.ts';
 import { useOrdersOf, useWriteOrder } from '../orders/useOrders.ts';
 import type { Tested } from '../trials/useTested.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
@@ -39,9 +40,13 @@ export function UntoldSheet({ tested: { test, figures: { untold } }, campaign, o
       <DataNotice query={orders} />
       {orders.data !== undefined && (
         <CheckForm problem={() => null} save={saveAll} onDone={onClose} buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('guide.save.one')}</button>}>
-          {() => mine.map(({ id, amount_minor: amount, placed_on: day, note }) => (
-            <WhichAd key={id} question={`${pesos(amount, i18n)}, ${dayName(day, locale)}${note === null ? '' : `. ${note}`}`} campaign={campaign} chosen={chosen.get(id) ?? null} onPick={pick(id)} />
-          ))}
+          {() => mine.map((order) => {
+            const { id, amount_minor: amount, placed_on: day, note } = order;
+            const number = numberOf(order);
+            // Several from one file may have the same price and day: the number tells them apart.
+            const known = [`${pesos(amount, i18n)}, ${dayName(day, locale)}`, number && t('order.number', { number }), note].filter((part) => part !== null && part !== '');
+            return <WhichAd key={id} question={known.join('. ')} campaign={campaign} chosen={chosen.get(id) ?? null} onPick={pick(id)} />;
+          })}
         </CheckForm>
       )}
     </Sheet>

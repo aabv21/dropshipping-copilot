@@ -9,6 +9,9 @@ export const NEXT: Record<OrderState, readonly ('shipped' | 'delivered' | 'retur
   placed: ['shipped', 'delivered'], shipped: ['delivered', 'returned'], delivered: ['returned'], returned: [], cancelled: [],
 };
 
+/** The number to look for it by, in the shop or where the supplier has it. */
+export const numberOf = ({ shop_number, supplier_number }: OrderRow) => shop_number ?? supplier_number;
+
 /** If two orders are products of one parcel: the same sale of a shop, in the same place on the same days. `set_order_state` moves them together by this rule. */
 export const isSameParcel = (one: OrderRow, other: OrderRow) => one.id !== other.id && one.shop_number !== null
   && (['shop_number', 'state', 'placed_on', 'shipped_on', 'delivered_on', 'returned_on', 'cancelled_on'] as const).every((key) => one[key] === other[key]);

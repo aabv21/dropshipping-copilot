@@ -52,7 +52,7 @@ describe('guessing the columns', () => {
 describe('orders', () => {
   test('a row as it should be', () => {
     expect(orders(row())).toEqual({
-      orders: [{ at: 2, key: ['48211', '2026-12-03'], product: 'Rodillo quitapelos', units: 1, amount: 59_900, day: '2026-12-03', state: 'delivered', stateDay: '2026-12-03', knowsDay: false, shipping: 14_500, number: null }],
+      orders: [{ at: 2, key: ['48211', '2026-12-03'], product: 'Rodillo quitapelos', units: 1, amount: 59_900, day: '2026-12-03', state: 'delivered', stateDay: '2026-12-03', knowsDay: false, shipping: 14_500, number: null, supplierNumber: '48211' }],
       problems: [], repeated: 0, skipped: 0,
     });
   });

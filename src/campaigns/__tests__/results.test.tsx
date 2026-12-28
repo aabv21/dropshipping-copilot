@@ -89,7 +89,7 @@ describe('which one sells', () => {
   test('before turning one off it asks where the orders with no ad came from', async () => {
     const server = lampRunning();
     // Brought from a file, a day later: they say nothing of an ad.
-    server.orders.push(orderRow({ id: 'o-file', product_id: LAMP.id, amount_minor: 95_000, placed_on: '2026-12-22', note: 'guía 88', state: 'shipped', shipped_on: '2026-12-23' }));
+    server.orders.push(orderRow({ id: 'o-file', product_id: LAMP.id, amount_minor: 95_000, placed_on: '2026-12-22', note: 'guía 88', supplier_number: '70022', state: 'shipped', shipped_on: '2026-12-23' }));
     open(RESULTS);
     const best = await card(WHICH);
     expect(best.text()).toContain('¿Algún pedido es de «El problema»?Gastó $ 54.000 y trajo 1 pedido. Hay 2 pedidos que no dicen de qué anuncio llegaron: si no son suyos, apágalo.');
@@ -100,7 +100,7 @@ describe('which one sells', () => {
     // How to know it is said once, not under every order.
     expect(panel.getAllByText(/Mira el primer mensaje/)).toHaveLength(1);
     const file = within(panel.getByRole('group', { name: /95\.000/ }));
-    expect(plain(panel.getByRole('group', { name: /95\.000/ }).textContent)).toContain('22 de diciembre. guía 88');
+    expect(plain(panel.getByRole('group', { name: /95\.000/ }).textContent)).toContain('22 de diciembre. Pedido #70022. guía 88');
     await userEvent.click(file.getByRole('radio', { name: '3. La confianza' }));
     await userEvent.click(panel.getByRole('button', { name: 'Guardar' }));
     await closed();
