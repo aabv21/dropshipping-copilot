@@ -22,7 +22,7 @@ const NUMBERS = '/check?open=numbers';
 /** What to write down first, and where, when something can't be answered yet. */
 const FIRST: Record<QuestionKey, readonly [text: MessageKey, go: MessageKey, to: string]> = {
   month: ['talk.none.month', 'empty.log', '/ledger?open=new'], ads_per_order: ['talk.none.each', 'empty.log', '/ledger?open=new'], shipping: ['talk.none.each', 'empty.log', '/ledger?open=new'],
-  best: ['talk.none.best', 'talk.see.orders', '/ledger/orders'], budget: ['budget.missing', 'budget.set', '/more?open=budget'],
+  sold: ['talk.none.sold', 'empty.log', '/ledger?open=new'], best: ['talk.none.best', 'talk.see.orders', '/ledger/orders'], budget: ['budget.missing', 'budget.set', '/more?open=budget'],
   tests: ['talk.none.tests', 'talk.go.radar', '/radar'], test_now: ['talk.none.test', 'talk.go.radar', '/radar'], when_stop: ['talk.none.test', 'talk.go.radar', '/radar'], limit_left: ['talk.none.test', 'talk.go.radar', '/radar'],
   why: ['radar.missing', 'talk.go.radar', '/radar'], change: ['talk.none.costs', 'money.fill', NUMBERS], most_per_order: ['talk.none.costs', 'money.fill', NUMBERS], costs_most: ['talk.none.costs', 'money.fill', NUMBERS],
   todo: ['talk.todo.none', 'talk.go.radar', '/radar'], how: ['talk.todo.none', 'talk.go.radar', '/radar'],
@@ -47,6 +47,18 @@ function Month({ fact: { month, kept, cameIn, wentOut, most, mostAmount, deliver
         </>
       )}
       <Source to="/ledger" go="talk.see.ledger">{from}</Source>
+    </>
+  );
+}
+
+function Sold({ fact: { times } }: { fact: Of<'sold'> }) {
+  const i18n = useI18n();
+  return (
+    <>
+      <table className="parts"><tbody>
+        {times.map(({ when, orders, amount }) => <tr key={when}><th scope="row">{i18n.t(`talk.sold.${when}`)}<br /><span className="muted small">{sayOrders(orders, i18n)}</span></th><td><span className="num">{pesos(amount, i18n)}</span></td></tr>)}
+      </tbody></table>
+      <Source to="/ledger/orders" go="talk.see.orders">{i18n.t('talk.from.sold')}</Source>
     </>
   );
 }
@@ -200,6 +212,7 @@ export function Answer({ fact, about }: { fact: Fact; about?: string | undefined
   const page = `/radar/${about ?? ''}`;
   switch (fact.key) {
     case 'month': return <Month fact={fact} />;
+    case 'sold': return <Sold fact={fact} />;
     case 'todo': return <ToDo fact={fact} />;
     case 'tests': return <Tests fact={fact} />;
     case 'best': return <Best fact={fact} />;

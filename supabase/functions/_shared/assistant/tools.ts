@@ -1,4 +1,5 @@
 import { type Fact, factOf, OF_PRODUCT, OF_TEST, QUESTION_KEYS, type QuestionKey, whatIf } from '../ask/facts.ts';
+import { nameWords } from '../ask/match.ts';
 import { moveDay } from '../days.ts';
 import type { Costs } from '../decision/verdict.ts';
 import { inForce } from '../lessons.ts';
@@ -27,7 +28,7 @@ const tool = (name: string, description: string, properties: Record<string, unkn
 
 export const TOOLS: readonly Tool[] = [
   tool('look_up', `Figures the app worked out from the person's own data. Use it for every figure, even one that was said before.
-About the business: month (what was left this month), todo (what to do now), tests (how their tests go), budget (how many tests they can afford), best (the product that left most), ads_per_order, shipping, how (what the app does).
+About the business: month (what was left this month), sold (orders placed today, yesterday, in the last 7 days and this month), todo (what to do now), tests (how their tests go), budget (how many tests they can afford), best (the product that left most), ads_per_order, shipping, how (what the app does).
 About a product: why (what the app says of it and why), change (what price or cost would make it worth it), most_per_order (the most to pay in ads for an order), costs_most (what takes most of each sale).
 About a product being tested: test_now, when_stop, limit_left.`, { question: { type: 'string', enum: QUESTION_KEYS }, product: PRODUCT }),
   tool('what_if', 'The account of a product with other numbers, only with numbers the person said. Null leaves each one as it is.', {
@@ -52,6 +53,7 @@ About a product being tested: test_now, when_stop, limit_left.`, { question: { t
 /** What each figure means. It goes with the figure, so the rules can stay short. */
 const MEANING: Record<Fact['key'], string> = {
   month: 'This month so far, after every cost. kept: what was left; null while no order has ended, so it isn’t known yet. most: the kind of cost that weighed most, and mostAmount how much. delivered: orders delivered. expenses: how many were written down.',
+  sold: 'Orders placed and what they add up to, without the cancelled ones: today, yesterday, the last 7 days with today, and this month so far. It isn’t what was left, and some may still come back.',
   todo: 'What to do, the most urgent first. stop: turn off the ads of that product, because of its limit, because each order costs too much in ads (bad), or because none of its ads still on is worth it (ads). stop_ad: turn off only that ad, which spent that and brought those orders; angle is what it starts by telling: problem (what bothers the buyer), seen (the product working) or trust (paying on delivery). start_ad: turn on again that ad, which is off and pays off with the orders written since. write_ads: write down what its ads cost. confirm: that many orders have been on their way for more than 5 days, did they arrive or come back? test: they can afford to test that product. check: look into a new product in the radar. Empty: nothing for now, and there is no money for another test this month.',
   tests: 'Each test under way. health: good; early (too soon to know); bad (each order costs too much in ads); limit (it reached its loss limit: turn off the ads); unwritten (days with no ads written down); unknown (the numbers of the product are missing); waiting (ads are off, waiting for its orders). most: the most each order may cost in ads. unwritten: how many days are missing.',
   budget: 'tests: how many tests still fit this month. free: the money left for them.',
@@ -85,8 +87,6 @@ export const forModel = (value: unknown): string => JSON.stringify(value, (key, 
 
 const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && moveDay(day, 0) === day;
 const has = <T extends string>(list: readonly T[], value: unknown): value is T => (list as readonly unknown[]).includes(value);
-/** Without their ending: "2 lámparas" is about the "Lámpara". */
-const wordsOf = (text: string) => (text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []).map((word) => word.replace(/e?s?$/, ''));
 
 /** Something it asked for that can't be done. It is told why, and goes on. */
 class Refused extends Error {}
@@ -103,10 +103,10 @@ export interface Toolbox {
 
 export function toolbox({ known, lessons, results }: Business, asked: Asked): Toolbox {
   const said = [asked.text, ...asked.turns.map((turn) => turn.asked)].join('\n');
-  const mentioned = new Set(wordsOf(said));
+  const mentioned = new Set(nameWords(said));
   const inRadar = new Map(known.products.map((product) => [product.id, product]));
   const all = [...new Map([...known.products.map(({ id, name }) => [id, name] as const), ...known.names])];
-  const first = ([id, name]: readonly [string, string]) => (id === asked.product ? 0 : wordsOf(name).some((word) => mentioned.has(word)) ? 1 : 2);
+  const first = ([id, name]: readonly [string, string]) => (id === asked.product ? 0 : nameWords(name).some((word) => mentioned.has(word)) ? 1 : 2);
   const listed = new Map(all.sort((a, b) => first(a) - first(b)).slice(0, MOST_PRODUCTS).map(([id, name], index) => [`p${String(index + 1)}`, { id, name }]));
   // An identifier that isn't one of theirs is as if nothing was open.
   const open = [...listed].find(([, { id }]) => id === asked.product);

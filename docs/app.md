@@ -229,6 +229,8 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 - `_shared/ask/facts.ts` has one fact for each question it knows (`QUESTION_KEYS`), computed by the same functions as the screens. `Answer.tsx` puts a fact in words, with where it comes from and the way there. **An answer never has a figure of its own.**
 - `NEEDS`, in `useFacts.ts`, says what each answer comes from. If that was never read, it says so instead of answering. The answers in the panel are always today's.
 - `_shared/ask/match.ts` finds the question that looks most like what was written. With no clear one it offers up to three, and never guesses.
+  - One that names another time ("last month", "yesterday" for a figure of the month) is only offered: no answer is about it, except `sold`, which says today, yesterday, the last 7 days and this month.
+  - A product can be named from any screen (`productNamed`), and then the question is about it. A figure of the whole business is never the answer to that: it is only offered.
 - Inside a product, the questions are about it, and about its test while one is running. Only those with an answer are offered.
 - What was asked lives in memory while the app is open. It is never stored, and it is sent only to the assistant.
 - To add a question: its key and its fact in `facts.ts`, its words in `match.ts`, what it needs in `NEEDS`, its answer in `Answer.tsx`, and `talk.q.<key>` in both languages.

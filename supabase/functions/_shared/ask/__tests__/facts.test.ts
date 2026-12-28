@@ -67,8 +67,31 @@ describe('what was left of the month', () => {
   });
 
   it('with nothing recorded it says so and gives no figure', () => {
-    for (const key of ['month', 'tests', 'best', 'ads_per_order', 'shipping'] as const) expect(factOf(key, nothing)).toEqual({ key: 'nothing', about: key });
+    for (const key of ['month', 'sold', 'tests', 'best', 'ads_per_order', 'shipping'] as const) expect(factOf(key, nothing)).toEqual({ key: 'nothing', about: key });
     expect(factOf('budget', known({ budget: null }))).toEqual({ key: 'nothing', about: 'budget' });
+  });
+});
+
+describe('what was sold', () => {
+  it('counts the orders by the day they were placed, without the cancelled ones', () => {
+    const orders = [
+      order('placed', { placed_on: TODAY, amount_minor: 50_000 }), order('shipped', { placed_on: TODAY, amount_minor: 60_000 }), order('cancelled', { placed_on: TODAY }),
+      order('delivered', { placed_on: '2026-12-22', amount_minor: 40_000 }), order('returned', { placed_on: '2026-12-17', amount_minor: 30_000 }),
+      // Eight days with today, and another month.
+      order('delivered', { placed_on: '2026-12-16', amount_minor: 20_000 }), order('delivered', { placed_on: '2026-11-30', amount_minor: 900_000 }),
+    ];
+    expect(factOf('sold', known({ orders }))).toEqual({ key: 'sold', times: [
+      { when: 'today', orders: 2, amount: 110_000 }, { when: 'yesterday', orders: 1, amount: 40_000 }, { when: 'week', orders: 4, amount: 180_000 }, { when: 'month', orders: 5, amount: 200_000 },
+    ] });
+  });
+
+  it('on the first of a month, yesterday was of the one before', () => {
+    const orders = [order('placed', { placed_on: '2026-11-30', amount_minor: 40_000 })];
+    expect(factOf('sold', known({ today: '2026-12-01', orders }))).toMatchObject({ times: [{ orders: 0 }, { orders: 1 }, { orders: 1 }, { when: 'month', orders: 0, amount: 0 }] });
+  });
+
+  it('with only cancelled orders nothing was sold yet', () => {
+    expect(factOf('sold', known({ orders: [order('cancelled')] }))).toEqual({ key: 'nothing', about: 'sold' });
   });
 });
 

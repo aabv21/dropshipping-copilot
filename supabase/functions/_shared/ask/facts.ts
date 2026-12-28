@@ -1,4 +1,5 @@
 import { type AdNow, adviceOf } from '../campaign/compare.ts';
+import { moveDay } from '../days.ts';
 import { adsNeeded, maxProductCost, minPrice, perSale, unitEconomics, works } from '../decision/money.ts';
 import { account, type Costs, type Verdict } from '../decision/verdict.ts';
 import { type Entry, isTooSoon, kpis, productsOf } from '../kpis.ts';
@@ -6,7 +7,7 @@ import type { EntryGroup } from '../ledger.ts';
 import { type CostPart, type health, mostPerOrder, type phase, type Test, type TestFigures, type TestOrder, underWay } from '../outcome.ts';
 
 /** What can be asked from any screen, about a product, and about one being tested. */
-export const GENERAL = ['month', 'todo', 'tests', 'budget', 'best', 'how', 'ads_per_order', 'shipping'] as const;
+export const GENERAL = ['month', 'sold', 'todo', 'tests', 'budget', 'best', 'how', 'ads_per_order', 'shipping'] as const;
 export const OF_PRODUCT = ['why', 'change', 'most_per_order', 'costs_most'] as const;
 export const OF_TEST = ['test_now', 'when_stop', 'limit_left'] as const;
 export const QUESTION_KEYS = [...OF_TEST, ...OF_PRODUCT, ...GENERAL] as const;
@@ -46,6 +47,8 @@ export interface TestSaid { id: string; about: string; product: string; health: 
 export type Fact =
   /** `kept` is null while no order has ended. */
   | { key: 'month'; month: string; kept: number | null; cameIn: number; wentOut: number; most: CostGroup | null; mostAmount: number; delivered: number; expenses: number }
+  /** The orders that were placed, by when, whatever happened to them later. */
+  | { key: 'sold'; times: { when: 'today' | 'yesterday' | 'week' | 'month'; orders: number; amount: number }[] }
   | { key: 'todo'; steps: Step[] }
   | { key: 'tests'; tests: TestSaid[] }
   | { key: 'budget'; tests: number; free: number }
@@ -76,6 +79,17 @@ function ofMonth({ today, entries, orders }: Known): Fact | null {
   const cancelled = new Set(entries.map(({ reverses }) => reverses));
   const expenses = entries.filter(({ id, type, day, reverses }) => day >= period.from && type !== 'sale' && type !== 'other_income' && reverses === null && !cancelled.has(id)).length;
   return { key: 'month', month, kept: isTooSoon(figures) ? null : kept, cameIn, wentOut, most: mostAmount > 0 ? most : null, mostAmount, delivered, expenses };
+}
+
+function ofSales({ today, orders }: Known): Fact | null {
+  const placed = orders.filter(({ state }) => state !== 'cancelled');
+  if (placed.length === 0) return null;
+  const during = (when: Extract<Fact, { key: 'sold' }>['times'][number]['when'], from: string, to = today) => {
+    const mine = placed.filter(({ placed_on: day }) => day >= from && day <= to);
+    return { when, orders: mine.length, amount: mine.reduce((sum, { amount_minor }) => sum + amount_minor, 0) };
+  };
+  const yesterday = moveDay(today, -1);
+  return { key: 'sold', times: [during('today', today), during('yesterday', yesterday, yesterday), during('week', moveDay(today, -6)), during('month', `${today.slice(0, 7)}-01`)] };
 }
 
 function toDo({ late, tested, budget, products }: Known): Fact {
@@ -147,6 +161,7 @@ function ofProduct(key: (typeof OF_PRODUCT)[number], { id, name, verdict, costs,
 function find(key: QuestionKey, known: Known, about: string | undefined): Fact | null | undefined {
   switch (key) {
     case 'month': return ofMonth(known);
+    case 'sold': return ofSales(known);
     case 'todo': return toDo(known);
     case 'budget': return known.budget && { key, tests: known.budget.tests, free: known.budget.free };
     case 'how': return { key };
