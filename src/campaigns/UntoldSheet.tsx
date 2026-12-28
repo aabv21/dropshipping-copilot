@@ -21,7 +21,9 @@ export function UntoldSheet({ tested: { test, figures: { untold } }, campaign, o
   const [chosen, setChosen] = useState<ReadonlyMap<string, AdRow['number']>>(new Map());
   // Each one leaves the list when it says its ad, but not while the panel is still saving the others.
   const [asked] = useState(untold);
-  const mine = (orders.data ?? []).filter(({ id }) => asked.includes(id));
+  // Like the list of the supplier, to go through both at once.
+  const mine = (orders.data ?? []).filter(({ id }) => asked.includes(id))
+    .sort((a, b) => a.placed_on.localeCompare(b.placed_on) || (numberOf(a) ?? '').localeCompare(numberOf(b) ?? '', undefined, { numeric: true }));
   const pick = (id: string) => (number: AdRow['number'] | null) => {
     const next = new Map(chosen);
     if (number === null) next.delete(id); else next.set(id, number);

@@ -110,6 +110,15 @@ describe('which one sells', () => {
     expect(await screen.findByText('Apaga «El problema»')).toBeInTheDocument();
   });
 
+  test('those orders go by day and by number, like the list of the supplier', async () => {
+    const server = lampRunning();
+    const told = (supplier_number: string, placed_on: string) => orderRow({ product_id: LAMP.id, amount_minor: 95_000, placed_on, supplier_number });
+    server.orders.push(told('1002', '2026-12-22'), told('999', '2026-12-22'), told('1003', '2026-12-21'));
+    open(`${RESULTS}?open=untold`);
+    const groups = (await sheet('¿De qué anuncio llegaron?')).getAllByRole('group').map((group) => /Pedido #(\d+)/.exec(group.querySelector('legend')?.textContent ?? '')?.[1]);
+    expect(groups.filter((number) => number !== undefined)).toEqual(['1003', '999', '1002']);
+  });
+
   test('numbers of two days ago ask for new ones', async () => {
     const old = { counted_on: '2026-12-21' };
     lampRunning({ ads: { 1: old, 2: old, 3: old } });
