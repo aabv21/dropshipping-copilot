@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Dropshipping Copilot: signing in",
+    "locale": "en",
+    "output": "docs/diagrams/sign-in.html",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1300,
+      700
+    ]
+  },
+  "participants": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "The app"
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Supabase Auth"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "Postgres"
+    },
+    {
+      "id": "mail",
+      "type": "external",
+      "label": "Mailbox"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 398,
+      "label": "Ask for a code"
+    },
+    {
+      "from": 410,
+      "to": 494,
+      "label": "Enter it"
+    },
+    {
+      "from": 506,
+      "to": 610,
+      "label": "Open the app"
+    }
+  ],
+  "messages": [
+    {
+      "from": "app",
+      "to": "auth",
+      "y": 190,
+      "label": "signInWithOtp(email, language)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "auth",
+      "to": "pg",
+      "y": 226,
+      "label": "hook_invited_only",
+      "variant": "security"
+    },
+    {
+      "from": "pg",
+      "to": "auth",
+      "y": 262,
+      "label": "yes, or 403 not_invited",
+      "variant": "return"
+    },
+    {
+      "from": "auth",
+      "to": "pg",
+      "y": 310,
+      "label": "new account: profile, no password"
+    },
+    {
+      "from": "auth",
+      "to": "mail",
+      "y": 346,
+      "label": "6-digit code, one hour"
+    },
+    {
+      "from": "auth",
+      "to": "app",
+      "y": 382,
+      "label": "sent, or why not",
+      "variant": "return"
+    },
+    {
+      "from": "app",
+      "to": "auth",
+      "y": 440,
+      "label": "verifyOtp(email, code)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "auth",
+      "to": "app",
+      "y": 476,
+      "label": "session",
+      "variant": "return"
+    },
+    {
+      "from": "app",
+      "to": "pg",
+      "y": 536,
+      "label": "read own profile, by RLS",
+      "variant": "security"
+    },
+    {
+      "from": "pg",
+      "to": "app",
+      "y": 572,
+      "label": "first steps, or Home",
+      "variant": "return"
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Dropshipping Copilot: a message to the assistant",
+    "locale": "en",
+    "output": "docs/diagrams/assistant.html",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1300,
+      800
+    ]
+  },
+  "participants": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "The app"
+    },
+    {
+      "id": "ask",
+      "type": "security",
+      "label": "ask, our server"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "Postgres"
+    },
+    {
+      "id": "jev",
+      "type": "external",
+      "label": "Jev"
+    },
+    {
+      "id": "claude",
+      "type": "external",
+      "label": "Claude"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 350,
+      "label": "1, 2. Who, how much"
+    },
+    {
+      "from": 362,
+      "to": 446,
+      "label": "3. What about"
+    },
+    {
+      "from": 458,
+      "to": 590,
+      "label": "4, 5, 6. The answer"
+    },
+    {
+      "from": 602,
+      "to": 674,
+      "label": "7. How it ends"
+    }
+  ],
+  "messages": [
+    {
+      "from": "app",
+      "to": "ask",
+      "y": 190,
+      "label": "message, session",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ask",
+      "to": "pg",
+      "y": 244,
+      "label": "take_message()",
+      "variant": "security"
+    },
+    {
+      "from": "pg",
+      "to": "ask",
+      "y": 280,
+      "label": "ok, or why not",
+      "variant": "return"
+    },
+    {
+      "from": "ask",
+      "to": "app",
+      "y": 328,
+      "label": "off, or no messages",
+      "variant": "return"
+    },
+    {
+      "from": "ask",
+      "to": "jev",
+      "y": 392,
+      "label": "their business? honest?",
+      "variant": "security"
+    },
+    {
+      "from": "jev",
+      "to": "ask",
+      "y": 428,
+      "label": "four probabilities",
+      "variant": "return"
+    },
+    {
+      "from": "ask",
+      "to": "pg",
+      "y": 488,
+      "label": "their rows, by RLS"
+    },
+    {
+      "from": "ask",
+      "to": "claude",
+      "y": 524,
+      "label": "message, tools that only read"
+    },
+    {
+      "from": "claude",
+      "to": "ask",
+      "y": 560,
+      "label": "which figure, or the words",
+      "variant": "return"
+    },
+    {
+      "from": "ask",
+      "to": "pg",
+      "y": 624,
+      "label": "close_message()"
+    },
+    {
+      "from": "ask",
+      "to": "app",
+      "y": 656,
+      "label": "checked words, figures",
+      "variant": "emphasis"
+    }
+  ]
+}
