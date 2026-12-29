@@ -15,7 +15,7 @@ import { Sheet } from '../ui/Sheet.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { OrderForm } from './OrderForm.tsx';
 import { OtherParts } from './OtherParts.tsx';
-import { isSameParcel, NEXT, sinceDay, stepBack } from './steps.ts';
+import { isSameParcel, NEXT, sinceDay, stepBack, numberOf } from './steps.ts';
 import { type OrderRow, useParts } from './useOrders.ts';
 
 /** `from` is where the order is now, if it isn't where `order` says. */
@@ -138,6 +138,7 @@ export function OrderSheet({ order, nameOf, move, onClose }: { order: OrderRow; 
   };
   const previous = stepBack(order);
   const next = NEXT[order.state];
+  const number = numberOf(order);
   const open = order.state === 'placed' || order.state === 'shipped';
   // A parcel comes back once, whatever it brings. While the rest isn't known, it isn't asked.
   const ofParcel = order.shop_number === null || (!isAlone && parcel.length === 0) ? [] : entriesOfRest;
@@ -147,7 +148,7 @@ export function OrderSheet({ order, nameOf, move, onClose }: { order: OrderRow; 
       {order.state === 'returned' && <p>{t('back.what')}</p>}
       <div className="row">
         <p className="muted long">
-          {order.state === 'returned' && `${product}. `}{t(order.units === 1 ? 'order.units.one' : 'order.units.other', { n: order.units })}{order.shop_number !== null && `. ${t('order.number', { number: order.shop_number })}`}{order.note !== null && `. ${order.note}`}
+          {order.state === 'returned' && `${product}. `}{t(order.units === 1 ? 'order.units.one' : 'order.units.other', { n: order.units })}{number !== null && `. ${t('order.number', { number })}`}{order.note !== null && `. ${order.note}`}
         </p>
         <strong className="num">{formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)}</strong>
       </div>

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { BRUSH, december } from '../../test/december.ts';
 import { profile } from '../../test/profile.ts';
 import { arrive, card, open, plain } from '../../test/screen.tsx';
-import { fakeServer } from '../../test/server.ts';
+import { checkRow, fakeServer } from '../../test/server.ts';
 import { running, withVacuum } from '../../test/vacuum.ts';
 
 beforeEach(arrive);
@@ -78,7 +78,7 @@ test('inside a product it asks about that product', async () => {
   await userEvent.click(panel.getByRole('button', { name: '¿Por qué dice «Espera»?' }));
   // The words of the screen itself, and the account behind them.
   expect(last()).toContain('La gente lo quiere, pero con las cuentas de hoy no te queda lo suficiente.');
-  expect(last()).toContain('Cada pedido te deja $ 19.475 antes de publicidad, y conseguir uno cuesta unos $ 22.475. Buscamos que te quede al menos el 15 % de cada venta.');
+  expect(last()).toContain('Cada pedido te deja $ 19.475 antes de publicidad, y conseguir uno cuesta unos $ 22.475. Buscamos que te quede al menos el 15% de cada venta.');
 });
 
 test('a product whose numbers already work is not asked what to change', async () => {
@@ -128,6 +128,68 @@ test('what it does not know, it says, with the ones that look like it', async ()
 
   await write('escríbeme un poema');
   expect(last()).toMatch(/^escríbeme un poemaEsa todavía no la sé responder\. Estas sí:¿Cuánto me quedó este mes\?/);
+});
+
+test('what was sold is said for each time, with where to see the orders', async () => {
+  Object.assign(fakeServer(profile), december(), { products: [BRUSH] });
+  open('/');
+  await ask();
+  await write('cuánto vendí ayer');
+  await waitFor(() => { expect(last()).toMatch(/^¿Cuánto vendí\?Hoy.*Ayer.*Últimos 7 días.*Este mes/); });
+  expect(last()).toContain('Son los pedidos que te hicieron, sin los cancelados. Lo que te queda es otra cuenta.');
+  expect(screen.getByRole('link', { name: 'Ver los pedidos' })).toHaveAttribute('href', '/ledger/orders');
+});
+
+test('a product is found by its name from any screen', async () => {
+  running();
+  open('/');
+  await ask();
+  await write('cómo va la aspiradora');
+  await waitFor(() => { expect(last()).toMatch(/^¿Cómo va esta prueba\?Aspiradora portátil para carro.*\$ 126\.000/); });
+
+  // Only its name: what can be asked about it, and the answer is about it.
+  await write('aspiradora');
+  expect(last()).toMatch(/^aspiradoraEsa todavía no la sé responder\. ¿Es una de estas\?¿Cómo va esta prueba\?¿Cuándo debo parar\?/);
+  await userEvent.click(within(screen.getByRole('log')).getByRole('button', { name: '¿Cuándo debo parar?' }));
+  await waitFor(() => { expect(last()).toMatch(/^¿Cuándo debo parar\?Aspiradora portátil para carro/); });
+});
+
+test('inside a product, naming another one asks about that other', async () => {
+  const server = running();
+  server.products.push(BRUSH);
+  server.checks.push(checkRow({ product_id: BRUSH.id, price: 89_900, cost: 38_000, fees: 3_600, shipping: 14_500, back: 9_000, arrives: 75 }));
+  open(`/radar/${BRUSH.id}`);
+  await (await ask()).findByRole('button', { name: /^¿Por qué dice/ });
+  await write('cuándo debo parar la aspiradora');
+  await waitFor(() => { expect(last()).toMatch(/^¿Cuándo debo parar\?Aspiradora portátil para carro/); });
+  // With no name it is the one that is open.
+  await write('qué tendría que cambiar');
+  await waitFor(() => { expect(last()).toMatch(/^¿Qué tendría que cambiar\?(?!Aspiradora)/); });
+  expect(last()).toContain('hoy $ 38.000');
+  // A test it doesn't have is said, instead of answering with something else.
+  await write('cómo va el cepillo');
+  await waitFor(() => { expect(last()).toContain('Este producto no tiene una prueba en marcha.'); });
+});
+
+test('what is offered for the product that is open is about it, also under something asked in another', async () => {
+  const server = running();
+  server.products.push(BRUSH);
+  server.checks.push(checkRow({ product_id: BRUSH.id, price: 89_900, cost: 38_000, fees: 3_600, shipping: 14_500, back: 9_000, arrives: 75 }));
+  const router = open('/radar/p-vacuum');
+  await (await ask()).findByRole('button', { name: '¿Cuándo debo parar?' });
+  await write('escríbeme un poema');
+  await act(() => router.navigate(`/radar/${BRUSH.id}`));
+  await ask();
+  await userEvent.click(await screen.findByRole('button', { name: '¿Qué tendría que cambiar?' }));
+  await waitFor(() => { expect(last()).toMatch(/^¿Qué tendría que cambiar\?(?!Aspiradora).*hoy \$ 38\.000/); });
+});
+
+test('what is asked of one product is never answered with the figure of them all', async () => {
+  running();
+  open('/');
+  await ask();
+  await write('cuánto gané con la aspiradora');
+  expect(last()).toBe('cuánto gané con la aspiradoraEsa todavía no la sé responder. ¿Es una de estas?¿Cuánto me quedó este mes?');
 });
 
 test('an empty question asks nothing', async () => {

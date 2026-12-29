@@ -18,7 +18,7 @@ export function Ask() {
   here.delete('ask');
   return (
     <>
-      <Link className="ask" to={`?${asking.toString()}`} preventScrollReset><Icon name="ask" />{t('talk.open')}</Link>
+      <Link className="ask" to={`?${asking.toString()}`} preventScrollReset><Icon name="ask" /><span>{t('talk.open')}</span></Link>
       {params.has('ask') && (
         <AskSheet talk={talk} onTalk={setTalk} about={at?.id} isChecking={at?.['*'] === 'check'} onClose={() => { void navigate(`?${here.toString()}`, { replace: true, preventScrollReset: true }); }} />
       )}

@@ -17,7 +17,7 @@ export type OrderRow = Omit<Database['public']['Tables']['orders']['Row'], 'user
 
 /** Where every list of orders is kept. */
 export const ORDERS = ['orders'];
-const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note, campaign_id, ad_number, shop_number';
+const COLUMNS = 'id, product_id, units, amount_minor, state, placed_on, shipped_on, delivered_on, returned_on, cancelled_on, note, campaign_id, ad_number, shop_number, supplier_number';
 
 const select = () => supabase.from('orders').select(COLUMNS, { count: 'exact' });
 

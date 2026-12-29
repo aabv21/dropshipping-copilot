@@ -1,8 +1,8 @@
 import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
-import { GENERAL, OF_PRODUCT, OF_TEST, type QuestionKey } from '../../supabase/functions/_shared/ask/facts.ts';
-import { matchQuestion } from '../../supabase/functions/_shared/ask/match.ts';
+import { GENERAL, OF_PRODUCT, OF_TEST, QUESTION_KEYS, type QuestionKey } from '../../supabase/functions/_shared/ask/facts.ts';
+import { matchQuestion, productNamed } from '../../supabase/functions/_shared/ask/match.ts';
 import { MOST_ANSWER, MOST_TURNS } from '../../supabase/functions/_shared/assistant/types.ts';
 import { dayOf } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
@@ -26,7 +26,7 @@ import { Write } from './Write.tsx';
  */
 export type Said = { id: string } & (
   | { key: QuestionKey; about: string | undefined; text?: string }
-  | { text: string; near: readonly QuestionKey[] }
+  | { text: string; near: readonly QuestionKey[]; about: string | undefined }
   | { text: string; stop: () => void }
   | { text: string; reply: Reply; done?: Done }
 );
@@ -60,7 +60,7 @@ function Asked({ title, name, isLast, isWaiting = false, wasTapped, children }: 
 export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { talk: readonly Said[]; onTalk: Dispatch<SetStateAction<readonly Said[]>>; about: string | undefined; isChecking: boolean; onClose: () => void }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
-  const { answer, nameOf, query } = useFacts();
+  const { answer, nameOf, products, query } = useFacts();
   const { pathname } = useLocation();
   const status = useAssistantStatus().data;
   const askAssistant = useAskAssistant();
@@ -87,28 +87,29 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
   const why = answer('why', open);
   // A product that isn't in the radar has nothing to ask about.
   const about = why?.key === 'nothing' ? undefined : open;
-  const isTested = about !== undefined && !isChecking && answer('test_now', about)?.key === 'tests';
-  const worthAsking = (key: QuestionKey) => {
-    const fact = answer(key, about);
+  const isTested = (product: string) => answer('test_now', product)?.key === 'tests';
+  const isTestOpen = about !== undefined && !isChecking && isTested(about);
+  const worthAsking = (product: string, isTest: boolean) => (isTest ? OF_TEST : OF_PRODUCT).filter((key) => {
+    const fact = answer(key, product);
     return fact !== undefined && fact.key !== 'nothing' && !(fact.key === 'change' && fact.works);
-  };
-  const offered: readonly QuestionKey[] = about === undefined ? FIRST : (isTested ? OF_TEST : OF_PRODUCT).filter(worthAsking);
-  const known: readonly QuestionKey[] = about === undefined ? GENERAL : [...(isTested ? OF_TEST : []), ...OF_PRODUCT, ...GENERAL];
+  });
+  const offered: readonly QuestionKey[] = about === undefined ? FIRST : worthAsking(about, isTestOpen);
+  const known: readonly QuestionKey[] = about === undefined ? GENERAL : [...(isTestOpen ? OF_TEST : []), ...OF_PRODUCT, ...GENERAL];
 
   const sayFor = (product: string | undefined) => (key: QuestionKey) => {
     const fact = key === 'why' ? answer('why', product) : undefined;
     return fact?.key === 'product' ? t('talk.q.why', { verdict: t(`verdict.${fact.verdict}`) }) : t(key === 'why' ? 'talk.q.why.any' : `talk.q.${key}`);
   };
   const say = sayFor(about);
-  const productOf = (key: QuestionKey) => ((GENERAL as readonly QuestionKey[]).includes(key) ? undefined : about);
-  const isSame = (said: Said, key: QuestionKey) => 'key' in said && said.key === key && said.about === productOf(key);
+  const isGeneral = (key: QuestionKey) => (GENERAL as readonly QuestionKey[]).includes(key);
+  const isSame = (said: Said, key: QuestionKey, product: string | undefined) => 'key' in said && said.key === key && said.about === (isGeneral(key) ? undefined : product);
   /** Asked again, it moves to the end instead of being there twice. */
-  const ask = (key: QuestionKey, text?: string): string => {
+  const ask = (key: QuestionKey, product: string | undefined, text?: string): string => {
     const id = unread.current = crypto.randomUUID();
-    onTalk([...talk.filter((said) => !isSame(said, key)), { id, key, about: productOf(key), ...(text !== undefined && { text }) }]);
+    onTalk([...talk.filter((said) => !isSame(said, key, product)), { id, key, about: isGeneral(key) ? undefined : product, ...(text !== undefined && { text }) }]);
     return id;
   };
-  const tap = (key: QuestionKey) => { setTapped(ask(key)); };
+  const tap = (key: QuestionKey, product = about) => { setTapped(ask(key, product)); };
 
   const isThinking = talk.some((said) => 'stop' in said);
   /** To the assistant, with the last things that were said. In place of `instead`, if it was asked before. */
@@ -143,10 +144,15 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
   const send = () => {
     const asked = text.trim();
     if (asked === '') return;
-    const found = matchQuestion(asked, known, locale);
-    // With an amount it is something to work out or to write down, and never one of the questions of the app.
-    if ('sure' in found && !(isOn && /\d/.test(asked))) ask(found.sure, asked);
-    else if (!isOn) onTalk([...talk, { id: unread.current = crypto.randomUUID(), text: asked, near: 'near' in found ? found.near : [found.sure] }]);
+    const named = productNamed(asked, products, locale);
+    const product = named ?? about;
+    const found = matchQuestion(asked, named === undefined ? known : QUESTION_KEYS, locale);
+    // With an amount it is something to work out or to write down, and never one of the questions of the app. And what is asked of one product isn't answered with the figure of them all.
+    if ('sure' in found && !(isOn && /\d/.test(asked)) && (named === undefined || !isGeneral(found.sure))) ask(found.sure, product, asked);
+    else if (!isOn) {
+      const near = 'near' in found ? found.near : [found.sure];
+      onTalk([...talk, { id: unread.current = crypto.randomUUID(), text: asked, about: product, near: near.length > 0 || named === undefined ? near : worthAsking(named, isTested(named)) }]);
+    }
     else if (isThinking) return;
     else think(asked);
     ear.cancel();
@@ -172,7 +178,7 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
     voice.say(() => ('reply' in last && last.reply.kind === 'answer' && last.reply.text !== '' ? last.reply.text
       : (list.current?.lastElementChild as HTMLElement).innerText.split('\n').slice(1).join('\n')));
   });
-  const rest = offered.filter((key) => !talk.some((said) => isSame(said, key)));
+  const rest = offered.filter((key) => !talk.some((said) => isSame(said, key, about)));
   /** The last one already ends with questions to choose from. */
   const hasOwn = last !== undefined && ('near' in last || ('reply' in last && last.reply.kind !== 'answer'));
   const [no, until] = limit === undefined ? [] : sayWhy(limit, status, i18n);
@@ -235,10 +241,12 @@ export function AskSheet({ talk, onTalk, about: open, isChecking, onClose }: { t
                 );
               }
               if ('near' in said) {
+                // With none like it, the ones of where the person is now.
+                const [keys, product] = said.near.length > 0 ? [said.near, said.about] : [offered, about];
                 return (
                   <Asked key={said.id} {...common} title={said.text} name={undefined}>
                     <p>{t(said.near.length > 0 ? 'talk.unknown' : 'talk.unknown.these')}</p>
-                    <Questions keys={said.near.length > 0 ? said.near : offered} say={say} onAsk={tap} />
+                    <Questions keys={keys} say={sayFor(product)} onAsk={(key) => { tap(key, product); }} />
                   </Asked>
                 );
               }

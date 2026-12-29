@@ -2,7 +2,7 @@ import type { OrderState } from '../../supabase/functions/_shared/kpis.ts';
 import { pesos } from '../../supabase/functions/_shared/shop/order.ts';
 import { split } from '../../supabase/functions/_shared/shop/split.ts';
 import type { MessageKey } from '../i18n/index.ts';
-import { dayFrom, each, type ImportOrder, productOf, shopNumber, type Wrong } from './rows.ts';
+import { dayFrom, each, type ImportOrder, productOf, orderNumber, type Wrong } from './rows.ts';
 import { type Row, simple, type Table } from './table.ts';
 
 /** The columns that no other file has. Shopify writes them in English in every country. */
@@ -42,7 +42,7 @@ export function readShopify(table: Table, today: string) {
     if (first === undefined) continue;
     const refuse = (what: MessageKey) => { problems.push({ at: first.at, what }); };
     const dayOf = (column: Column) => dayFrom(read(first, column), 'dmy');
-    const [number, day, total, refunded] = [shopNumber(read(first, 'Name')), dayOf('Created at'), pesos(read(first, 'Total')), pesos(read(first, 'Refunded Amount')) ?? 0];
+    const [number, day, total, refunded] = [orderNumber(read(first, 'Name')), dayOf('Created at'), pesos(read(first, 'Total')), pesos(read(first, 'Refunded Amount')) ?? 0];
     const parts = new Map<string, { at: number; product: string; units: number; weight: number }>();
     let [isWhole, isNamed] = [true, true];
     for (const row of rows) {
@@ -76,7 +76,7 @@ export function readShopify(table: Table, today: string) {
       const stateDay = state === 'placed' || said === null || said < day || said > today ? day : said;
       const amounts = split(isBack || refunded >= total ? total : total - refunded, [...parts.values()].map(({ weight }) => weight));
       const found = [...parts].map(([name, { at, product, units }], index) => ({
-        at, product, units, amount: amounts[index] ?? 0, day, state, stateDay, shipping: null, number, key: ['shop', number, day, name],
+        at, product, units, amount: amounts[index] ?? 0, day, state, stateDay, shipping: null, number, supplierNumber: null, key: ['shop', number, day, name],
         // Of one whose money was given back it only says when it left.
         knowsDay: state !== 'placed' && (state === 'returned' ? cancelled : said) !== null,
       })).filter(({ amount }) => amount > 0);

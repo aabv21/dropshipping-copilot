@@ -41,7 +41,7 @@ export function entryRow(row: Partial<EntryRow> = {}): EntryRow {
 /** An order as the database keeps it: placed today, unless it says otherwise. */
 export const orderRow = (row: Partial<OrderRow> = {}): OrderRow => ({
   id: crypto.randomUUID(), product_id: 'p-brush', units: 1, amount_minor: 89_900, state: 'placed', placed_on: '2026-12-23',
-  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, campaign_id: null, ad_number: null, shop_number: null, ...row,
+  shipped_on: null, delivered_on: null, returned_on: null, cancelled_on: null, note: null, campaign_id: null, ad_number: null, shop_number: null, supplier_number: null, ...row,
 });
 
 /** A product being checked, with nothing found out yet. Its name comes from the product. */
@@ -97,7 +97,7 @@ export const metaDayRow = (row: Partial<MetaDayRow> = {}): MetaDayRow => {
   return { meta_ad: '120001', day: '2026-12-23', amount_minor: amount, currency: 'COP', main_minor: amount, chats: 0, clicks: 0, ...row };
 };
 
-interface ImportedOrder { id: string; number: string | null; product: string; units: number; amount: number; day: string; state: OrderRow['state']; state_day: string; shipping: number | null }
+interface ImportedOrder { id: string; number: string | null; supplier_number: string | null; product: string; units: number; amount: number; day: string; state: OrderRow['state']; state_day: string; shipping: number | null }
 
 /**
  * The database as the real client sees it, for one person. `online` cuts the connection, `delay` makes it slow (in ms), `ratesFail` breaks
@@ -203,6 +203,7 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     const known = same.length > 0 ? same : server.orders.filter(({ id, shop_number, product_id }) => row.number !== null && shop_number === row.number && (isShop ? product_id === row.product : server.fromShop.has(id)));
     const about = known.length > 0 ? known : [orderRow({ id: row.id, product_id: row.product, units: row.units, amount_minor: row.amount, placed_on: row.day, shop_number: row.number })];
     if (known.length === 0) server.orders.push(...about);
+    about.filter(({ id }) => id === row.id).forEach((order) => { order.supplier_number = row.supplier_number ?? order.supplier_number; });
     if (isShop) about.forEach(({ id }) => { server.fromShop.add(id); });
     const moved = about.filter(({ state }) => ahead[state].includes(row.state));
     const isBehind = moved.length === 0 && about.some(({ state }) => state !== row.state);

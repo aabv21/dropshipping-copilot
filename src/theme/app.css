@@ -349,7 +349,9 @@ legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
 html:has(.sheet[open]) { overflow: hidden; }
 
 /* Always at hand, over the page and clear of the menu. It ends below the last thing on the page, so it never covers it. */
-.ask { position: sticky; z-index: 2; bottom: calc(4.75rem + env(safe-area-inset-bottom)); align-self: flex-end; margin: 0 1rem 1rem; min-height: 3.25rem; padding: 0 1.25rem 0 1rem; display: inline-flex; gap: .5rem; align-items: center; border-radius: var(--radius-pill); background: var(--primary); color: var(--onPrimary); font-weight: 620; text-decoration: none; box-shadow: 0 0 0 3px var(--bg); touch-action: manipulation; }
+.ask { position: sticky; z-index: 2; bottom: calc(4.75rem + env(safe-area-inset-bottom)); align-self: flex-end; margin: 0 .75rem 1rem; min-width: 3.25rem; min-height: 3.25rem; display: inline-flex; gap: .5rem; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--primary); color: var(--onPrimary); font-weight: 620; text-decoration: none; box-shadow: 0 0 0 3px var(--bg); touch-action: manipulation; }
+/* On a phone the word would cover what is under it. It is still read aloud. */
+.ask > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .asked > [role='log']:empty { margin-top: -1.25rem; }
 .asked:not([hidden]) { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
 /* A talk is a list of questions with their answers, not two people sending messages. */
@@ -448,7 +450,8 @@ progress { width: 100%; height: .5rem; accent-color: var(--accent); }
   .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
   .columns > .side { grid-area: 1 / 2; }
   .columns > .lists { grid-area: 1 / 1; }
-  .ask { bottom: 1.75rem; margin: 0 1.75rem 1.75rem; }
+  .ask { bottom: 1.75rem; margin: 0 1.75rem 1.75rem; padding: 0 1.25rem 0 1rem; }
+  .ask > span { position: static; width: auto; height: auto; clip-path: none; }
   .sheet:has(> .write) > .row { top: -1.5rem; margin: -1.5rem -1.25rem 0; padding: 1rem 1.25rem .5rem; }
   .sheet > .write { bottom: -1.5rem; margin: 0 -1.25rem -1.5rem; padding: .75rem 1.25rem 1.25rem; }
   .sheet { inset: 0 0 0 auto; width: 26rem; height: 100dvh; max-height: none; border-width: 0 0 0 1px; border-radius: 0; padding: 1.5rem 1.25rem; }

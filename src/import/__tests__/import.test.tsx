@@ -63,6 +63,8 @@ test('brings the orders of a file, after showing what it understood', async () =
   await press('Traer 3 pedidos');
   expect(await screen.findByRole('heading', { name: 'Listo: entraron 3 pedidos' })).toHaveFocus();
   expect(server.orders.map(({ state, placed_on, amount_minor }) => [state, placed_on, amount_minor])).toEqual([['delivered', '2026-12-03', 59_900], ['shipped', '2026-12-03', 59_900], ['returned', '2026-12-03', 59_900]]);
+  // They look the same, so each one keeps the number of the file.
+  expect(server.orders.map(({ supplier_number }) => supplier_number)).toEqual(['1', '2', '3']);
   expect(server.products.map(({ name }) => name)).toEqual(['Rodillo quitapelos', 'Taza que mezcla sola']);
   expect(JSON.stringify(server.calls)).not.toContain('3000000000');
   expect(screen.getByRole('link', { name: 'Ver los pedidos' })).toHaveAttribute('href', '/ledger/orders');
@@ -145,6 +147,17 @@ test('expenses: what each one was, and in which product', async () => {
     ['ad_spend', '2026-12-03', 35_000, 'p-1', 'Prueba 1'], ['ad_spend', '2026-12-04', 36_000, null, 'Prueba 1'],
   ]);
   expect(screen.getByRole('link', { name: 'Ver las cuentas' })).toHaveAttribute('href', '/ledger');
+});
+
+test('expenses: the words people use for each kind are known', async () => {
+  fakeServer(profile);
+  open('/ledger/import');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Gastos' }));
+  const kinds = [['Pago al proveedor', 'Producto'], ['Fletes', 'Envío'], ['Pauta', 'Publicidad'], ['Comisión de pago', 'Comisión por cobrar'], ['Impuestos', 'Impuesto'], ['Herramientas', 'Herramienta'], ['EMPAQUE', 'Otro gasto'], ['Envío', 'Envío']] as const;
+  await choose(new File([['Fecha;Tipo;Valor', ...kinds.map(([word], index) => `2026-12-0${String(index + 1)};${word};10.000`), '2026-12-09;Almuerzo;10.000', '2026-12-10;Devoluciones;10.000'].join('\n')], 'gastos.csv'));
+  for (const [word, kind] of kinds) expect(await screen.findByRole('combobox', { name: word })).toHaveDisplayValue(kind);
+  // One it doesn't know is asked, and so is one that may be two things.
+  for (const word of ['Almuerzo', 'Devoluciones']) expect(screen.getByRole('combobox', { name: word })).toHaveDisplayValue('Elige');
 });
 
 /** The products take their time to be read, until what it gives is called. */

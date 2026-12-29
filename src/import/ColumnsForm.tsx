@@ -9,7 +9,7 @@ import { ProductPicker } from '../products/ProductPicker.tsx';
 import { type PickedProduct, type Product, useProducts } from '../products/useProducts.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { type AdSpend, toAds } from './ads.ts';
-import { EXPENSES, type Field, FIELDS, guessColumns, type ImportKind, isForeign, isPersonal, STATES } from './columns.ts';
+import { EXPENSES, type Field, FIELDS, guessColumns, type ImportKind, isForeign, isPersonal, KINDS, STATES } from './columns.ts';
 import { withIds } from './ids.ts';
 import { type Answers, type DayOrder, productLike, questionsOf, toExpenses, toOrders, type Wrong } from './rows.ts';
 import { isShopify, readShopify, shopNames } from './shopify.ts';
@@ -52,7 +52,7 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
   // Whose ads they are is asked in the review: most of them have the name that the app gave them.
   const asked = kind === 'ads' ? { ...found, kinds: [], products: [] } : isShop ? { day: found.day, kinds: [], products: shopNames(table).map((name) => [simple(name), name] as const) } : found;
   const meanings: readonly (readonly [Meaning, string])[] = kind === 'orders' ? [...ORDER_STATES].map(([state, label]) => [state, t(label)]) : EXPENSES.map((type) => [type, t(`type.${type}`)]);
-  const meaningOf = (word: string) => meant.get(word) ?? (kind === 'orders' ? STATES.get(word) : meanings.find(([, label]) => simple(label) === word)?.[0]) ?? '';
+  const meaningOf = (word: string) => meant.get(word) ?? (kind === 'orders' ? STATES.get(word) : meanings.find(([, label]) => simple(label) === word)?.[0] ?? KINDS.get(word)) ?? '';
 
   const pickOf = (word: string, text: string, all: readonly Product[]): PickedProduct => picked.get(word) ?? (word === '' ? { id: '', name: null } : { id: productLike(text, all)?.product.id ?? '', name: productLike(text, all) === null ? text : null });
   // An expense can be about no product.

@@ -65,6 +65,15 @@ test('the orders that have been on their way for more than 5 days come first, th
   expect(plain((await card('Dinero pendiente')).getByText(/\$/).textContent)).toBe('$ 359.600');
 });
 
+test('an order says its number: the one of the shop, or the one of the supplier', async () => {
+  const server = shop();
+  server.orders = [shipped('2026-12-22', 'Guía 1', { id: 'o-file', supplier_number: '70022' }), shipped('2026-12-22', 'Guía 2', { supplier_number: '70023', shop_number: '1041' })];
+  open('/ledger/orders?open=o-file');
+  expect(await screen.findByText(/^Salió ayer.*Pedido #70022\. Guía 1$/)).toBeInTheDocument();
+  expect(screen.getByText(/^Salió ayer.*Pedido #1041\. Guía 2$/)).toBeInTheDocument();
+  expect((await sheet(BRUSH.name)).getByText('1 unidad. Pedido #70022. Guía 1')).toBeInTheDocument();
+});
+
 test('one tap says it arrived, the sale is recorded, and another takes it back', async () => {
   const server = shop();
   server.orders = [shipped('2026-12-15', 'Guía 1')];

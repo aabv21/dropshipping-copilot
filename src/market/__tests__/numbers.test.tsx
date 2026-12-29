@@ -156,7 +156,7 @@ test('what the last product cost to send comes already filled in, and says where
   // A percentage, so it follows the price.
   await panel.type('A cuánto lo vendes', '50.000');
   expect(panel.getByLabelText('Comisiones')).toHaveValue('2.000');
-  expect(panel.getByText('El 4 % del precio, como en Lámpara de luna')).toBeVisible();
+  expect(panel.getByText('El 4% del precio, como en Lámpara de luna')).toBeVisible();
   expect(server.checks[0]).toMatchObject({ price: null, shipping: null });
 });
 
@@ -179,7 +179,7 @@ test('a share with decimals is written the way each language does', async () => 
   server.checks.push(checkRow({ product_id: 'p-lamp', ...COSTS, price: 100_000, fees: 3_500 }));
   open('/radar/p-printer');
   const panel = await openNumbers('Hacer las cuentas');
-  expect(panel.getByText('El 3,5 % del precio, como en Lámpara de luna')).toBeVisible();
+  expect(panel.getByText('El 3,5% del precio, como en Lámpara de luna')).toBeVisible();
 });
 
 test('what cannot be read is said beside its field, and what is not known stays unknown', async () => {

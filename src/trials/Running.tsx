@@ -69,7 +69,7 @@ function Spent({ tested: { test, figures: { spent, pending, placed, adsPerOrder,
         : <p>{adsPerOrder === null ? t('stop.none') : t('stop.each', { orders: sayOrders(placed, i18n), cost: pesos(Math.round(adsPerOrder), i18n) })}</p>}
       {pending.size > 0 && <p className="muted small">{t('test.pending', { amount: pesos([...pending.values()].reduce((sum, minor) => sum + minor, 0), i18n) })}</p>}
       <h3>{t('test.days')}</h3>
-      <Days from={test.started_on} days={days} />
+      <Days from={test.started_on} days={days} unwritten={unwritten} />
       {children}
     </section>
   );

@@ -16,12 +16,13 @@ import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { ICON, type Move, OrderSheet } from './OrderSheet.tsx';
-import { daysBetween, isLate, isSameParcel, NEXT, sinceDay } from './steps.ts';
+import { daysBetween, isLate, isSameParcel, NEXT, sinceDay, numberOf } from './steps.ts';
 import { type OrderRow, useOpenOrders, useOrder, useOrders, useWriteOrder } from './useOrders.ts';
 
 function OrderItem({ order, product, to, children }: { order: OrderRow; product: string; to: string; children?: ReactNode }) {
   const { locale, t } = useI18n();
   const day = sinceDay(order);
+  const number = numberOf(order);
   const ago = new Intl.RelativeTimeFormat(REGION[locale], { numeric: 'auto' }).format(-daysBetween(day, dayOf(new Date())), 'day');
   return (
     <li>
@@ -29,7 +30,7 @@ function OrderItem({ order, product, to, children }: { order: OrderRow; product:
         <Link to={to} preventScrollReset><strong>{product}</strong></Link>
         <span className="num">{formatMoney({ minor: order.amount_minor, currency: 'COP' }, locale)}</span>
       </div>
-      <p className="muted small long">{t(`order.on.${order.state}`, { ago, day: dayName(day, locale) })}{order.shop_number !== null && ` ${t('order.number', { number: order.shop_number })}.`}{order.note !== null && ` ${order.note}`}</p>
+      <p className="muted small long">{t(`order.on.${order.state}`, { ago, day: dayName(day, locale) })}{number !== null && ` ${t('order.number', { number })}.`}{order.note !== null && ` ${order.note}`}</p>
       {children}
     </li>
   );

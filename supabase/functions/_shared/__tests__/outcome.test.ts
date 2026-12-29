@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Costs } from '../decision/verdict.ts';
 import type { EntryType } from '../ledger.ts';
-import { adsForTests, finishedOn, health, heldByTests, mostPerOrder, outcome, pendingEntries, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
+import { adsForTests, finishedOn, health, heldByTests, leastKept, mostPerOrder, outcome, pendingEntries, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
 
 const VACUUM = 'vacuum';
 const TODAY = '2026-12-23';
@@ -161,6 +161,16 @@ describe('the costs nobody wrote down', () => {
     const seen = see({}, orders, [entry('product_cost', 250_000), entry('shipping', 160_000), entry('platform_fee', 40_000)]);
     expect(seen.parts).toMatchObject({ product: 250_000, shipping: 160_000 + 9_000, fees: 40_000 });
     expect(seen.supposed).toEqual(['shipping']);
+    // A tenth less is a discount. The fees are a sixth less.
+    expect([...seen.short]).toEqual([['fees', 8_000]]);
+  });
+
+  test('one payment that is much less than the numbers say is told, with how much is missing', () => {
+    const seen = see({ stopped_on: '2026-12-07' }, orders, [entry('ad_spend', 210_000), entry('product_cost', 189_000)]);
+    expect([...seen.short]).toEqual([['product', 81_000]]);
+    // What was written stays as it is: it may have been cheaper.
+    expect(seen).toMatchObject({ parts: { product: 189_000 }, outcome: 'won' });
+    expect(leastKept(seen)).toBe(seen.kept - 81_000);
   });
 
   test('money given back is not the shipping of an order', () => {
@@ -227,6 +237,15 @@ describe('after stopping', () => {
     expect(dear.unwritten).toHaveLength(9);
     // Forgetting one day changes nothing.
     expect(see(stopped, orders, times(9, (() => { let day = 0; return () => entry('ad_spend', 20_000, `2026-12-0${String(day += 1)}`); })())).outcome).toBe('won');
+  });
+
+  test('it does not win if what seems to be missing would have taken it all', () => {
+    const orders = times(10, () => order('delivered'));
+    const dear = { ...costs, cost: 80_000 };
+    // It kept 21.000, and four of the ten were never paid for.
+    const seen = see(stopped, orders, [entry('ad_spend', 504_000), entry('product_cost', 480_000)], dear);
+    expect(seen).toMatchObject({ kept: 21_000, outcome: 'inconclusive' });
+    expect(leastKept(seen)).toBe(-299_000);
   });
 
   test('it can win with no ads, once the person says that nothing is missing', () => {

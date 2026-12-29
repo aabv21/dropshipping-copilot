@@ -28,6 +28,20 @@ test('it says how it goes, what is spent against the limit, and each day', async
   expect(screen.getByText('vie 25')).toBeInTheDocument();
 });
 
+test('a longer test shows all its days, and one nobody wrote is not said to be zero', async () => {
+  const server = running();
+  server.tests = [testRow({ id: 'now', started_on: '2026-12-10', ads_complete_to: '2026-12-12' })];
+  server.entries = [spent(35_000, '2026-12-10')];
+  open('/radar/p-vacuum');
+  const days = (await card('¿Cuánto llevas gastado?')).getAllByRole('listitem').map(({ textContent }) => plain(textContent));
+  expect(days).toHaveLength(14);
+  expect(days[0]).toContain('jueves, 10 de diciembre: 0 pedidos, $ 35.000 en publicidad');
+  // The person said that until the 12th nothing is missing.
+  expect(days[2]).toContain('sábado, 12 de diciembre: 0 pedidos, $ 0 en publicidad');
+  expect(days[3]).toContain('domingo, 13 de diciembre: 0 pedidos, sin publicidad anotada');
+  expect(days[13]).toContain('miércoles, 23 de diciembre: 2 pedidos, sin publicidad anotada');
+});
+
 test('what was spent today is written once, and it is in the accounts with its product', async () => {
   const server = running();
   open('/radar/p-vacuum');
