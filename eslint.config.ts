@@ -4,7 +4,7 @@ import security from 'eslint-plugin-security';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/**', 'coverage/**', 'test-results/**', 'src/lib/database.types.ts'] },
+  { ignores: ['dist/**', 'coverage/**', 'test-results/**', 'src/lib/database.types.ts', '.wrangler/**'] },
   tseslint.configs.strictTypeChecked,
   security.configs.recommended,
   reactHooks.configs.flat['recommended-latest'],

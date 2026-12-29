@@ -25,12 +25,14 @@
     "db:lint": "supabase db lint --local --level warning --fail-on warning",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "env:local": "node scripts/env-local.ts",
+    "app:publish": "node scripts/app-publish.ts",
     "assistant": "node scripts/assistant.ts",
     "assistant:check": "node scripts/assistant-check.ts",
     "invite": "node scripts/invite.ts",
     "push:keys": "node scripts/push-keys.ts",
     "premium": "node scripts/premium.ts",
-    "shop:notice": "node scripts/shop-notice.ts"
+    "shop:notice": "node scripts/shop-notice.ts",
+    "wrangler": "pnpm dlx wrangler@4.177.0"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

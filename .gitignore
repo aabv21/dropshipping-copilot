@@ -3,6 +3,7 @@ dist/
 coverage/
 test-results/
 *.tsbuildinfo
+.wrangler/
 .DS_Store
 
 # Secrets never enter the repo

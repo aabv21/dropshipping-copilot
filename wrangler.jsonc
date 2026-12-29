@@ -1,0 +1,14 @@
+// How Cloudflare serves the app: only its files, with no code of ours running there. `pnpm app:publish` uses it.
+{
+  "name": "dropshipping-copilot",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./dist",
+    // Every address of the app, like /money, is the same page.
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  // One address only: a copy at another one would have its own data on the device, and signing in there would fail.
+  "preview_urls": false,
+  "send_metrics": false
+}

@@ -14,8 +14,8 @@ function build(files: Record<string, string>): string {
 }
 const site = { 'index.html': '<p>', 'sw.js': 'worker', 'icon.svg': '<svg>', 'assets/app-1.js': 'app', 'assets/app-1.js.map': '{}' };
 
-test('lists every file the app needs, with the page under "/" and without the worker itself', () => {
-  expect(offlineFiles(build(site)).files.toSorted()).toEqual(['/', '/assets/app-1.js', '/icon.svg']);
+test('lists every file the app needs, with the page under "/" and without the worker itself nor what only the host reads', () => {
+  expect(offlineFiles(build({ ...site, _headers: '/*' })).files.toSorted()).toEqual(['/', '/assets/app-1.js', '/icon.svg']);
 });
 
 test('the version changes when any file does, even if no name changes', () => {
