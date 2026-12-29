@@ -11,7 +11,7 @@ export interface Test {
 }
 export type TestEntry = Entry & {
   product_id: string | null;
-  /** Meta says that it was spent, and it isn't in the ledger yet. */
+  /** Meta says that it was spent, and it isn't in the ledger yet. With 0, it hasn't closed that day. */
   isPending?: true;
 };
 /** What Meta says was spent and isn't in the ledger yet, to be counted with what is. */
@@ -23,7 +23,7 @@ export type CostPart = 'product' | 'shipping' | 'fees';
 
 export interface TestFigures {
   spent: number;
-  /** What of that isn't in the ledger yet, by day. */
+  /** What of that Meta says and isn't in the ledger yet, by day. With 0, it hasn't closed that day. */
   pending: ReadonlyMap<string, number>;
   placed: number; arrived: number; back: number; onRoad: number;
   /** Null with no orders. */
@@ -97,7 +97,7 @@ export function testFigures(test: Test, { entries, orders, costs, today, tests =
   }
   for (const { placed_on: day } of placed) days.set(day, { ...onDay(day), orders: onDay(day).orders + 1 });
 
-  const unwritten = daysFrom(from, to ?? today).filter((day) => within(day) && (to !== null || day < today) && (complete === null || day > complete) && onDay(day).spent <= 0);
+  const unwritten = daysFrom(from, to ?? today).filter((day) => within(day) && (to !== null || day < today) && (complete === null || day > complete) && onDay(day).spent <= 0 && !pending.has(day));
 
   const supposed = new Set<CostPart>();
   const missing = new Set<CostPart>();

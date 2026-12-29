@@ -13,7 +13,7 @@ const MOST = 30;
 const MANY = 5;
 
 /** What was spent and the orders that came on each day of the test. */
-export function Days({ from, days, unwritten }: { from: string } & Pick<TestFigures, 'days' | 'unwritten'>) {
+export function Days({ from, days, unwritten, pending }: { from: string } & Pick<TestFigures, 'days' | 'unwritten' | 'pending'>) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const today = dayOf(new Date());
@@ -24,8 +24,8 @@ export function Days({ from, days, unwritten }: { from: string } & Pick<TestFigu
       <ol className="days">
         {Array.from({ length: Math.max(ROW, daysBetween(first, today) + 1) }, (_day, index) => moveDay(first, index)).map((day) => {
           const { spent, orders } = days.get(day) ?? { spent: 0, orders: 0 };
-          // Forgotten more often than free, so it isn't said to be zero.
-          const isWritten = spent > 0 || (day !== today && !unwritten.includes(day));
+          // Forgotten more often than free, or not closed by Meta yet, so it isn't said to be zero.
+          const isWritten = spent > 0 || (day !== today && !unwritten.includes(day) && !pending.has(day));
           return (
             <li key={day} aria-hidden={day > today} className={day === today ? 'today' : day > today ? 'next' : ''}>
               <span aria-hidden="true">{dayTiny(day, locale)}</span>

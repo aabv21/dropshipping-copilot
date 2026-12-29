@@ -62,6 +62,8 @@ test('the database and the app agree on how much of its limit a running test may
     { began: 0, days: [] }, { began: 4, days: [] }, { began: 5, days: [] }, { began: 4, days: [0] }, { began: 6, days: [6, 5] }, { began: 6, days: [6, 5, 4, 3, 2, 1] },
     { began: 9, days: [9], complete: 3 }, { began: 9, days: [9], complete: 5 }, { began: 9, days: [2], complete: 5 }, { began: 9, days: [9, 1], complete: 1 }, { began: 5, days: [4], undone: 4 }, { began: 6, days: [4, 4, 4, 4] },
     { began: 0, days: [], meta: [0, 0, 0, 0] }, { began: 4, days: [4, 3, 2, 1], meta: [0] }, { began: 4, days: [4, 3, 2], meta: [1, 0] }, { began: 4, days: [4, 3, 2, 1, 0], meta: [0] }, { began: 5, days: [5], meta: [0] },
+    // Yesterday with nothing written: Meta hasn't closed it yet, and with no Meta it may be one they forgot.
+    { began: 3, days: [3, 2], meta: [0] }, { began: 3, days: [3, 2, 0] },
   ];
   const products = cases.map((_one, index) => ({ id: crypto.randomUUID(), user_id, name: `Product ${String(index)}` }));
   const tests = cases.map(({ began, complete }, index) => ({
@@ -79,13 +81,13 @@ test('the database and the app agree on how much of its limit a running test may
   await admin.from('product_tests').insert(tests).throwOnError();
   await admin.from('ledger_entries').insert(entries).throwOnError();
 
-  await admin.from('meta_links').insert({ user_id, has_key: true, account: '1', account_name: 'Shop', currency: 'COP', timezone: 'America/Bogota', since: ago(20), read_at: new Date().toISOString() }).throwOnError();
+  await admin.from('meta_links').insert({ user_id, has_key: true, account: '1', account_name: 'Shop', currency: 'COP', timezone: 'America/Bogota', since: ago(20), read_at: `${ago(1)}T23:00:00-05:00` }).throwOnError();
   const ads = cases.flatMap(({ meta = [] }, index) => meta.map((day, one) => ({ meta_ad: String(index * 10 + one), product_id: products[index]?.id ?? '', day: ago(day) })));
   await admin.from('meta_ads').insert(ads.map(({ meta_ad, product_id }) => ({ user_id, meta_ad, name: 'Ad', place: 'product', product_id }))).throwOnError();
   await admin.from('meta_days').insert(ads.map(({ meta_ad, day }) => ({ user_id, meta_ad, day, amount_minor: 40_000, currency: 'COP', main_minor: 40_000 }))).throwOnError();
   const pending = pendingEntries((await person.rpc('meta_pending').throwOnError()).data);
   // Of the one that was written by hand today, what they wrote.
-  expect(pending).toHaveLength(5);
+  expect(pending.filter(({ main_minor }) => main_minor !== 0)).toHaveLength(6);
 
   const known = tests.flatMap((one) => {
     const figures = testFigures(one, { entries: [...entries satisfies TestEntry[], ...pending], orders: [], costs: COSTS, today: ago(0), tests });

@@ -60,6 +60,7 @@ function Spent({ tested: { test, figures: { spent, pending, placed, adsPerOrder,
   const { t } = i18n;
   const left = test.loss_limit - spent;
   const more = Math.floor(left / test.daily);
+  const byMeta = [...pending.values()].reduce((sum, minor) => sum + minor, 0);
   return (
     <section className={`card ${children === undefined ? 'c5' : 'c7'}`}>
       <h2>{title}</h2>
@@ -67,9 +68,9 @@ function Spent({ tested: { test, figures: { spent, pending, placed, adsPerOrder,
       <LimitBar value={spent} limit={test.loss_limit} label={t('test.limit', { amount: pesos(test.loss_limit, i18n) })} />
       {left > 0 ? <p>{t(unwritten.length > 0 ? 'test.left.noted' : more === 0 ? 'test.left' : more === 1 ? 'test.left.one' : 'test.left.other', { left: pesos(left, i18n), n: more })}</p>
         : <p>{adsPerOrder === null ? t('stop.none') : t('stop.each', { orders: sayOrders(placed, i18n), cost: pesos(Math.round(adsPerOrder), i18n) })}</p>}
-      {pending.size > 0 && <p className="muted small">{t('test.pending', { amount: pesos([...pending.values()].reduce((sum, minor) => sum + minor, 0), i18n) })}</p>}
+      {byMeta !== 0 && <p className="muted small">{t('test.pending', { amount: pesos(byMeta, i18n) })}</p>}
       <h3>{t('test.days')}</h3>
-      <Days from={test.started_on} days={days} unwritten={unwritten} />
+      <Days from={test.started_on} days={days} unwritten={unwritten} pending={pending} />
       {children}
     </section>
   );
