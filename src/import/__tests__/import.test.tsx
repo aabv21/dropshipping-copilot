@@ -198,16 +198,17 @@ test('and stops at a product that has to be asked about', async () => {
 
 test('when the connection drops halfway it says how many entered, and the rest can follow', async () => {
   const server = fakeServer(profile);
-  open('/ledger/import');
-  await choose(csv(...Array.from({ length: 250 }, (_, index) => line(index + 1, { day: '2026-12-03' }))));
-  await press('Seguir');
   const { fetch: real } = globalThis;
   let batches = 0;
   vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
-    if (!String(input instanceof Request ? input.url : input).endsWith('/import_orders')) return real(input, init);
+    // Before bringing them it asks the same with `p_look`, to say what will happen: that isn't what is cut here.
+    if (!String(input instanceof Request ? input.url : input).endsWith('/import_orders') || (init?.body as string).includes('"p_look":true')) return real(input, init);
     batches += 1;
     return batches === 2 ? Promise.reject(new TypeError('Failed to fetch')) : real(input, init);
   });
+  open('/ledger/import');
+  await choose(csv(...Array.from({ length: 250 }, (_, index) => line(index + 1, { day: '2026-12-03' }))));
+  await press('Seguir');
   await press('Traer 250 pedidos');
   expect(await screen.findByRole('alert')).toHaveTextContent('Entraron 200 de 250, y ahí se cortó.');
   await press('Traer 50 pedidos');
