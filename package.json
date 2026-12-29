@@ -18,6 +18,7 @@
     "test:int": "vitest run --project integration",
     "e2e": "playwright test",
     "check:supply-chain": "node scripts/check-supply-chain.ts",
+    "data:copy": "node scripts/data-copy.ts",
     "db:start": "supabase start -x studio,realtime,vector,logflare,imgproxy",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
