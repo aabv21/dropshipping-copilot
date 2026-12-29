@@ -19,7 +19,7 @@ test('the copy has what a person wrote, and nothing that lets anyone in', async 
   const copy = readFileSync(join(folder, file), 'utf8');
   expect(said).toContain(join(folder, file));
   expect(said).toMatch(/products \d+/);
-  expect(copy).toContain(name.replace('\t', '\\t'));
+  expect(copy).toContain(name.replaceAll('\t', '\\t'));
   expect(copy).toContain(user_id);
   const tables = [...copy.matchAll(/^COPY "(\w+)"\."(\w+)" /gm)].map(([, schema = '', table = '']) => `${schema}.${table}`);
   expect(tables.filter((table) => !table.startsWith('public.')).sort()).toEqual(['auth.identities', 'auth.users']);
