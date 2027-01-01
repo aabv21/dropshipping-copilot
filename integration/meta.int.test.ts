@@ -39,7 +39,7 @@ test('from the key to the accounts, with each day in them once however many time
   await Promise.all(Array.from({ length: 6 }, (_, index) => admin.rpc('take_meta', { p_user: id, p_account: '1111', p_at: new Date(Date.now() + index).toISOString(), p_trouble: false, p_ads: ads }).throwOnError()));
 
   expect((await person.from('ledger_entries').select('day, amount_minor, currency, product_id, note').throwOnError()).data).toEqual([{ day: BEFORE, amount_minor: 12_000, currency: 'COP', product_id: lamp, note: 'Meta' }]);
-  expect((await person.rpc('meta_pending').throwOnError()).data).toEqual([{ product_id: lamp, day: TODAY, main_minor: 3000 }]);
+  expect((await person.rpc('meta_pending').gt('main_minor', 0).throwOnError()).data).toEqual([{ product_id: lamp, day: TODAY, main_minor: 3000 }]);
   expect((await person.from('ads').select('spent_minor, contacts, counted_on').throwOnError()).data).toEqual([{ spent_minor: 15_000, contacts: 7, counted_on: TODAY }]);
   // The key is nowhere that the person, or whoever has their session, can reach.
   expect(JSON.stringify((await person.rpc('export_my_data').throwOnError()).data)).not.toContain(KEY);

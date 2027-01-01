@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
-import { writeOfflineFiles } from './scripts/offline-files.ts';
+import { writeHostHeaders, writeOfflineFiles } from './scripts/offline-files.ts';
 
 const dist = fileURLToPath(new URL('dist', import.meta.url));
 
@@ -19,15 +19,25 @@ const hostHeaders = (database: string) => ({
   'x-content-type-options': 'nosniff',
 });
 
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), { name: 'offline-files', apply: 'build', closeBundle: () => { writeOfflineFiles(dist); } }],
-  build: {
-    rolldownOptions: {
-      input: { index: 'index.html', sw: 'src/sw.ts' },
-      // The service worker needs a fixed address: a renamed one would never replace the old.
-      output: { entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') },
+export default defineConfig(({ mode }) => {
+  const headers = hostHeaders(loadEnv(mode, process.cwd())['VITE_SUPABASE_URL'] ?? '');
+  return {
+    plugins: [react(), {
+      name: 'files-for-the-host',
+      apply: 'build',
+      closeBundle: () => {
+        writeOfflineFiles(dist);
+        writeHostHeaders(dist, headers);
+      },
+    }],
+    build: {
+      rolldownOptions: {
+        input: { index: 'index.html', sw: 'src/sw.ts' },
+        // The service worker needs a fixed address: a renamed one would never replace the old.
+        output: { entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') },
+      },
     },
-  },
-  server: { host: '127.0.0.1', port: 5273, strictPort: true },
-  preview: { host: '127.0.0.1', port: 5273, strictPort: true, headers: hostHeaders(loadEnv(mode, process.cwd())['VITE_SUPABASE_URL'] ?? '') },
-}));
+    server: { host: '127.0.0.1', port: 5273, strictPort: true },
+    preview: { host: '127.0.0.1', port: 5273, strictPort: true, headers },
+  };
+});

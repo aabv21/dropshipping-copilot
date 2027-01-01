@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(94);
+select plan(98);
 -- Whoever runs this may have connected Meta in the local database. All of it is undone at the end.
 delete from public.meta_links;
 
@@ -49,6 +49,11 @@ create function pg_temp.book(p_product uuid) returns text language sql as $$
 $$;
 create function pg_temp.lines() returns bigint language sql as $$ select count(*) from public.ledger_entries; $$;
 create function pg_temp.pending() returns text language sql as $$ select string_agg(coalesce(p.name, 'none') || ' ' || to_char(m.day, 'DD') || ' ' || m.main_minor, ', ' order by p.name, m.day) from public.meta_pending() m left join public.products p on p.id = m.product_id; $$;
+create function pg_temp.today() returns date language sql as $$ select (now() at time zone 'America/Bogota')::date $$;
+/** The days that Meta hasn't closed and says nothing of yet, counted from today. */
+create function pg_temp.waits() returns text language sql as $$
+  select string_agg(p.name || ' ' || (m.day - pg_temp.today()), ', ' order by p.name, m.day) from public.meta_pending() m join public.products p on p.id = m.product_id where m.main_minor = 0;
+$$;
 create function pg_temp.apart() returns text language sql as $$ select string_agg(to_char(m.day, 'DD') || ' ' || m.meta_minor || ' ' || m.noted_minor, ', ' order by m.day) from public.meta_apart() m; $$;
 create function pg_temp.totals(p_campaign text) returns text language sql as $$
   select string_agg(a.number || ': ' || coalesce(a.spent_minor || ' ' || a.contacts || ' ' || to_char(a.counted_on, 'DD'), '-'), ', ' order by a.number) from public.ads a where a.campaign_id = p_campaign::uuid;
@@ -224,6 +229,17 @@ select results_eq($$ select * from public.due_meta(10) $$, $$ select pg_temp.a()
 reset role;
 update public.entitlements set granted = false, granted_note = null;
 select pg_temp.set($$ asked_at = now() - interval '1 day' $$);
+-- Meta closes a day three hours after midnight. Until it is read again, what it hasn't said isn't for the person to write.
+set local role authenticated;
+select pg_temp.set(format($$ read_at = %L $$, (pg_temp.today()::timestamp - interval '1 hour') at time zone 'America/Bogota'));
+select is(pg_temp.waits(), 'Lámpara  de luna -1, Lámpara  de luna 0', 'after midnight, yesterday waits for Meta');
+select pg_temp.set(format($$ read_at = %L $$, (pg_temp.today()::timestamp + interval '4 hours') at time zone 'America/Bogota'));
+select is(pg_temp.waits(), 'Lámpara  de luna 0', 'once it is over, only today does');
+select pg_temp.set($$ read_at = now() - interval '3 days' $$);
+select is(pg_temp.waits(), null, 'with nothing read for days, they are for the person');
+select pg_temp.set($$ read_at = now(), trouble = 'key', trouble_at = now() $$);
+select is(pg_temp.waits(), null, 'and so they are when the key stopped');
+reset role;
 set local role service_role;
 select is_empty($$ select * from public.due_meta(10) $$, 'without Premium it isn''t read');
 select is(public.meta_turn(pg_temp.a(), 'read'), 'premium', 'nor when they ask');

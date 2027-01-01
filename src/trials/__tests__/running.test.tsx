@@ -216,6 +216,19 @@ test('what Meta says of today counts for the limit, and is said apart', async ()
   expect(screen.getByRole('link', { name: 'Parar la prueba' })).toBeVisible();
 });
 
+test('after midnight nobody is asked for a day that Meta has not closed yet', async () => {
+  const server = byMeta(0);
+  server.entries.pop();
+  server.metaPending = [{ product_id: VACUUM.id, day: '2026-12-22', main_minor: 0 }, { product_id: VACUUM.id, day: '2026-12-23', main_minor: 0 }];
+  open('/radar/p-vacuum');
+  await waitFor(async () => { expect(await how()).toContain('Lo que gastas lo dice Meta.'); });
+  expect(screen.queryByText('Faltan días por anotar')).toBeNull();
+  // Nothing is said of money that nobody spent, nor that it was zero: it isn't known yet.
+  const spent = (await card('¿Cuánto llevas gastado?')).text();
+  expect(spent).not.toContain('los dice Meta');
+  expect(spent).toContain('martes, 22 de diciembre: 2 pedidos, sin publicidad anotada');
+});
+
 test('today alone can reach the limit', async () => {
   byMeta(110_000);
   open('/radar/p-vacuum');

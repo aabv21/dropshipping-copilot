@@ -22,6 +22,8 @@ A web app that helps dropshipping sellers choose products, test them with a loss
 | `pnpm invite add\|remove\|list` | who may create an account |
 | `pnpm push:keys <contact>` | makes the keys of the notices on the phone, once, in `.env.push` |
 | `pnpm premium grant\|revoke <email>` | premium access given by the owner |
+| `pnpm app:publish [--dry-run]` | builds with `.env.publish` and puts the app on Cloudflare; only the owner runs it, except with `--dry-run` |
+| `pnpm data:copy [--local] [folder]` | keeps on the computer a copy of everyone's data, outside the repo |
 | `pnpm assistant on\|off\|status` | turns the assistant on, with the most it may cost in a month, or off |
 | `pnpm shop:notice <address> <key> <what>` | sends a made-up order of a shop to the local app |
 | `pnpm assistant:check` | tries the assistant with the real providers, the ads it writes with `--drafts`, or what it sees with `--photos <folder>`; it costs money, so it asks for `--spend` |

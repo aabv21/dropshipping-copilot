@@ -7,7 +7,8 @@ A static React app, built with Vite, that talks to a Supabase project of its own
 [Interactive page](diagrams/system-context.html) · [source](diagrams/system-context.json)
 
 - `src/`: the app. `src/main.tsx` mounts it, `src/app/routes.tsx` lists its screens, and each part has its own folder. See [`app.md`](app.md).
-- `src/sw.ts` and `scripts/offline-files.ts`: the copy of the app's files that opens with no connection.
+- `src/sw.ts` and `scripts/offline-files.ts`: the copy of the app's files that opens with no connection. It keeps all of them or none, because a host may answer with the page in place of a file it doesn't have yet.
+- `wrangler.jsonc`: how Cloudflare serves the app. Only files: no code of ours runs there.
 - `supabase/functions/_shared/`: money, budget, rate and profit rules, shared by the app and the server. They import nothing from outside. `kpis.ts` computes every figure the app shows about the business, `decision/` says whether a product is worth testing (see [`decision.md`](decision.md)), `lessons.ts` what the person taught the app, and `ask/` answers questions with what the other two compute.
 - `supabase/`: the database, its tests and the sign-in email. See [`database.md`](database.md).
 - `supabase/functions/send-push/`: sends to each phone the notices that are waiting. It is off until the owner makes its keys: see [`owner-runbook.md`](owner-runbook.md#turn-on-the-notices-of-the-phone).

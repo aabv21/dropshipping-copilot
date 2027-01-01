@@ -81,6 +81,12 @@ describe('while it is running', () => {
     expect(adsForTests(same, []).tests).toBe(40_000);
   });
 
+  test('a day that Meta has not closed yet is not for anyone to write', () => {
+    const waits = pendingEntries([{ product_id: VACUUM, day: '2026-12-04', main_minor: 0 }, { product_id: 'other', day: '2026-12-03', main_minor: 0 }]);
+    const seen = see({ started_on: '2026-12-02' }, [], [entry('ad_spend', 35_000), ...waits], costs, '2026-12-05');
+    expect(seen).toMatchObject({ spent: 35_000, unwritten: ['2026-12-03'] });
+  });
+
   test('with days nobody wrote, it is not said that it goes well', () => {
     const seen = see({ started_on: '2026-12-01' }, times(4, () => order('placed')), [entry('ad_spend', 35_000)], costs, '2026-12-05');
     expect(seen).toMatchObject({ unwritten: ['2026-12-01', '2026-12-03', '2026-12-04'], health: 'unwritten' });

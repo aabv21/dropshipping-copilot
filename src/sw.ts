@@ -10,10 +10,19 @@ const PREFIX = 'app-';
 const { version, files } = self.APP;
 const name = PREFIX + version;
 
-self.addEventListener('install', (event) => {
+/** All of them or none: with one missing, the app would open blank. If it fails, the browser tries again later. */
+async function keepFiles(): Promise<void> {
   // `reload` skips the browser's own cache, which could still hold the previous version.
-  event.waitUntil(caches.open(name).then((cache) => cache.addAll(files.map((file) => new Request(file, { cache: 'reload' })))));
-});
+  const answers = await Promise.all(files.map(async (file) => ({ file, answer: await fetch(new Request(file, { cache: 'reload' })) })));
+  for (const { file, answer } of answers) {
+    // While a version is being published, the host may not have a file yet, and it answers with the page as if it were that file.
+    if (!answer.ok || (file !== '/' && answer.headers.get('content-type')?.startsWith('text/html') === true)) throw new Error(`${file} isn't there yet`);
+  }
+  const cache = await caches.open(name);
+  await Promise.all(answers.map(({ file, answer }) => cache.put(file, answer)));
+}
+
+self.addEventListener('install', (event) => { event.waitUntil(keepFiles()); });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((old) => old.startsWith(PREFIX) && old !== name).map((old) => caches.delete(old)))));

@@ -7,7 +7,7 @@ export function offlineFiles(dir: string): { version: string; files: string[] } 
   const names = readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1).split(sep).join('/'))
-    .filter((name) => name !== 'sw.js' && !name.endsWith('.map'))
+    .filter((name) => name !== 'sw.js' && name !== '_headers' && !name.endsWith('.map'))
     .sort();
   const hash = createHash('sha256');
   for (const name of names) hash.update(name).update('\0').update(readFileSync(join(dir, name))).update('\0');
@@ -19,4 +19,9 @@ export function offlineFiles(dir: string): { version: string; files: string[] } 
 export function writeOfflineFiles(dir: string): void {
   const worker = join(dir, 'sw.js');
   writeFileSync(worker, `self.APP=${JSON.stringify(offlineFiles(dir))};\n${readFileSync(worker, 'utf8')}`);
+}
+
+/** Cloudflare sends with every file the headers of this one, and doesn't serve it. */
+export function writeHostHeaders(dir: string, headers: Readonly<Record<string, string>>): void {
+  writeFileSync(join(dir, '_headers'), ['/*', ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ''].join('\n'));
 }

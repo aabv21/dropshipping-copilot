@@ -120,44 +120,110 @@ To stop reading by itself: `delete from vault.secrets where name in ('meta_url',
 
 ## Publish it for the first time
 
-Nothing is published yet. In this order, because each step needs the one before. Steps 1 to 4 can't be checked locally, and step 5 checks them.
+Nothing is published yet. There are two parts. **Only for you** is free. **Before anyone else gets in** is what the law and other people need, and part of it costs money.
 
-### 1. The database
+Nobody has done these steps yet with real accounts: what could be tried on a computer was, and the last step checks the rest. If a page asks for a card, stop: none of the free plans below needs one.
 
-1. Create the project, in the country that the privacy page will say.
-2. `pnpm supabase link --project-ref <project>` and `pnpm supabase db push`.
-3. Wait for the first dollar rate, up to six hours, or ask for it in the SQL editor: `select private.sync_exchange_rates();`.
+### Only for you
 
-### 2. Who gets in
+| What | Where | Free up to |
+|---|---|---|
+| The data and the accounts | Supabase, plan Free | 500 MB. It has no backups: make them (see "Keep a copy of the data") |
+| The app's files | Cloudflare, plan Free | no limit of visits, at an address ending in `workers.dev` |
+| The button to sign in | Google | 100 people that you list one by one |
 
-- `hook_invited_only` turned on as the "before user created" hook. The migrations create the function, but the switch is a setting. Without it nobody uninvited gets in, but they read a generic error instead of "this email has no invitation".
+#### 1. The database
+
+1. Make an account in [Supabase](https://supabase.com), with an organization on the plan Free, and in it a project. Choose the closest region, because it can't be changed later: in South America it is São Paulo. Keep the database password in your password manager.
+2. In the terminal, from this repository:
+
+   ```bash
+   pnpm supabase login
+   pnpm supabase link --project-ref <project>   # the letters in the address of its page
+   pnpm supabase db push
+   ```
+
+3. Copy `.env.example` to `.env.publish`, which git ignores, and fill two lines:
+   - `VITE_SUPABASE_URL`: `https://<project>.supabase.co`, with nothing after it.
+   - `VITE_SUPABASE_ANON_KEY`: the **publishable** key, in Settings, API Keys. Never the secret one. The command of the next step refuses it.
+
+   The values are not for `.env.local` nor `.env.production.local`: the tests read those, and would run against your real data.
+
+#### 2. The app
+
+1. Make an account in [Cloudflare](https://dash.cloudflare.com), open Workers & Pages, and look at "Your subdomain". It is part of the address of the app and everyone can see it, so change it if it says something private.
+2. Let this computer publish, with the key in the system's keychain: `pnpm wrangler login --use-keyring`.
+3. Rehearse, and then publish. It prints the project first: read it.
+
+   ```bash
+   pnpm app:publish --dry-run
+   pnpm app:publish
+   ```
+
+It ends with the address, like `https://dropshipping-copilot.<your subdomain>.workers.dev`. The next step needs it. To publish a new version, the last command again; whoever has the app open is offered the update.
+
+#### 3. The way in
+
+The code by email needs an email service of its own: the one that comes with the plan Free only writes to the team, twice an hour, and its text can't be changed to carry the code. Until then, use the button of Google.
+
+1. **Supabase**, Authentication, URL Configuration: the address of the app as Site URL and in Redirect URLs, whole and with no slash at the end.
+2. **Supabase**, Authentication, Auth Hooks: turn on "Before User Created" with the function `public.hook_invited_only`. Without it nobody uninvited gets in either, but they read a general error in place of "this email has no invitation".
+3. **Google**, in [Google Auth Platform](https://console.cloud.google.com/auth), with a new project:
+   - Audience: External, and leave it in Testing. Add your own email as a test user: nobody else can use the button.
+   - Data access: only `openid`, the email and the profile. With nothing else, being in Testing doesn't sign you out every week.
+   - Clients: a new one, of type Web application. In "Authorized JavaScript origins", the address of the app. In "Authorized redirect URIs", the one that Supabase shows in Authentication, Providers, Google: `https://<project>.supabase.co/auth/v1/callback`.
+4. **Supabase**, Authentication, Providers, Google: turn it on with the client ID and the client secret. The button appears in the app by itself.
+5. Invite yourself, in the SQL editor of Supabase, with the email of that Google account in lowercase:
+
+   ```sql
+   insert into public.invitations (email, note) values ('you@example.com', 'me');
+   ```
+
+#### 4. Check it
+
+Open the address, sign in with Google, write an expense, close the app, and open it again: the expense is there. Then follow "Check it on real devices", below, except the rows about the code and about notices.
+
+The rate of the dollar comes by itself in up to six hours, or now, in the SQL editor: `select private.sync_exchange_rates();`.
+
+#### What to know from then on
+
+- **Without use it falls asleep.** Supabase pauses a free project that hardly anyone uses for seven days, and writes about a week before. Resume it from its page, within a year. It says that a few visits each day are enough.
+- **Nobody keeps a copy for you.** Make one every week, and always before `pnpm supabase db push`.
+- A new version of the app that changes the database needs both, in this order: `pnpm supabase db push`, then `pnpm app:publish`.
+
+### Before anyone else gets in
+
+#### Who gets in
+
 - In the email settings: **confirm the email, on** (without it, whoever knows an invited email gets in without proving it is theirs); a code of 6 digits, the only length the app accepts, that lasts one hour; and 60 seconds between emails, the wait the app shows.
-- An email service of its own, and the two email templates in `supabase/templates/`.
-- The address of the app in the sign-in service's list of allowed addresses.
-- Optional: Google sign-in, and Cloudflare Turnstile (`VITE_TURNSTILE_SITE_KEY` in the app, its secret in the sign-in service). The Google button appears by itself once it is on.
+- An email service of its own, which needs an address like `yourshop.com`, and the two email templates in `supabase/templates/`.
+- In Google, Audience: from Testing to production.
+- Optional: Cloudflare Turnstile (`VITE_TURNSTILE_SITE_KEY` in `.env.publish`, its secret in the sign-in service).
 
-### 3. What the person has to know
+#### What the person has to know
 
-- The privacy page (`src/privacy/`) read and approved by the owner, better with a lawyer. To check in it: who answers for the data, with their name; the country where the project keeps it; how long the backups of the hosting plan last, because the page says that deleting an account erases everything at once; and how each person agrees to it.
+- The privacy page (`src/privacy/`) read and approved by the owner, better with a lawyer. To check in it: who answers for the data, with their name; the country where the project keeps it; how long the backups of the hosting plan last, and the copies that you make, because the page says that deleting an account erases everything at once; and how each person agrees to it.
 - The terms of use (`src/privacy/TermsScreen.tsx`, `terms.*` in `src/i18n/`), read and approved the same way. To check in them: who offers the app, with their name; from what age it can be used; which law applies and where a complaint goes; and whether "as it is" is enough for people who pay, the day someone does.
 - `VITE_CONTACT_EMAIL` in the app: an address meant for this, because everyone sees it. The page shows whom to write to only when it is set.
 
-### 4. The app
+#### The host
 
-Any host of static files works, if its free plan allows a business. Build with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` of the project, plus the optional values above, and publish `dist/`. The host has to:
+An address in `workers.dev` is meant for personal projects. For other people, put the app at an address of your own, in the page of the app at Cloudflare. Then change it too in step 3 of the way in.
+
+Any other host of static files works, if its free plan allows a business. Build with `pnpm build --mode publish` and publish `dist/`. The host has to:
 
 - Use `https`. Without it there is no camera, no offline use and no notices.
 - Answer with `index.html` when an address isn't a file, like `/money`.
 - Never keep `index.html` and `sw.js` in a cache, or people stay on an old version.
-- Send with every file the headers of `hostHeaders`, in `vite.config.ts`, with the address of the project in `connect-src`. They stop a page from loading or sending anything elsewhere. `pnpm preview` sends them too, so the tests in a browser run with them.
+- Send with every file the headers of `hostHeaders`, in `vite.config.ts`. They stop a page from loading or sending anything elsewhere. The build writes them, with the address of the project, in `dist/_headers`, which Cloudflare reads. `pnpm preview` sends them too, so the tests in a browser run with them.
 
 For the notices of the phone, follow the section above.
 
-### 5. Compare the names of Meta
+### Compare the names of Meta
 
 Meta changes the names of its options, and nobody has compared these with its page yet. Open Meta's ads in Spanish, press "Crear", and follow **Ponlos en Meta** in the app with any product, without publishing. If a name is different, change it in `src/i18n/es.ts`: the ones that are picked start with `camp.meta.`, and the labels with `camp.put.`.
 
-### 6. Check it on real devices
+### Check it on real devices
 
 Invite yourself (`pnpm invite add`), and do this on an iPhone and on an Android phone. The automatic tests cover Chrome and the engine of Safari, but not a real phone: its camera, its notices and the app added to the home screen are only seen there.
 
@@ -175,3 +241,32 @@ Invite yourself (`pnpm invite add`), and do this on an iPhone and on an Android 
 | Delete the account, and sign in again | say that it has no invitation |
 
 Then invite the first person.
+
+## Keep a copy of the data
+
+```bash
+pnpm data:copy                 # of the linked project, in the folder dropshipping-copilot-copies of your user
+pnpm data:copy <folder>        # somewhere else, like an external disk
+```
+
+It needs Docker open. It ends by saying how much it kept, like `products 14, orders 230`: read it, and if something is missing, don't trust that copy. The file has everyone's emails and money, with no password: only your user can open it, and it never goes in the repository, which is public.
+
+It has everything that people wrote, with their photos and their accounts. Not in it, on purpose: open sessions, from where each one came in, and the keys of Shopify and Meta, which are locked with a key of the project that made them.
+
+Whoever deletes their account is still in the older copies. Delete the old ones: with the last four, a mistake from three weeks ago can still be undone.
+
+### Bring it back
+
+In a **new** project, with nobody in it yet. It fails without changing anything if those accounts are already there.
+
+1. Do step 1 of "Only for you" with the new project.
+2. In its page, press "Connect" and copy the connection string of the session pooler, without the password. `psql` asks for it, so it isn't kept in the history of the terminal:
+
+   ```bash
+   psql "<connection string>" --single-transaction -v ON_ERROR_STOP=1 -f <the copy>.sql
+   ```
+
+3. Do the way in (step 3) again with the new project, and publish the app again: its address is another one.
+4. Everyone signs in again. Whoever had a shop or Meta connected, connects it again. The assistant is off: turn it on if you used it.
+
+This was tried on the local database: emptied, brought back, and every table was the same. To rehearse it yourself, use `--local`.
