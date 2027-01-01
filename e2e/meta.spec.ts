@@ -115,7 +115,9 @@ test('the ads are connected, and what they spent enters the accounts once', asyn
 
 test('a key that ends, and one that stopped, say what to do', async ({ page }) => {
   const { id } = await withPremium(page);
-  const meta = madeUpMeta({ expires: Math.round(Date.now() / 1_000) + 3 * 86_400, accounts: [{ ...ACCOUNT, status: 3, ads: [PROMO] }] });
+  // With no test open, the first reading begins with the month: on the 1st, what was spent days ago is left out.
+  const promo = { ...PROMO, days: [{ day: dayAgo(0), spend: '7000', clicks: 40 }] };
+  const meta = madeUpMeta({ expires: Math.round(Date.now() / 1_000) + 3 * 86_400, accounts: [{ ...ACCOUNT, status: 3, ads: [promo] }] });
   await withMeta(page, meta);
   await page.goto('/more/meta/connect/2');
   await page.getByRole('textbox', { name: 'Clave' }).fill(KEY);
