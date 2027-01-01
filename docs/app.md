@@ -110,6 +110,7 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - When the file doesn't say which day an order arrived, it is the day of the order, and the screen says so.
 - Only pesos: a column that says another currency isn't read. NOTE: a report in dollars would need the rate of each day; until then, those are written by hand.
 - It saves in parts. If the connection drops, the screen says how many entered, and trying again finishes it.
+- A person has 500 products at most. With more new ones than fit, it says so where they are chosen, before looking at anything.
 - **What it shows before is what the database will do.** `useLook` sends the rows to `import_orders` with `p_look`, which brings them and takes them back. So the screen doesn't have a second version of those rules. It needs a connection.
 - **The file of Shopify** (`shopify.ts`) is recognized by its columns, so none is asked. It has a row for each product of an order, and the total is only in the first: it is shared by what each product costs, and adds up to the peso. An order in another currency is counted apart and left out. Shopify almost never knows what arrived, and the screen says so. `?how=shop` opens the way to get the file.
 - **The number of the shop** is what the file of Shopify, its notices and the file of a supplier have in common. With that column, the file of the supplier says how the sales that were already there ended, and what each parcel cost to send. [`database.md`](database.md#the-ledger) has the rules.
@@ -252,6 +253,7 @@ The voice belongs to the browser (`useDictation.ts`). What it hears is written i
 - A phone (`pointer: coarse`) opens its own camera app, through a file input with `capture`. A computer uses `getUserMedia`, asked for only when the button is pressed, and `Live` turns the camera off as soon as it isn't on the page.
 - Both can choose an image instead. On a computer it can be dropped: the file input covers the whole area.
 - `shrink()` draws the photo again at 480 pixels at most. That makes it small, and leaves behind what the camera wrote inside the file, like the place.
+- With 200 photos no more fit. The product is saved anyway, and the page says so and leads to it. A photo can be put or taken away later, where its details are changed: a product that was typed can have one too.
 - The photo of a product is read only on its page, and stays 5 minutes in memory: everything in memory is written to the device each time something changes.
 
 ## With no connection

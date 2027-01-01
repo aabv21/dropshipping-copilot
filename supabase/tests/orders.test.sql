@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(53);
+select plan(59);
 
 insert into public.invitations (email) values ('user-a@example.com'), ('user-b@example.com');
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
@@ -87,6 +87,19 @@ select lives_ok($$ select public.set_order_state('aaaaaaaa-1111-0000-0000-000000
 select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 2, 150000, '2025-12-03', null, 'delivered', '2025-12-04') $$, 'an order can be saved when it already arrived');
 select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 2, 150000, '2025-12-03', null, 'delivered', '2025-12-04') $$, 'and saving it again, after losing the answer, is not an error');
 select results_eq($$ select type, main_minor from public.ledger_entries where order_id = 'aaaaaaaa-1111-0000-0000-000000000002' $$, $$ values ('sale', 150000::bigint) $$, 'with one sale');
+
+-- A new one whose answer was lost can be sent again, even with something else. In this test every moment is the same one, so it is made older.
+select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 60000, '2025-12-03', null, 'shipped', '2025-12-03') $$, 'another one is saved');
+select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 65000, '2025-12-03', null, 'shipped', '2025-12-04') $$, 'and sent again with another price');
+reset role;
+update public.orders set created_at = created_at - interval '1 hour' where id = 'aaaaaaaa-1111-0000-0000-000000000004';
+set local role authenticated;
+select pg_temp.sign_in('11111111-1111-1111-1111-111111111111');
+select public.set_order_state('aaaaaaaa-1111-0000-0000-000000000004', 'delivered', '2025-12-08', 'shipped');
+select throws_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 60000, '2025-12-03', null, 'shipped', '2025-12-04') $$, 'P0001', 'already_saved', 'but not once it arrived');
+select results_eq($$ select o.state, o.delivered_on, e.main_minor from public.orders o join public.ledger_entries e on e.order_id = o.id where o.id = 'aaaaaaaa-1111-0000-0000-000000000004' $$, $$ values ('delivered', '2025-12-08'::date, 65000::bigint) $$, 'it stays where it was, and so does its sale');
+select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 65000, '2025-12-03', null, 'delivered', '2025-12-08') $$, 'the same that it says now is not an error');
+select lives_ok($$ select public.save_order('aaaaaaaa-1111-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 64000, '2025-12-03') $$, 'what it says can still be changed from its own page');
 
 select public.save_order('aaaaaaaa-1111-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 1, 50000, '2025-12-03', null, 'returned', '2025-12-09');
 select is_empty($$ select * from public.ledger_entries where order_id = 'aaaaaaaa-1111-0000-0000-000000000003' $$, 'an order that came back without being delivered was never income');

@@ -56,7 +56,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 
 | Function | What it does |
 |---|---|
-| `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product |
+| `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product. With a state it is a new one: sent again after it changed, it is refused with `already_saved` and stays as it is |
 | `set_order_state` | moves it, and the rest of its parcel: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
@@ -90,7 +90,7 @@ What the functions refuse, as the message of the error:
 
 | Message | Why |
 |---|---|
-| `already_saved` | that id was already used for something else: the first version is the one stored |
+| `already_saved` | that id was already used for something else, or the order changed since it was sent: what is stored stays |
 | `already_corrected` | the entry was corrected before; correct its replacement |
 | `too_many` | more than 200 orders in one call |
 | `too_many_products` | more than 500 products of one person |

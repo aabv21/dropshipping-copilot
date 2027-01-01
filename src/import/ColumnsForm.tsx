@@ -6,7 +6,7 @@ import { dayName, dayOf } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
 import { CheckForm, type Problem } from '../market/CheckForm.tsx';
 import { ProductPicker } from '../products/ProductPicker.tsx';
-import { type PickedProduct, type Product, useProducts } from '../products/useProducts.ts';
+import { type PickedProduct, type Product, PRODUCT_LIMIT, useProducts } from '../products/useProducts.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { type AdSpend, toAds } from './ads.ts';
 import { EXPENSES, type Field, FIELDS, guessColumns, type ImportKind, isForeign, isPersonal, KINDS, STATES } from './columns.ts';
@@ -77,7 +77,12 @@ export function ColumnsForm({ kind, table, onDone }: { kind: ImportKind; table: 
     const unsaid = asked.kinds.find(([word]) => meaningOf(word) === '');
     if (unsaid !== undefined) return { field: `kind-${unsaid[0]}`, text: t('import.missing.kinds') };
     const nameless = productsAsked.find(([word, text]) => { const { id, name: typed } = pickOf(word, text, products ?? []); return id === '' && (typed ?? '').trim() === ''; });
-    return nameless === undefined ? null : { field: picked.get('')?.name === '' ? 'name' : 'product', text: t('import.missing.product') };
+    if (nameless !== undefined) return { field: picked.get('')?.name === '' ? 'name' : 'product', text: t('import.missing.product') };
+    // Said here, where they are chosen: halfway through the file it would be too late.
+    const had = products?.length ?? 0;
+    const made = new Set(productsAsked.flatMap(([word, text]) => { const typed = pickOf(word, text, products ?? []).name; return typed === null || productLike(typed, products ?? [])?.isSame === true ? [] : [simple(typed)]; })).size;
+    const room = Math.max(0, PRODUCT_LIMIT - had);
+    return made <= room ? null : { text: t('import.full', { n: made, room, had, most: PRODUCT_LIMIT }) };
   };
 
   const save = async (): Promise<MessageKey | null> => {

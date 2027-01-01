@@ -12,6 +12,7 @@ import { TestScreen } from '../trials/TestScreen.tsx';
 import { type TestRow, useTests } from '../trials/useTests.ts';
 import { WrongSheet } from '../trials/WrongSheet.tsx';
 import { DataNotice } from '../ui/DataNotice.tsx';
+import { FilePicker } from '../ui/FilePicker.tsx';
 import { focusHere } from '../ui/focusHere.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
@@ -24,28 +25,40 @@ import { MessageSheet } from './MessageSheet.tsx';
 import { isMoney, MoneyCard } from './Money.tsx';
 import { NumbersSheet } from './NumbersSheet.tsx';
 import { PermitCard } from './Permit.tsx';
+import { shrink } from './photo.ts';
 import { stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
 import { type Judging, useJudge } from './useJudge.ts';
 import { isSettled } from './useOwnFigures.ts';
 import { usePhoto, useWritePhoto } from './usePhoto.ts';
 
-/** The photo of a product, where it can be taken away. */
+/** The photo of a product, where it can be put and taken away. */
 function Photo({ id, image }: { id: string; image: string | null }) {
   const { t } = useI18n();
-  const { removePhoto } = useWritePhoto();
+  const { savePhoto, removePhoto } = useWritePhoto();
   const { busy, error, run } = useTask<MessageKey>();
-  const [isGone, setIsGone] = useState(false);
-  if (image === null) return isGone && <p ref={focusHere} tabIndex={-1}>{t('camera.removed')}</p>;
+  /** Whether something was just done here: the button that did it is gone, and the focus goes to what took its place. */
+  const [isDone, setIsDone] = useState(false);
+  const change = (write: () => Promise<MessageKey | null>) => {
+    void run(async () => {
+      const failure = await write();
+      setIsDone(failure === null);
+      return failure;
+    });
+  };
+  const put = async (file: File) => {
+    const small = await shrink(file).catch(() => null);
+    return small === null ? 'camera.wrong' : savePhoto(id, small);
+  };
   return (
     <div className="said">
-      <img className="shot" src={image} alt={t('camera.yours')} />
+      {image !== null && <img className="shot" src={image} alt={t('camera.yours')} />}
+      {image === null && isDone && <p ref={focusHere} tabIndex={-1}>{t('camera.removed')}</p>}
       {error !== null && <p className="neg" role="alert">{t(error)}</p>}
-      <div className="actions"><button type="button" className="btn" aria-disabled={busy} onClick={() => { void run(async () => {
-        const failure = await removePhoto(id);
-        setIsGone(failure === null);
-        return failure;
-      }); }}>{t('camera.remove')}</button></div>
+      <div className="actions">
+        {image === null ? <FilePicker className="btn" accept="image/*" onTake={(file) => { change(() => put(file)); }}><Icon name="camera" />{t('camera.put')}</FilePicker>
+          : <button ref={isDone ? focusHere : undefined} type="button" className="btn" aria-disabled={busy} onClick={() => { change(() => removePhoto(id)); }}>{t('camera.remove')}</button>}
+      </div>
     </div>
   );
 }
@@ -81,7 +94,7 @@ function Checked({ check, last, judging: { judge, own, learnedOf, without }, tes
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { describe } = useWriteCheck();
-  const { data: photo = null } = usePhoto(check.id);
+  const { data: photo } = usePhoto(check.id);
   const { data: profile } = useProfile();
   const answer = useRef<HTMLHeadingElement>(null);
   const verdict = judge(check);
@@ -126,7 +139,7 @@ function Checked({ check, last, judging: { judge, own, learnedOf, without }, tes
             if (failure === null) close();
             return failure;
           }} />
-          <Photo id={check.id} image={photo} />
+          {photo !== undefined && <Photo id={check.id} image={photo} />}
         </Sheet>
       )}
     </>

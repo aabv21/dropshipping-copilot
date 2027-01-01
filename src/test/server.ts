@@ -186,12 +186,19 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     enterSale(sale);
     return done();
   };
+  /** Each new order as it was when it was sent, to know whether something changed it since. */
+  const asSent = new Map<string, string>();
   const saveOrder = (args: OrderArgs) => {
     const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null, campaign_id: args.p_campaign ?? null, ad_number: args.p_ad ?? null };
     let order = server.orders.find(({ id }) => id === args.p_id);
+    if (args.p_state !== undefined && order !== undefined && JSON.stringify(order) !== asSent.get(args.p_id)) return refused('already_saved');
     if (order === undefined) server.orders.push(order = orderRow({ id: args.p_id }));
     Object.assign(order, said);
-    if (args.p_state !== undefined) return moveOrder(args.p_id, args.p_state as OrderRow['state'], args.p_state_day ?? '');
+    if (args.p_state !== undefined) {
+      const moved = moveOrder(args.p_id, args.p_state as OrderRow['state'], args.p_state_day ?? '');
+      asSent.set(args.p_id, JSON.stringify(order));
+      return moved;
+    }
     syncOrder(order);
     return done();
   };

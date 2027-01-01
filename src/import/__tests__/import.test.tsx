@@ -128,6 +128,22 @@ test('asks what it doesn\'t know, and what a column is can be changed', async ()
   expect(screen.getByRole('combobox', { name: 'OFICINA' })).toHaveDisplayValue('No traerlos');
 });
 
+test.each(['orders', 'expenses'] as const)('%s with more new products than fit: it says so where they are chosen', async (kind) => {
+  const server = fakeServer(profile);
+  server.products = Array.from({ length: 499 }, (_, index) => ({ id: `p-${String(index)}`, name: `Objeto ${String(index)}` }));
+  open('/ledger/import');
+  if (kind === 'expenses') await userEvent.click(await screen.findByRole('radio', { name: 'Gastos' }));
+  await choose(kind === 'orders' ? csv(line(1, { day: '23/12/2026' }), line(2, { day: '23/12/2026', product: 'Taza que mezcla sola' }))
+    : new File(['FECHA;TIPO;PRODUCTO;VALOR\n23/12/2026;Publicidad;Rodillo quitapelos;5000\n23/12/2026;Publicidad;Taza que mezcla sola;6000'], 'gastos.csv'));
+  await press('Seguir');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Productos nuevos que crearía el archivo: 2. Te queda lugar para 1: ya tienes 499, y lo máximo son 500. Elige uno de los tuyos para los que ya tengas.');
+  expect(server.calls.filter(({ method }) => method === 'POST')).toEqual([]);
+  // One of them is one that is there already, and then it fits.
+  await pick('Taza que mezcla sola', 'Objeto 7');
+  await press('Seguir');
+  expect(await screen.findByText('Se crea 1 producto: Rodillo quitapelos.')).toBeVisible();
+});
+
 test('expenses: what each one was, and in which product', async () => {
   const server = fakeServer(profile);
   server.products.push({ id: 'p-1', name: 'Rodillo quitapelos' });
