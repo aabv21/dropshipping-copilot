@@ -42,25 +42,26 @@ export function Margin({ figures: { margin } }: { figures: Kpis }) {
   );
 }
 
-/** With `ofProduct`, the figures are of one product, and what was recorded for the whole business isn't in them. */
-interface Shown { figures: Kpis; ofProduct?: boolean }
+/** With `of`, the figures are of only that, and what was recorded for the rest of the business isn't in them. */
+export type Part = 'product' | 'campaign' | undefined;
+interface Shown { figures: Kpis; of?: Part }
 
 /** With `early`, no order has ended yet: what each hour leaves can't be known, only how many there are. */
-export function PerHour({ figures: { perHour, minutes }, early = false, ofProduct = false }: Shown & { early?: boolean }) {
+export function PerHour({ figures: { perHour, minutes }, early = false, of }: Shown & { early?: boolean }) {
   const { locale, t } = useI18n();
   const { pesos } = useFormats();
   return (
     <Figure name={t('num.hour')} value={perHour === null || early ? null : pesos(perHour)}>
-      <What>{minutes === 0 ? t(ofProduct ? 'num.hour.missing.product' : 'num.hour.missing') : t('num.hour.what', { time: durationName(minutes, locale) })}{early && minutes > 0 && ` ${t('num.first')}`}</What>
+      <What>{minutes === 0 ? t(of === undefined ? 'num.hour.missing' : `num.hour.missing.${of}`) : t('num.hour.what', { time: durationName(minutes, locale) })}{early && minutes > 0 && ` ${t('num.first')}`}</What>
       <div className="actions"><TimeLink /></div>
     </Figure>
   );
 }
 
-export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, ofProduct = false }: Shown) {
+export function AdsPerOrder({ figures: { adsPerOrder, breakEvenAds, parts }, of }: Shown) {
   const { t } = useI18n();
   const { pesos } = useFormats();
-  if (parts.ads === 0) return <Figure name={t('num.ads')} value={null}><What>{t(ofProduct ? 'num.ads.zero.product' : 'num.ads.zero')}</What></Figure>;
+  if (parts.ads === 0) return <Figure name={t('num.ads')} value={null}><What>{t(of === undefined ? 'num.ads.zero' : `num.ads.zero.${of}`)}</What></Figure>;
   if (adsPerOrder === null) return <Figure name={t('num.ads')} value={null}><What>{t('num.ads.missing', { amount: pesos(parts.ads) })}</What></Figure>;
   const hasLimit = breakEvenAds !== null && breakEvenAds > 0;
   return (

@@ -39,9 +39,13 @@ test('the ads of a product, from what it does to turning off the one that doesn�
   await checkScreen(page, 'when to stop the ads');
   await page.getByRole('button', { name: 'Seguir' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Ponlos en Meta' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Publícalos', exact: true })).toBeFocused();
   await expect(page.getByText('Hola, me interesa: Lámpara de luna (anuncio 1)')).toBeVisible();
   await checkScreen(page, 'what to put in Meta');
+  await page.getByRole('link', { name: 'En TikTok' }).click();
+  await expect(page.getByText(/entre los 3 no pases de \$\s210\.000/)).toBeVisible();
+  await checkScreen(page, 'what to put in TikTok');
+  await page.getByRole('link', { name: 'En Meta' }).click();
   await page.getByRole('link', { name: 'Ya los publiqué' }).click();
   await expect(page.getByLabel('¿Qué día empezaron a salir?')).toHaveValue(dayAgo(0));
   await checkScreen(page, 'the test of the ads begins');

@@ -51,6 +51,28 @@ test('Home and Numbers tell the same story, down to the entries behind a bar', a
   await checkScreen(page, 'home with sales');
 });
 
+test('one campaign has its own figures, and its bars open only its entries', async ({ page }) => {
+  const { id: user_id } = await arriveSignedIn(page, 'Paz');
+  await sell(user_id);
+  const { data: brush } = await admin.from('products').select('id').eq('user_id', user_id).eq('name', 'Cepillo de vapor para ropa').single().throwOnError();
+  // Six orders were placed from that day to this one, and the ads of before aren't its own.
+  await admin.from('product_tests').insert({ id: crypto.randomUUID(), user_id, product_id: brush.id, loss_limit: 210_000, daily: 35_000, started_on: daysAgo(9), verdict: 'test', snapshot: {} }).throwOnError();
+  await page.goto('/ledger/numbers');
+  await page.getByLabel('Producto').selectOption('Cepillo de vapor para ropa');
+  await page.getByLabel('Campaña').selectOption({ index: 1 });
+  const won = page.locator('section', { has: page.getByRole('heading', { name: '¿Gané?' }) });
+  await expect(won).toContainText('de esta campaña');
+  await checkScreen(page, 'the numbers of a campaign');
+
+  const bar = page.getByRole('list', { name: 'Ganancia por semana' }).getByRole('link').last();
+  const said = (await bar.getAttribute('data-tip'))?.replace(/\D/g, '');
+  await bar.click();
+  await expect(page).toHaveURL(/campaign=/);
+  await expect(page.getByText(/Cepillo de vapor para ropa\. Campaña del/)).toBeVisible();
+  const left = await page.getByRole('row', { name: /^Te quedó/ }).textContent();
+  expect(left?.replace(/\D/g, '')).toBe(said);
+});
+
 test('with little data, both say what is missing', async ({ page }) => {
   const { id } = await arriveSignedIn(page, 'Leo');
   await admin.from('ledger_entries').insert([{ id: crypto.randomUUID(), user_id: id, type: 'ad_spend', day: daysAgo(0), amount_minor: 124_000, currency: 'COP', main_minor: 124_000 }]).throwOnError();

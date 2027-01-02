@@ -73,18 +73,25 @@ const daysFrom = (from: string, to: string) => Array.from({ length: Math.max(0, 
 const sum = (entries: readonly Entry[]) => entries.reduce((total, { main_minor }) => total + main_minor, 0);
 
 /**
- * What a test has spent and left. An order counts for the test it was placed in, and so does all it costs, whenever it is paid. A cost
- * with no order counts on the days of the test. `tests` are the others of the person: a day shared by two is of the last one that began.
+ * What is of a test, among everything of the person. An order counts for the test it was placed in, and so does all it costs, whenever it is
+ * paid. A cost with no order counts on the days of the test. `tests` are the others of the person: a day shared by two is of the last one
+ * that began. `orders` needs all those of the product since the test began.
  */
-export function testFigures(test: Test, { entries, orders, costs, today, tests = [] }: { entries: readonly TestEntry[]; orders: readonly TestOrder[]; costs: Costs; today: string; tests?: readonly Test[] }): TestFigures {
-  const { id, product_id: product, started_on: from, stopped_on: to, ads_complete_to: complete } = test;
+export function ofTest({ product_id: product, started_on: from, stopped_on: to }: Pick<Test, 'product_id' | 'started_on' | 'stopped_on'>, orders: readonly Pick<TestOrder, 'id' | 'product_id' | 'placed_on'>[], tests: readonly Pick<Test, 'product_id' | 'started_on'>[] = []) {
   const later = tests.filter((other) => other.product_id === product && other.started_on > from).map((other) => other.started_on);
   const within = (day: string) => day >= from && (to === null || day <= to) && later.every((next) => day < next);
+  const isOrder = (order: Pick<TestOrder, 'product_id' | 'placed_on'>) => order.product_id === product && within(order.placed_on);
+  const ids = new Set(orders.filter(isOrder).map(({ id }) => id));
+  const isEntry = ({ product_id, order_id = null, day }: { product_id: string | null; order_id?: string | null; day: string }) => (order_id === null ? product_id === product && within(day) : ids.has(order_id));
+  return { within, isOrder, isEntry };
+}
 
-  const mine = orders.filter((order) => order.product_id === product && within(order.placed_on));
-  const placed = mine.filter(({ state }) => state !== 'cancelled');
-  const ids = new Set(mine.map(({ id }) => id));
-  const counted = entries.filter(({ product_id, order_id, day }) => (order_id === null ? product_id === product && within(day) : ids.has(order_id)));
+/** What a test has spent and left, of what `ofTest` says is its own. */
+export function testFigures(test: Test, { entries, orders, costs, today, tests = [] }: { entries: readonly TestEntry[]; orders: readonly TestOrder[]; costs: Costs; today: string; tests?: readonly Test[] }): TestFigures {
+  const { id, started_on: from, stopped_on: to, ads_complete_to: complete } = test;
+  const { within, isOrder, isEntry } = ofTest(test, orders, tests);
+  const placed = orders.filter((order) => isOrder(order) && order.state !== 'cancelled');
+  const counted = entries.filter(isEntry);
 
   const totals: Record<EntryGroup, number> = { income: 0, product: 0, shipping: 0, fees: 0, ads: 0, other: 0 };
   const days = new Map<string, { spent: number; orders: number }>();

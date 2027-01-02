@@ -73,8 +73,9 @@ Home and Numbers show the same figures, from the same `kpis()`, and nothing is a
 - The most that ads can cost per order is what a finished order leaves before ads. It counts sales only, and leaves out the costs of orders still on their way. It needs 20 finished orders, and at most half as many still open: a cost that names no order may be of one of those.
 - A month under way is compared with the same days of the one before. Against the whole month, every month would start by looking bad.
 - `aroundMonth()` is what both read for a month: three months, the same days all month long. The copy on the device is then still the one asked for the day after, with no connection.
-- In the weeks chart, profit and loss share one scale. Every bar is a link to its entries (`/ledger?week=2026-12-14`), and the same data is in a table below.
+- In the weeks chart, profit and loss share one scale. Every bar is a link to its entries (`/ledger?week=2026-12-14`), with the product and the campaign that were chosen, and the same data is in a table below.
 - With one product chosen, its figures leave out the costs that belong to no product, and the screen says how much that is. The list of all of them shows those apart, so it adds up to the total.
+- **With one campaign chosen** (`?campaign=`, the id of its test), only what is of that test counts: `ofTest()`, the same rule that says how a test went. An order is of the test it was placed in, and so is all it costs, whenever it is paid; a cost or some time with no order counts on the days of the test. Choosing it also chooses its days, up to 30 after it stopped, because in another period most of it would be missing. The days can be changed afterwards. An id that isn't of that product is ignored.
 
 ### Time
 
@@ -168,15 +169,16 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - **Leaving is what saves** (`useLeaving.ts`): going on, going back or opening another part. If it can't be saved, the screen stays and says so, and the second time it lets go. An empty text is never saved.
 - **The assistant can write another version** (`DraftSheet.tsx`, `Drafts.tsx`), if the owner turned it on. The sheet says what is sent, to whom, and how many times are left. What comes is shown apart from theirs, with a dotted border, until they use it, change it or refuse it. It is kept on the device (`useDrafts.ts`), because there are few a month: leaving the page or closing the app loses nothing. How it is checked is in [`architecture.md`](architecture.md#the-ads-of-a-product).
 - "This isn't right" on one of those keeps what it said in `corrections`, and that one isn't used.
-- **The warnings** (`review.ts`) are known words and phrases that Meta or the law may not allow. They warn and never stop anyone: the final decision about an ad is Meta's.
+- **The warnings** (`review.ts`) are known words and phrases that Meta or the law may not allow. They warn and never stop anyone: the final decision about an ad is Meta's or TikTok's.
 - **When to stop** uses the same figures that later look at the test (`stopTestAt`, `stopAdAt`), so what is said before is what happens after. Without the numbers of the product there is only the limit. A rule that asks for more than the limit isn't said: the limit comes first.
 - **Publishing is by hand** (`guide.ts`, `PublishStep.tsx`): what is typed in Meta can be copied, and what is picked there is only said. The names of Meta's options are in the catalogs, under `camp.meta.*`, because Meta changes them. The budget is a total with an end date: Meta doesn't charge more than a total.
+- **The guide for TikTok** (`?step=4&on=tiktok`) is for "Promote", in its phone app. Its page for ads asks for more than 20 dollars a day and, for WhatsApp, for a number connected to a paid service. Each video is promoted and paid for by itself, so `promotionsFrom()` shares the limit among them, and says to check before paying that together they don't go over it. TikTok doesn't say the minimum it asks for, or in which countries it offers each goal, so the screen doesn't either: it says what to do if it asks for more, or if the option isn't there. Its first message doesn't say which video it came from, so the person has to ask. What was spent there is written by hand.
 - **"I published them"** saves the three ads as they are and starts the test with the id of the campaign. From then on they are what was published, whatever the answers or the price say later, and the next ads of that product start clean.
 - The texts of the ads are always in Spanish, whatever the language of the app: they are for the customers.
 
 ### Which ad sells
 
-`/radar/:id/results` compares the ads of a test (`AdsTab.tsx`) with what each one spent, which Meta knows, and its orders, which the app knows. The rules are in `_shared/campaign/compare.ts`; Home, the page of the test and the assistant say the same, through `adviceOf()`.
+`/radar/:id/results` compares the ads of a test (`AdsTab.tsx`) with what each one spent, which Meta or TikTok knows, and its orders, which the app knows. The rules are in `_shared/campaign/compare.ts`; Home, the page of the test and the assistant say the same, through `adviceOf()`.
 
 - **The best one** has three orders or more, at a cost that pays off. **One to turn off** has spent at least what two orders may cost, and more than what its own orders pay for; never before a quarter of the limit, shared by the ads. The only one still on is judged by the rule of the whole test. **One that was turned off and pays off** with the orders written since goes on again, unless the test is at its limit or going badly.
 - **Orders that don't say their ad** are asked about first, if they could change the answer. Every order asks which ad it came from while that product has ads out; not knowing is an answer. The first message of the customer has the number of the ad.
@@ -219,6 +221,7 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 
 - The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
 - **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, with what only Meta has told of today, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
+- **From five products on, the list can be filtered** by kind, by price and by how solid the data is (`filters.ts`). The filters are in the address (`?kind=`, `?price=`, `?data=`), so coming back from a product finds the same list. They only hide: "For you now" still marks the best of all of them, and the count on the tab is of all of them.
 - A product with a test leaves the list: it isn't one more to go for. The tests have their own list, the most urgent first, and Home has the ones that aren't over.
 - How often the app is right counts only the tests it advised, once 10 of them have won or lost.
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.

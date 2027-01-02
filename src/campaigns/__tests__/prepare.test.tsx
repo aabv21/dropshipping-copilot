@@ -153,7 +153,7 @@ test('an ad with something to look at again says it while it is written, once, a
   expect(told).toHaveTextContent('Revisa 2 cosas antes de publicarlo');
   expect(found.getByRole('heading', { name: '«Cura el insomnio»' })).toBeVisible();
   expect(found.getByRole('heading', { name: '«solo hoy»' })).toBeVisible();
-  expect(found.text()).toContain('La decisión final sobre un anuncio es de Meta.');
+  expect(found.text()).toContain('La decisión final sobre un anuncio es de Meta o de TikTok.');
   await press('Guardar');
   await title('Tres formas de contarlo');
   expect(server.campaigns[0]?.ads).toMatchObject([{ text: 'Cura el insomnio, solo hoy.' }]);

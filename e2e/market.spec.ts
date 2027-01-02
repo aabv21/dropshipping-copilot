@@ -109,7 +109,7 @@ test('with several products, the list says which to go for, and one put aside ca
   const costs = { price: 119_900, cost: 27_000, fees: 4_800, shipping: 14_600, back: 9_000, arrives: 70 };
   for (const [name, check, offers] of [
     ['Aspiradora para carro', { ...answers, ...costs }, 14], ['Mini impresora térmica', { ...answers, ...costs, cost: 60_000 }, 60],
-    ['Corrector de postura', { ...answers, q_permit: 'yes' }, 200], ['Rodillo quitapelos para mascotas', {}, null],
+    ['Corrector de postura', { ...answers, q_permit: 'yes' }, 200], ['Rodillo quitapelos para mascotas', {}, null], ['Lámpara de luna', {}, null],
   ] as const) {
     const product_id = crypto.randomUUID();
     await admin.from('products').insert({ id: product_id, user_id, name }).throwOnError();
@@ -124,16 +124,25 @@ test('with several products, the list says which to go for, and one put aside ca
 
   await page.goto('/radar');
   const names = page.getByRole('main').getByRole('listitem').getByRole('heading', { level: 3 });
-  await expect(names).toHaveText(['Aspiradora para carro', 'Mini impresora térmica', 'Corrector de postura', 'Rodillo quitapelos para mascotas']);
+  await expect(names).toHaveText(['Aspiradora para carro', 'Mini impresora térmica', 'Corrector de postura', 'Lámpara de luna', 'Rodillo quitapelos para mascotas']);
   await expect(page.getByText('Para ti ahora')).toHaveCount(1);
   await checkScreen(page, 'the radar with several products');
+  await page.getByLabel('Precio').selectOption('high');
+  await expect(names).toHaveText(['Aspiradora para carro', 'Mini impresora térmica']);
+  // Coming back from a product finds the same list.
+  await page.getByRole('link', { name: 'Mini impresora térmica', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mini impresora térmica' })).toBeVisible();
+  await page.goBack();
+  await expect(names).toHaveCount(2);
+  await checkScreen(page, 'the radar with a filter');
+  await page.getByRole('button', { name: 'Quitar los filtros' }).click();
 
   await page.getByRole('link', { name: 'Corrector de postura', exact: true }).click();
   await page.getByRole('link', { name: 'No me interesa' }).click();
   await page.getByRole('radio', { name: 'No consigo proveedor' }).check();
   await checkScreen(page, 'why it is not for the person');
   await page.getByRole('button', { name: 'Pasarlo a Descartados' }).click();
-  await expect(names).toHaveCount(3);
+  await expect(names).toHaveCount(4);
 
   // Read again from the database, the reason is still there.
   await page.goto('/radar?list=dismissed');
@@ -141,6 +150,6 @@ test('with several products, the list says which to go for, and one put aside ca
   await checkScreen(page, 'the dismissed products');
   await page.getByRole('button', { name: 'Traer de vuelta: Corrector de postura' }).click();
   await expect(page.getByRole('heading', { name: 'Descartados' })).toBeFocused();
-  await page.getByRole('link', { name: 'Tus productos (4)' }).click();
-  await expect(names).toHaveCount(4);
+  await page.getByRole('link', { name: 'Tus productos (5)' }).click();
+  await expect(names).toHaveCount(5);
 });

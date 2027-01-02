@@ -123,6 +123,7 @@ function Which({ tested, campaign, open }: { tested: Tested; campaign: CampaignR
               <div className="actions"><OutLink to={ADS_PAGES.meta} look="primary">{t('went.again.meta')}</OutLink>{turned(ad, true)}</div>
             </div>
           ))}
+          {stop.length + again.length > 0 && <p className="muted small">{t('camp.tiktok.panel')}</p>}
         </>
       )}
     </section>

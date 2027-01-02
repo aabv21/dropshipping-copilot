@@ -26,7 +26,7 @@ test('each thing to write in Meta is copied as it is, in the order that Meta ask
   ready();
   userEvent.setup();
   open('/radar/p-lamp/ads');
-  await title('Ponlos en Meta');
+  await title('Publícalos');
   expect(screen.getByText('Paso 4 de 4')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Abrir Meta' })).toHaveAttribute('href', 'https://adsmanager.facebook.com/');
   const page = plain(screen.getByRole('main').textContent);
@@ -51,7 +51,7 @@ test('when the browser does not let it copy, the text is left selected to copy i
   ready();
   userEvent.setup();
   open('/radar/p-lamp/ads');
-  await title('Ponlos en Meta');
+  await title('Publícalos');
   vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('not allowed'));
   await press('Copiar: Nombre de la campaña');
   expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo copiar.');
@@ -61,7 +61,7 @@ test('when the browser does not let it copy, the text is left selected to copy i
 test('an ad left out is not there, and with a shop there are no messages', async () => {
   ready({ channel: 'shop', ads: [adRow({ number: 3, angle: 'trust', used: false })] });
   open('/radar/p-lamp/ads');
-  await title('Ponlos en Meta');
+  await title('Publícalos');
   const page = plain(screen.getByRole('main').textContent);
   expect(page).toContain('Ventas');
   expect(page).toContain('Crea los dos anuncios');
@@ -69,6 +69,45 @@ test('an ad left out is not there, and with a shop there are no messages', async
   expect(page).not.toContain('Primer mensaje');
   expect(page).not.toContain('Para WhatsApp');
   expect(page).toContain('El enlace');
+});
+
+test('in TikTok each video is promoted by itself, and among them they never go over the limit', async () => {
+  ready();
+  userEvent.setup();
+  const router = open('/radar/p-lamp/ads');
+  await title('Publícalos');
+  await userEvent.click(screen.getByRole('link', { name: 'En TikTok' }));
+  await title('Publícalos');
+  expect(screen.getByRole('link', { name: 'En TikTok' })).toHaveAttribute('aria-current', 'page');
+  const page = plain(screen.getByRole('main').textContent);
+  for (const said of ['Publica un video por cada anuncio', '«Promocionar»', 'Conseguir clientes potenciales', 'Otras aplicaciones de mensajería', '$ 70.000', '6 días', 'mira que entre los 3 no pases de $ 210.000', 'Colombia', 'queda como saldo en TikTok', 'TikTok no ofrece WhatsApp en todas las cuentas.', 'Toca «Pagar».', '«Crea tu propia versión»', 'De 18 años en adelante']) expect(page).toContain(said);
+  expect(page).not.toContain('píxel');
+  expect(page).not.toContain('Primer mensaje');
+  for (const [button, value] of [
+    ['Copiar: Texto escrito sobre el video 2', 'Lámpara de luna por $ 99.900'],
+    ['Copiar: Descripción del video 2', 'Con un toque pasa de blanco a naranja. Da una luz suave para la noche y se carga con cable. Pagas cuando te llega.'],
+    ['Copiar: Presupuesto de cada video', '70000'],
+  ] as const) {
+    await userEvent.click(screen.getByRole('button', { name: button, hidden: true }));
+    await waitFor(async () => { await expect(navigator.clipboard.readText()).resolves.toBe(value); });
+  }
+
+  // Saying that they are out, or closing it, doesn't change the place.
+  await userEvent.click(screen.getByRole('link', { name: 'Ya los publiqué' }));
+  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Empezar la prueba' })).getByRole('button', { name: 'Cerrar' }));
+  expect(router.state.location.search).toBe('?step=4&on=tiktok');
+});
+
+test('in TikTok, with a shop they go to its page, and with one video there is nothing to share out', async () => {
+  ready({ channel: 'shop', ads: [adRow({ number: 2, angle: 'seen', used: false }), adRow({ number: 3, angle: 'trust', used: false })] });
+  open('/radar/p-lamp/ads?step=4&on=tiktok');
+  await title('Publícalos');
+  const page = plain(screen.getByRole('main').textContent);
+  expect(page).toContain('Más visitas a tu página web');
+  expect(page).toContain('Publica el video');
+  expect(page).toContain('mira que no pase de $ 210.000');
+  expect(page).not.toContain('Para WhatsApp');
+  expect(page).not.toContain('mensajería');
 });
 
 test('publishing them starts the test on the day they came out, once, and the ads stay as they were published', async () => {
@@ -138,7 +177,7 @@ test('with another test under way it says which, and with an answer that is not 
 test('an ad of the person that says another price is told before publishing it', async () => {
   ready({ ads: [adRow({ number: 1, text: 'Hoy por $ 89.900.' })] });
   open('/radar/p-lamp/ads');
-  await title('Ponlos en Meta');
+  await title('Publícalos');
   const said = 'Dice $ 89.900, y el producto cuesta $ 99.900.';
   expect(plain(screen.getByRole('main').textContent)).toContain(said);
   await userEvent.click(screen.getByRole('link', { name: 'Cambiar los anuncios' }));

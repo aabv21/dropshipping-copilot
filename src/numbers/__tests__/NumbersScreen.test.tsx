@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { BRUSH, CABLES, december } from '../../test/december.ts';
 import { profile } from '../../test/profile.ts';
 import { arrive, card, open, plain } from '../../test/screen.tsx';
-import { entryRow, fakeServer, orderRow } from '../../test/server.ts';
+import { entryRow, fakeServer, orderRow, testRow } from '../../test/server.ts';
 
 beforeEach(arrive);
 afterEach(() => {
@@ -100,6 +100,63 @@ test('one product says which costs are not in its figures, and does not deny the
   expect(won.text()).toContain('Lo que entró menos lo que salió de este producto. No incluye $ 466.000 que no son de un solo producto.');
   expect(won.text()).toContain('No has registrado tiempo para este producto.');
   expect((await card('¿La publicidad se paga sola?')).text()).toContain('No has registrado publicidad para este producto.');
+});
+
+/** A test of the brush that is over, with an order that arrived later, and an order of before that arrived in its days. */
+function campaigns() {
+  const own = orderRow({ state: 'delivered', placed_on: '2026-12-11', delivered_on: '2026-12-20' });
+  const before = orderRow({ state: 'delivered', placed_on: '2026-12-02', delivered_on: '2026-12-11' });
+  const of = { product_id: BRUSH.id };
+  const server = numbers({ orders: [own, before], entries: [
+    entryRow({ ...of, type: 'sale', day: '2026-12-20', amount_minor: 89_900, order_id: own.id }), entryRow({ ...of, type: 'product_cost', day: '2026-12-20', amount_minor: 20_000, order_id: own.id }),
+    entryRow({ ...of, type: 'sale', day: '2026-12-11', amount_minor: 50_000, order_id: before.id }),
+    entryRow({ ...of, day: '2026-12-11', amount_minor: 30_000 }), entryRow({ ...of, day: '2026-12-20', amount_minor: 7_000 }),
+  ] });
+  server.tests = [testRow({ id: 'brush-2', ...of, started_on: '2026-12-10', stopped_on: '2026-12-12' }), testRow({ id: 'brush-1', ...of, started_on: '2025-11-03', stopped_on: '2025-11-08' })];
+  return server;
+}
+
+test('one campaign at a time: what its orders left whenever it was, its days, and the entries behind them', async () => {
+  campaigns();
+  const router = open('/ledger/numbers');
+  await screen.findByRole('heading', { name: '¿Gané?' });
+  expect(screen.queryByLabelText('Campaña')).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Producto'), BRUSH.name);
+  const campaign = await screen.findByLabelText('Campaña');
+  expect(within(campaign).getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Todo el producto', '10 de diciembre', '3 de noviembre de 2025']);
+  await userEvent.selectOptions(campaign, '10 de diciembre');
+  expect(router.state.location.search).toBe('?product=p-brush&campaign=brush-2&from=2026-12-10&to=2026-12-23');
+  await waitFor(async () => { expect((await card('¿Gané?')).text()).toContain('Te quedaron$ 39.900'); });
+  expect((await card('¿Gané?')).text()).toContain('Lo que entró menos lo que salió de esta campaña.');
+  expect((await card('¿La publicidad se paga sola?')).text()).toContain('Publicidad por pedido$ 30.000');
+  expect((await bars()).slice(-3)).toEqual(['7 dic. Semana del 7–13 de diciembre: perdiste $ 30.000', '14 dic. Semana del 14–20 de diciembre: ganaste $ 69.900', '21 dic. Semana del 21–27 de diciembre: sin movimientos']);
+
+  // Another period keeps the campaign, and another product lets go of it.
+  await userEvent.selectOptions(screen.getByLabelText('Período'), 'Últimos 3 meses');
+  expect(router.state.location.search).toContain('campaign=brush-2');
+  await userEvent.click(screen.getByRole('link', { name: /14–20 de diciembre/ }));
+  expect(router.state.location.search).toBe('?week=2026-12-14&product=p-brush&campaign=brush-2');
+  const week = await card('Semana del 14–20 de diciembre');
+  expect(week.text()).toContain('Cepillo de vapor. Campaña del 10 de diciembre');
+  expect(plain(week.getByRole('rowheader', { name: 'Te quedó' }).nextElementSibling?.textContent)).toBe('$ 69.900');
+});
+
+test('a campaign of long ago ends when its last orders could be known, and another product lets go of it', async () => {
+  campaigns();
+  const router = open('/ledger/numbers?product=p-brush');
+  await userEvent.selectOptions(await screen.findByLabelText('Campaña'), '3 de noviembre de 2025');
+  expect(router.state.location.search).toBe('?product=p-brush&campaign=brush-1&from=2025-11-03&to=2025-12-08');
+  expect(await screen.findByText(/^No hay nada registrado de esta campaña/)).toBeVisible();
+  await userEvent.selectOptions(screen.getByLabelText('Producto'), CABLES.name);
+  expect(router.state.location.search).toBe('?product=p-cables&from=2025-11-03&to=2025-12-08');
+  expect(screen.queryByLabelText('Campaña')).not.toBeInTheDocument();
+});
+
+test('a campaign that is not of this product is no campaign', async () => {
+  campaigns();
+  open('/ledger/numbers?product=p-brush&campaign=gone');
+  expect((await card('¿Gané?')).text()).toContain('de este producto.');
+  expect(screen.getByLabelText('Campaña')).toHaveValue('');
 });
 
 test('a product that has not sold yet says the same', async () => {

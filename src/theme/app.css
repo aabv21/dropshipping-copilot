@@ -100,7 +100,7 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .tabs a { min-height: 2.75rem; display: inline-flex; gap: .375rem; align-items: center; text-decoration: none; color: var(--textMuted); border-bottom: 3px solid transparent; touch-action: manipulation; }
 .tabs a[aria-current] { color: var(--text); font-weight: 620; border-color: var(--text); }
 
-.steps { counter-reset: s; }
+.steps { counter-reset: s; overflow-wrap: break-word; }
 .steps > li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; padding: .875rem 0; border-bottom: 1px solid var(--border); }
 .steps > li:last-child { border: 0; }
 .steps > li > * { grid-column: 2; min-width: 0; }

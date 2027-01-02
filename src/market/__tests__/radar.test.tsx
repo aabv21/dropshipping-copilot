@@ -169,6 +169,56 @@ test('with every product dismissed, the list says so instead of being empty', as
   expect((await card('Tus productos')).text()).toContain('Descartaste todos.');
 });
 
+const names = async () => (await list()).map((item) => within(item).getByRole('heading').textContent);
+
+test('with several products the list can be shorter, by kind, by price and by how solid the data is', async () => {
+  const server = several();
+  server.entries = [entryRow({ type: 'ad_spend', day: '2026-12-10', amount_minor: 300_000, main_minor: 300_000 })];
+  Object.assign(server.checks.find(({ product_id }) => product_id === 'cost') ?? {}, { niche: 'kitchen' });
+  const router = open('/radar');
+  const kind = await screen.findByLabelText('Tipo de producto');
+  expect(within(kind).getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Todos', 'Cocina', 'Belleza', 'Mascotas']);
+  expect(within(screen.getByLabelText('Precio')).getAllByRole('option').map(({ textContent }) => plain(textContent))).toEqual(['Todos', 'Menos de $ 50.000', 'De $ 50.000 a $ 100.000', 'Más de $ 100.000', 'Sin precio']);
+  await userEvent.selectOptions(screen.getByLabelText('Precio'), 'high');
+  expect(await names()).toEqual(['Aspiradora para carro', 'Licuadora portátil']);
+  expect(screen.getByText('Ves 2 de 5.')).toBeVisible();
+
+  expect(router.state.location.search).toBe('?price=high');
+  await userEvent.click(screen.getByRole('button', { name: 'Quitar los filtros' }));
+  expect(await names()).toHaveLength(5);
+  expect(screen.getByRole('heading', { name: 'Tus productos' })).toHaveFocus();
+
+  // There is money for one test, and the best for it is the best of all, not of the ones in sight.
+  expect(screen.getAllByText('Para ti ahora')).toHaveLength(1);
+  await userEvent.selectOptions(kind, 'Cocina');
+  expect(await names()).toEqual(['Licuadora portátil']);
+  expect(screen.queryByText('Para ti ahora')).not.toBeInTheDocument();
+  await userEvent.selectOptions(kind, 'Todos');
+  await userEvent.selectOptions(screen.getByLabelText('Datos'), 'Pocos datos');
+  expect(await names()).toEqual(['Rodillo quitapelos']);
+  await userEvent.selectOptions(screen.getByLabelText('Precio'), 'middle');
+  expect(await screen.findByText('Ninguno de los 5 es así.')).toBeVisible();
+  await userEvent.selectOptions(screen.getByLabelText('Precio'), 'Sin precio');
+  expect(await names()).toEqual(['Rodillo quitapelos']);
+});
+
+test('what was chosen stays while another product is added, and a word that means nothing in the address filters nothing', async () => {
+  several();
+  const router = open('/radar?price=high&data=foo');
+  expect(await names()).toHaveLength(2);
+  await userEvent.click(screen.getByRole('link', { name: 'Revisar un producto' }));
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cerrar' }));
+  expect(router.state.location.search).toBe('?price=high');
+});
+
+test('with few products there is nothing to filter', async () => {
+  const server = several();
+  server.checks.pop();
+  open('/radar');
+  await card('Tus productos');
+  expect(screen.queryByLabelText('Precio')).not.toBeInTheDocument();
+});
+
 test('another product is one step away from the list', async () => {
   const server = several();
   const router = open('/radar');
