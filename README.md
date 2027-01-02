@@ -21,6 +21,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
 - take their entries to a spreadsheet as `.csv`, or with Premium the full report as `.xlsx`: summary, entries, orders, products, and what each figure means;
 - write the name of a product and find out in about ten minutes, for free, whether it is worth testing: the app opens the right search in Google Trends, Amazon, TikTok, Mercado Libre and Meta's ad library, remembers what the person saw and when, and answers with its reasons;
+- with nothing in mind, open free pages that show what is moving, copy the list they see and paste it: the app says what is new since the last one and what they already have, and each name starts a check;
 - start from a photo, taken with the phone or the computer, or from a screenshot of an ad; and, if the owner turns the assistant on, ask it which product is in it;
 - see all their products by score, with the next step of each one and which to go for with this month's budget, less what the running tests hold, and put aside those they don't want, saying why;
 - work out what a product would leave, the most to pay for it and to spend on ads per order, and send the supplier a message that is already written;

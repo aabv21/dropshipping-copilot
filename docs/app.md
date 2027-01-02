@@ -214,7 +214,7 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 
 ## The radar
 
-`/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, and `?open=new` adds one.
+`/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, `?list=ideas` the [lists that were pasted](#ideas), and `?open=new` adds one.
 
 - The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
 - **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, with what only Meta has told of today, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
@@ -222,6 +222,18 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 - How often the app is right counts only the tests it advised, once 10 of them have won or lost.
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
+
+### Ideas
+
+Those pages don't let a program read them, or ask for money or a permission for it. So the person reads them: they copy the list they see and paste it, and the app compares it with the last one they pasted from that page. `ideas.ts` does both, on the device.
+
+- `namesIn()` keeps the names. It leaves out the places, the lines that are only a price, a rank, a rating or a time, and a label that the page repeats five times or more. The same name is there once. Any other text of the page that looks like a name stays, and the person can delete it.
+- `compareLists()` takes the last list of each page. A name is new when the list before it, of that same page, didn't have it. Otherwise it says since when it has been there without a break.
+- **The first list of a page says nothing is new**: there is nothing to compare it with. One more than 7 days old says so, and asks for the one of now.
+- Two names are the same when `simple()` makes them equal: capitals and accents don't count. With that it also finds the ones already in the radar, by their name here or abroad. The same thing said with other words counts as another.
+- Pasting twice on one day corrects the list of that day. When what was written didn't begin from that list, the form says that it takes its place, also if another device saved it. 200 names fit in each, and the last 26 of each page are kept.
+- A name from a page of the United States goes in the name abroad, and the form offers to translate it into Spanish.
+- No score, figure or kind comes out of a list. Those come from [checking the product](#checking-a-product).
 
 ## Asking the app
 

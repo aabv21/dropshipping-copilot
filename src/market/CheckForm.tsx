@@ -31,17 +31,19 @@ export function CheckForm({ buttons, problem, save, onDone, children }: {
   const [wrong, setWrong] = useState<Problem>(null);
   const submit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = event.currentTarget;
     const found = problem();
     setWrong(found);
     if (found === null) {
       void run(async () => {
         const failure = await save();
-        if (failure === null) onDone();
+        // One that was closed while it was saving has nothing left to close: something else may be open by now.
+        if (failure === null && form.isConnected) onDone();
         return failure;
       });
       return;
     }
-    const input = event.currentTarget.elements.namedItem(found.field ?? '');
+    const input = form.elements.namedItem(found.field ?? '');
     if (input instanceof HTMLElement) input.focus();
   };
   const message = wrong === null ? error !== null && t(error) : wrong.field === undefined && wrong.text;

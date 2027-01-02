@@ -40,7 +40,7 @@ A web app that helps dropshipping sellers choose products, test them with a loss
 | `src/shop/` | the shop that tells its sales: connecting it step by step, what only the person can answer of its sales, how it goes, and closing it |
 | `src/meta/` | what is spent on Meta: connecting the ad account step by step, what each ad is, the days when Meta and the person don't agree, and closing it |
 | `src/numbers/` | the figures and the charts, for Home and for the Numbers part of Money |
-| `src/market/` | the products a person is thinking of selling: the radar that lists them, the guided check and its answer |
+| `src/market/` | the products a person is thinking of selling: the radar that lists them, the lists of ideas they paste, the guided check and its answer |
 | `src/lessons/` | what the app learned from the person: what it offers to learn, where it counted, and the list to change it |
 | `src/campaigns/` | the ads of a product: what they are made of, the three texts and those of the assistant, the video, when to stop, and which one sells |
 | `src/trials/` | the tests of those products with ads: starting one, how it goes, stopping it and how it went |

@@ -40,11 +40,12 @@ export function supplierLinks({ name, nameThere }: Searched) {
   };
 }
 
-/** What is starting to sell in the United States, on public, free pages. */
+/** What is starting to sell in the United States, and what is moving here, on public, free pages. */
 export const IDEAS = [
   { id: 'tiktok', name: 'TikTok', to: 'https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?region=US' },
   { id: 'amazon', name: 'Amazon', to: 'https://www.amazon.com/gp/movers-and-shakers' },
   { id: 'trends', name: 'Google Trends', to: 'https://trends.google.com/trending?geo=US' },
+  { id: 'mercadolibre', name: 'Mercado Libre', to: 'https://tendencias.mercadolibre.com.co/' },
 ] as const;
 
 /** Where a person turns their ads on and off. */
@@ -56,5 +57,8 @@ export const INVIMA = 'https://www.invima.gov.co/consulta-registros-sanitarios';
 /** WhatsApp with the text already written. The person chooses who gets it. */
 export const whatsappLink = (text: string): string => link('https://wa.me/', { text });
 
-export const translateLink = (name: string, origin: Origin): string =>
-  link('https://translate.google.com/', { sl: 'es', tl: LANGUAGE[origin] ?? 'es', text: name, op: 'translate' });
+/** To the language of that country, or `back` from it. */
+export const translateLink = (name: string, origin: Origin, back = false): string => {
+  const there = LANGUAGE[origin] ?? 'es';
+  return link('https://translate.google.com/', { sl: back ? there : 'es', tl: back ? 'es' : there, text: name, op: 'translate' });
+};
