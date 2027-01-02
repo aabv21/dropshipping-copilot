@@ -11,6 +11,8 @@
 
 `pnpm e2e` runs `e2e/*.spec.ts` in real browsers, against the built app and the local database. Each test runs three times: in Chrome as a phone and as a computer, and in the engine of Safari as an iPhone. `--project=safari` runs only the last one. The first time, install them with `pnpm exec playwright install --only-shell chromium webkit`. In Safari's engine a test can't answer in place of a server while the service worker is there, so those tests turn it off (`NO_WORKER`); and what only Chrome's tools can do is skipped, with its reason. `checkScreen()` looks at any screen in light and dark for serious accessibility problems, and at 320 px, with normal and doubled text, for anything cut off: **call it on every new screen.** Stop `pnpm dev` first: both use the same port.
 
+When one fails on GitHub, the run keeps for 7 days what the browser saw: download `e2e-failures` from its page and open a trace with `pnpm exec playwright show-trace <trace.zip>`. The repository is public, and so is that file, so a test never uses a real person or a real key.
+
 `pnpm db:test` runs the pgTAP tests in `supabase/tests/` against the local database. Each file rolls back, so it leaves nothing behind, and must not depend on the accounts already there. `database_audit.test.sql` holds the rules every new table and function has to meet.
 
 - Tests of the app never reach the network. `src/test/profile.ts` has a ready-made person, `src/test/session.ts` signs them in, and `src/test/server.ts` answers for the database, with the same limits and refusals. Its `loseAnswer` does what was asked and cuts the connection before saying so, and `readsHang` leaves every read without an answer.
