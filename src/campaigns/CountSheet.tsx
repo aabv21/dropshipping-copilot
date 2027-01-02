@@ -75,6 +75,7 @@ export function CountSheet({ tested: { test, figures: { spent: all, pending, unw
   return (
     <Sheet title={t('went.count')} onClose={onClose}>
       <p>{t('went.count.what')} <Link to="/ledger/import?what=ads">{t('went.count.file')}</Link></p>
+      <p className="muted small">{t('camp.tiktok.panel')}</p>
       <CheckForm problem={problem} save={save} onDone={onClose} buttons={(busy) => {
         const button = (label: MessageKey, only: boolean) => <button type="submit" className={`btn ${only === (loose > 0) ? 'primary' : ''}`} aria-disabled={busy} onClick={() => { if (!busy) onlySave.current = only; }}>{t(label)}</button>;
         if (left <= 0) return button('guide.save.one', false);

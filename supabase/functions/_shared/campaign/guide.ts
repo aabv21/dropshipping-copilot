@@ -1,4 +1,4 @@
-import { moveDay } from '../days.ts';
+import { daysBetween, moveDay } from '../days.ts';
 import { type Ad, type Answers, paidAndSent, pesosToPaste } from './write.ts';
 
 // What a person has to write in Meta to publish the ads by hand. The names of what is picked there are in the catalogs: Meta changes them.
@@ -31,6 +31,13 @@ export function guideFrom({ product: { name, price }, answers, ads, limit, daily
     ads: ads.map(({ number, text, title }) => ({ number, name: adName(name, number), text, title, first: isChat ? `Hola, me interesa: ${oneLine(name)} (anuncio ${String(number)})` : null })),
     reply: isChat ? `¡Hola! ${said.join('. ')}.` : null,
   };
+}
+
+/** In TikTok each video is promoted, and paid for, by itself. `each` is for all its days, and `daily` the same when it is asked for by the day: among all of them they never go over the limit. */
+export function promotionsFrom({ total, starts, ends, ads }: Pick<Guide, 'total' | 'starts' | 'ends' | 'ads'>): { each: number; days: number; daily: number } {
+  const days = daysBetween(starts, ends) + 1;
+  const each = Math.floor(total / ads.length);
+  return { each, days, daily: Math.floor(each / days) };
 }
 
 /** The price that an ad says, when it isn't the one of today. If that one is there too, the other is of something else. */

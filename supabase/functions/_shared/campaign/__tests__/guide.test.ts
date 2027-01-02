@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { guideFrom, otherPrice } from '../guide.ts';
+import { guideFrom, otherPrice, promotionsFrom } from '../guide.ts';
 import { type Ad, adsFrom, type Answers } from '../write.ts';
 
 const ANSWERS: Answers = {
@@ -50,6 +50,18 @@ describe('what to write in Meta', () => {
 
   test('a name with spaces or lines of more is written in one line', () => {
     expect(guide({ product: { name: ' Lámpara \n de  luna ', price: null } })).toMatchObject({ campaign: 'Lámpara de luna, prueba 1', ads: [{ name: 'Lámpara de luna, anuncio 1' }, {}, {}] });
+  });
+});
+
+describe('how much and how long in TikTok, where each video is paid for apart', () => {
+  test.each([
+    [210_000, 35_000, 3, { each: 70_000, days: 6, daily: 11_666 }], [100_000, 35_000, 3, { each: 33_333, days: 2, daily: 16_666 }], [210_000, 300_000, 1, { each: 210_000, days: 1, daily: 210_000 }],
+  ])('%i in total and %i a day, with %i ads', (limit, daily, n, said) => {
+    const promotions = promotionsFrom(guide({ limit, daily, ads: adsFrom(ANSWERS, PRODUCT).slice(0, n) }));
+    expect(promotions).toEqual(said);
+    // All of them together never go over the limit, whichever way TikTok asks for it.
+    expect(promotions.each * n).toBeLessThanOrEqual(limit);
+    expect(promotions.daily * promotions.days * n).toBeLessThanOrEqual(limit);
   });
 });
 
