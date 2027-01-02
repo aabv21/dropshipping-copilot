@@ -16,7 +16,7 @@ import { AdsPerOrder, Delivered, PerHour } from '../numbers/Figures.tsx';
 import { MonthOptions } from '../numbers/MonthOptions.tsx';
 import { aroundMonth, weeksUpTo } from '../numbers/period.ts';
 import { WeeksChart } from '../numbers/WeeksChart.tsx';
-import { Compared, Missing, TooSoon } from '../numbers/Won.tsx';
+import { Compared, Missing, TooSoon, Uncosted } from '../numbers/Won.tsx';
 import { isLate } from '../orders/steps.ts';
 import { type OrderRow, useOpenOrders, useOrders } from '../orders/useOrders.ts';
 import { useProducts } from '../products/useProducts.ts';
@@ -118,7 +118,7 @@ const PARTS = ['product', 'shipping', 'fees', 'ads', 'other'] as const;
 function Kept({ month, figures, entries, waiting }: { month: string; figures: Kpis; entries: readonly EntryRow[]; waiting: readonly OrderRow[] }) {
   const { locale, t } = useI18n();
   const pesos = usePesos();
-  const { cameIn, sales, wentOut, kept, placed, delivered, margin } = figures;
+  const { cameIn, sales, wentOut, kept, placed, delivered, margin, uncosted } = figures;
   const when = t('when.month', { month: monthSaid(month, locale) });
   const pending = pendingMoney(waiting);
   const hero = (amount: number, bad = false) => <p className={`hero num ${bad ? 'neg' : ''}`}>{pesos(amount)}</p>;
@@ -139,6 +139,7 @@ function Kept({ month, figures, entries, waiting }: { month: string; figures: Kp
             {isLoss ? t('home.lost.of', { in: pesos(cameIn), out: pesos(wentOut) })
               : t(delivered === 0 || cameIn !== sales ? 'home.of' : delivered === 1 ? 'home.of.one' : 'home.of.other', { amount: pesos(cameIn), n: delivered })}
           </p>
+          <Uncosted n={uncosted} month={month} />
         </div>
         <div className="said">
           {margin !== null && <p>{t(isLoss ? 'num.margin.loss' : 'num.margin.what', { n: Math.abs(Math.round(margin * 100)) })}</p>}

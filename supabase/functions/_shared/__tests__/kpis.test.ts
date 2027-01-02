@@ -54,6 +54,18 @@ describe('a month with everything', () => {
     expect(Math.round(full.perHour ?? 0)).toBe(22_357);
   });
 
+  test('an order that arrived and has no cost of its product is counted: what was left is less than it says', () => {
+    const arrived = [order('delivered', { id: 'a' }), order('delivered', { id: 'b' }), order('delivered', { id: 'c', delivered_on: '2026-11-30' }), order('returned', { id: 'd' })];
+    const of = (...written: Entry[]) => kpis({ entries: [entry('sale', 89_900), ...written], orders: arrived, time: [], period: december }).uncosted;
+    expect(of()).toBe(2);
+    expect(of(entry('product_cost', 27_000, '2026-12-10', 'a'), entry('shipping', 15_000, '2026-12-10', 'b'))).toBe(1);
+    // Paid the month before, it is paid. Written and then cancelled, it isn't.
+    expect(of(entry('product_cost', 27_000, '2026-11-28', 'a'), entry('product_cost', 27_000, '2026-12-10', 'b'), entry('product_cost', -27_000, '2026-12-11', 'b'))).toBe(1);
+    // One payment for several orders says nothing of which ones.
+    expect(of(entry('product_cost', 54_000))).toBe(0);
+    expect(full.uncosted).toBe(0);
+  });
+
   test('money on its way is counted apart', () => {
     expect(pendingMoney(orders)).toEqual({ orders: 6, minor: 539_400 });
     expect(pendingMoney([order('placed', { amount_minor: 10_000 }), order('cancelled')])).toEqual({ orders: 1, minor: 10_000 });

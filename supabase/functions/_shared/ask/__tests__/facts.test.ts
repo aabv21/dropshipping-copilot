@@ -52,7 +52,7 @@ describe('what was left of the month', () => {
     ];
     const orders = [order('delivered')];
     const { kept, cameIn, wentOut } = kpis({ entries, orders, time: [], period: { from: '2026-12-01', to: '2026-12-31' } });
-    expect(factOf('month', known({ entries, orders }))).toEqual({ key: 'month', month: '2026-12', kept, cameIn, wentOut, most: 'product', mostAmount: 30_000, delivered: 1, expenses: 3 });
+    expect(factOf('month', known({ entries, orders }))).toEqual({ key: 'month', month: '2026-12', kept, cameIn, wentOut, most: 'product', mostAmount: 30_000, delivered: 1, expenses: 3, uncosted: 0 });
     expect(kept).toBe(25_400);
   });
 

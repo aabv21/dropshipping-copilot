@@ -69,6 +69,7 @@ Money has three parts: entries (`/ledger`), orders (`/ledger/orders`) and number
 Home and Numbers show the same figures, from the same `kpis()`, and nothing is added up anywhere else.
 
 - **A figure without enough behind it isn't shown.** Its place says what is missing. A zero or a percentage from three orders would be taken for an answer.
+- **An order that arrived with no cost of its product written** is counted in `uncosted`, and Home, Numbers and the answers of the app say beside what was kept that the real result is lower. Nothing is supposed there, as it is in [a test](#testing-a-product). One payment for several orders says nothing of which ones, so with one in those months nothing is said.
 - The most that ads can cost per order is what a finished order leaves before ads. It counts sales only, and leaves out the costs of orders still on their way. It needs 20 finished orders, and at most half as many still open: a cost that names no order may be of one of those.
 - A month under way is compared with the same days of the one before. Against the whole month, every month would start by looking bad.
 - `aroundMonth()` is what both read for a month: three months, the same days all month long. The copy on the device is then still the one asked for the day after, with no connection.

@@ -50,6 +50,21 @@ test('what came in with no order is not said to come from the orders', async () 
   expect(kept.text()).not.toContain('pedidos entregados');
 });
 
+test('what arrived with no cost of its product says that less was left, and where to write it', async () => {
+  const server = Object.assign(home(), december());
+  server.entries = server.entries.filter(({ type }) => type !== 'product_cost');
+  open('/');
+  const kept = await card('En diciembre te quedaron');
+  expect(kept.text()).toContain('Aquí falta lo que te costó el producto de 20 pedidos que llegaron: el resultado real es menor.');
+  expect(kept.getByRole('link', { name: 'Ver los pedidos' })).toHaveAttribute('href', '/ledger/orders?show=done');
+});
+
+test('with the cost of each product written, nothing is missing', async () => {
+  Object.assign(home(), december());
+  open('/');
+  expect((await card('En diciembre te quedaron')).text()).not.toContain('Aquí falta');
+});
+
 test('each question has its answer, and what it means', async () => {
   const server = home();
   Object.assign(server, december(), { time: [{ id: 't-1', day: '2026-12-05', minutes: 600, product_id: null }] });
@@ -65,7 +80,7 @@ test('it says what each product leaves, and it adds up to what was left', async 
   open('/');
   const products = await card('Qué te deja cada producto');
   expect(products.getAllByRole('listitem').map(({ textContent }) => plain(textContent))).toEqual([
-    'Cepillo de vapor$ 409.00033 pedidos, 20 entregados', 'Organizador de cables-$ 96.000Sin pedidos todavía',
+    'Cepillo de vapor$ 409.000Entregados: 20 de 33 pedidos', 'Organizador de cables-$ 96.000Sin pedidos todavía',
   ]);
 });
 

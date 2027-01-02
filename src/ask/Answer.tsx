@@ -33,7 +33,7 @@ const USES = [['check', '/radar'], ['camera', '/camera'], ['test', '/radar?list=
 const Source = ({ children, to, go }: { children: ReactNode; to: string; go: MessageKey }) => <p className="source">{children} <Link to={to}>{useI18n().t(go)}</Link></p>;
 const Big = ({ minor }: { minor: number }) => <p className="figure num">{pesos(minor, useI18n())}</p>;
 
-function Month({ fact: { month, kept, cameIn, wentOut, most, mostAmount, delivered, expenses } }: { fact: Of<'month'> }) {
+function Month({ fact: { month, kept, cameIn, wentOut, most, mostAmount, delivered, expenses, uncosted } }: { fact: Of<'month'> }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const from = t('talk.from.month', { delivered: t(delivered === 1 ? 'talk.deliveries.one' : 'talk.deliveries.other', { n: delivered }), expenses: t(expenses === 1 ? 'talk.expenses.one' : 'talk.expenses.other', { n: expenses }), month: monthSaid(month, locale) });
@@ -44,6 +44,7 @@ function Month({ fact: { month, kept, cameIn, wentOut, most, mostAmount, deliver
           {kept < 0 && <p>{t('ledger.lost')}</p>}
           <p className={`figure num ${kept < 0 ? 'neg' : ''}`}>{pesos(Math.abs(kept), i18n)}</p>
           <p>{t('home.lost.of', { in: pesos(cameIn, i18n), out: pesos(wentOut, i18n) })}{most !== null && ` ${t('talk.month.most', { part: t(`part.${most}`).toLocaleLowerCase(), amount: pesos(mostAmount, i18n) })}`}</p>
+          {uncosted > 0 && <p>{t(uncosted === 1 ? 'num.uncosted.one' : 'num.uncosted.other', { n: uncosted })}</p>}
         </>
       )}
       <Source to="/ledger" go="talk.see.ledger">{from}</Source>

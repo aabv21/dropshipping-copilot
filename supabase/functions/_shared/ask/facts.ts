@@ -46,7 +46,7 @@ export interface TestSaid { id: string; about: string; product: string; health: 
 /** An answer: figures the app worked out, with no words. Amounts are in pesos. */
 export type Fact =
   /** `kept` is null while no order has ended. */
-  | { key: 'month'; month: string; kept: number | null; cameIn: number; wentOut: number; most: CostGroup | null; mostAmount: number; delivered: number; expenses: number }
+  | { key: 'month'; month: string; kept: number | null; cameIn: number; wentOut: number; most: CostGroup | null; mostAmount: number; delivered: number; expenses: number; uncosted: number }
   /** The orders that were placed, by when, whatever happened to them later. */
   | { key: 'sold'; times: { when: 'today' | 'yesterday' | 'week' | 'month'; orders: number; amount: number }[] }
   | { key: 'todo'; steps: Step[] }
@@ -73,12 +73,12 @@ function ofMonth({ today, entries, orders }: Known): Fact | null {
   // Days are compared as text, so the 31st is the end of any month.
   const period = { from: `${month}-01`, to: `${month}-31` };
   const figures = kpis({ entries, orders, time: [], period });
-  const { kept, cameIn, wentOut, parts, delivered } = figures;
+  const { kept, cameIn, wentOut, parts, delivered, uncosted } = figures;
   if (cameIn === 0 && wentOut === 0) return null;
   const [most, mostAmount] = largest(parts);
   const cancelled = new Set(entries.map(({ reverses }) => reverses));
   const expenses = entries.filter(({ id, type, day, reverses }) => day >= period.from && type !== 'sale' && type !== 'other_income' && reverses === null && !cancelled.has(id)).length;
-  return { key: 'month', month, kept: isTooSoon(figures) ? null : kept, cameIn, wentOut, most: mostAmount > 0 ? most : null, mostAmount, delivered, expenses };
+  return { key: 'month', month, kept: isTooSoon(figures) ? null : kept, cameIn, wentOut, most: mostAmount > 0 ? most : null, mostAmount, delivered, expenses, uncosted };
 }
 
 function ofSales({ today, orders }: Known): Fact | null {

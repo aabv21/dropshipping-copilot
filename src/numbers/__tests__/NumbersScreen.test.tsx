@@ -37,6 +37,15 @@ test('every figure answers a question and says what it means', async () => {
   expect(arrives.text()).toContain('Venta promedio$ 89.900');
 });
 
+test('what was kept says when the cost of the products that arrived is missing, and opens those orders', async () => {
+  const data = december();
+  numbers({ ...data, entries: data.entries.filter(({ type }) => type !== 'product_cost') });
+  open('/ledger/numbers?month=2026-12');
+  const won = await card('¿Gané?');
+  expect(won.text()).toContain('Te quedaron$ 873.000Aquí falta lo que te costó el producto de 20 pedidos que llegaron: el resultado real es menor. Ver los pedidos');
+  expect(won.getByRole('link', { name: 'Ver los pedidos' })).toHaveAttribute('href', expect.stringMatching(/^\/ledger\/orders\?show=done/));
+});
+
 test('each week is a bar, a sentence and a row of a table, and opens its entries', async () => {
   numbers();
   const router = open('/ledger/numbers');
@@ -64,7 +73,7 @@ test('each product says what it leaves, and they add up to the total', async () 
   open('/ledger/numbers');
   const products = await card('Qué te deja cada producto');
   expect(products.getAllByRole('listitem').map(({ textContent }) => plain(textContent))).toEqual([
-    'Cepillo de vapor$ 409.00033 pedidos, 20 entregados', 'Sin producto-$ 13.000Lo que no es de un solo producto', 'Organizador de cables-$ 96.000Sin pedidos todavía',
+    'Cepillo de vapor$ 409.000Entregados: 20 de 33 pedidos', 'Sin producto-$ 13.000Lo que no es de un solo producto', 'Organizador de cables-$ 96.000Sin pedidos todavía',
   ]);
   expect((await card('¿Gané?')).text()).toContain('$ 300.000');
 });

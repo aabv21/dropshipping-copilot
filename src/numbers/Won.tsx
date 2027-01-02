@@ -1,7 +1,10 @@
+import { Link } from 'react-router';
+
 import { type Entry, type Kpis, kpis } from '../../supabase/functions/_shared/kpis.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
 import { dayOf, monthSaid, moveMonth } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
+import { address } from '../ledger/place.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { AdsPerOrder, Delivered, Margin, PerHour } from './Figures.tsx';
 import { stretchBefore } from './period.ts';
@@ -15,6 +18,13 @@ export function TooSoon({ pending }: { pending: number }) {
 export function Missing({ figures, ofProduct = false }: { figures: Kpis; ofProduct?: boolean }) {
   const { t } = useI18n();
   return <section className="card"><h2>{t('early.title')}</h2><div className="figures"><Margin figures={figures} /><Delivered figures={figures} />{figures.parts.ads > 0 && <AdsPerOrder figures={figures} />}<PerHour figures={figures} early ofProduct={ofProduct} /></div></section>;
+}
+
+/** Said beside what was kept, when some of what arrived has no cost of its product written. With a whole `month`, the link opens its orders. */
+export function Uncosted({ n, month }: { n: number; month?: string | undefined }) {
+  const { t } = useI18n();
+  if (n === 0) return null;
+  return <p>{t(n === 1 ? 'num.uncosted.one' : 'num.uncosted.other', { n })} <Link to={address('/ledger/orders', { show: 'done', ...(month !== undefined && { month }) })}>{t('num.uncosted.see')}</Link></p>;
 }
 
 /** How a month goes against the one before. A percentage would say little: it explodes when there was almost nothing. */
