@@ -15,6 +15,8 @@ import { Sheet } from '../ui/Sheet.tsx';
 import { hasScore, Level, VerdictChip } from './Answer.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
 import { Dismissed } from './Dismiss.tsx';
+import { ENOUGH_TO_FILTER, type Filters as Chosen, filtersIn, passes } from './filters.ts';
+import { Filters } from './Filters.tsx';
 import { IdeaLists, IdeaSources, PasteSheet } from './Ideas.tsx';
 import { compareLists, isAbroad, PAGES } from './ideas.ts';
 import { type Step, stepsOf } from './steps.ts';
@@ -68,17 +70,20 @@ const CLOSER = ['discard', 'missing', 'wait', 'promising', 'test'];
 /** The best scores first, then those with no answer yet, and at the end what isn't worth it. */
 const placeOf = (verdict: Verdict) => (hasScore(verdict) ? verdict.score.total * CLOSER.length : 0) + CLOSER.indexOf(verdict.key);
 
-function Yours({ checks, judge, hasTests }: { checks: readonly Check[]; judge: Judge; hasTests: boolean }) {
+function Yours({ checks, judge, hasTests, chosen, onChoose }: { checks: readonly Check[]; judge: Judge; hasTests: boolean; chosen: Chosen; onChoose: (chosen: Record<string, string>) => void }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const month = dayOf(new Date()).slice(0, 7);
   // Undefined while what was spent isn't known: then nothing is said about it.
   const left = useBudget();
   const products = checks.map((check) => ({ id: check.id, check, verdict: judge(check) })).sort((a, b) => placeOf(b.verdict) - placeOf(a.verdict));
+  // The best of all of them, and not of the ones in sight.
   const now = forYou(products, left?.tests ?? 0);
+  const shown = products.filter(({ check, verdict }) => passes(chosen, check, verdict));
+  const title = useRef<HTMLHeadingElement>(null);
   return (
     <section className="card bleed c7">
-      <h2>{t('radar.yours')}</h2>
+      <h2 ref={title} tabIndex={-1}>{t('radar.yours')}</h2>
       {products.length === 0 ? <p>{t(hasTests ? 'radar.none.tests' : 'radar.none')}</p> : (
         <>
           {left === null && <div className="row"><p>{t('budget.missing')}</p><Link className="btn" to="/more?open=budget">{t('budget.set')}</Link></div>}
@@ -89,7 +94,8 @@ function Yours({ checks, judge, hasTests }: { checks: readonly Check[]; judge: J
                 : `${t('budget.fits')} ${sayTests(left, i18n)}.`}
             </p>
           )}
-          <ul className="list">{products.map(({ id, check, verdict }) => <Product key={id} check={check} verdict={verdict} isNow={now.has(id)} />)}</ul>
+          {(products.length >= ENOUGH_TO_FILTER || Object.keys(chosen).length > 0) && <Filters checks={checks} chosen={chosen} shown={shown.length} title={title} onChoose={onChoose} />}
+          <ul className="list">{shown.map(({ id, check, verdict }) => <Product key={id} check={check} verdict={verdict} isNow={now.has(id)} />)}</ul>
           <p className="muted small">{t('score.what')}</p>
         </>
       )}
@@ -153,7 +159,8 @@ export function RadarScreen() {
   const page = PAGES.find((one) => one === params.get('page'));
   const idea = params.get('idea');
   const closeTo = (next: Record<string, string>) => { setParams(next, { replace: true, preventScrollReset: true }); };
-  const close = () => { closeTo(isIdeas ? { list: 'ideas' } : {}); };
+  const chosen = filtersIn(params);
+  const close = () => { closeTo(isIdeas ? { list: 'ideas' } : chosen); };
 
   const form = (
     <DescribeForm now={idea === null ? undefined : page !== undefined && isAbroad(page) ? { name: '', nameThere: idea, niche: null } : { name: idea, nameThere: null, niche: null }} submit="add.start" onSave={async (described) => {
@@ -174,7 +181,7 @@ export function RadarScreen() {
     <>
       <header className="top">
         <h1>{t('nav.radar')}</h1>
-        {all.length > 0 && <Link className="btn primary" to="?open=new" preventScrollReset><Icon name="plus" />{t('empty.check')}</Link>}
+        {all.length > 0 && <Link className="btn primary" to={`?${new URLSearchParams({ ...chosen, open: 'new' }).toString()}`} preventScrollReset><Icon name="plus" />{t('empty.check')}</Link>}
       </header>
       <DataNotice query={checks.data === undefined ? checks : isIdeas ? lists : wasTested.size > 0 ? query : checks} />
       {isFirst && !isIdeas && (
@@ -197,7 +204,7 @@ export function RadarScreen() {
         </nav>
       )}
       {isIdeas && checks.data !== undefined && lists.data !== undefined && <IdeaLists compared={compared} checks={all} />}
-      {!isIdeas && all.length > 0 && (isTests ? tested.length > 0 && <TestsList tested={tested} /> : isAside ? <PutAside checks={aside} /> : judging !== undefined && isSettled(tests) && <Yours checks={yours} judge={judging.judge} hasTests={wasTested.size > 0} />)}
+      {!isIdeas && all.length > 0 && (isTests ? tested.length > 0 && <TestsList tested={tested} /> : isAside ? <PutAside checks={aside} /> : judging !== undefined && isSettled(tests) && <Yours checks={yours} judge={judging.judge} hasTests={wasTested.size > 0} chosen={chosen} onChoose={(next) => { closeTo(Object.fromEntries(Object.entries(next).filter(([, value]) => value !== ''))); }} />)}
       <IdeaSources isFirst={all.length === 0 && !isIdeas} />
       {params.get('open') === 'new' && (all.length > 0 || isIdeas) && <Sheet title={t('empty.check')} onClose={close}>{form}{idea === null && camera}</Sheet>}
       {params.get('open') === 'paste' && lists.data !== undefined && <PasteSheet lists={lists.data} page={page} onDone={() => { closeTo({ list: 'ideas' }); }} onClose={close} />}

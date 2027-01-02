@@ -221,6 +221,7 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 - **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, with what only Meta has told of today, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
 - A product with a test leaves the list: it isn't one more to go for. The tests have their own list, the most urgent first, and Home has the ones that aren't over.
 - How often the app is right counts only the tests it advised, once 10 of them have won or lost.
+- **From five products on, the list can be filtered** by kind, by price and by how solid the data is (`filters.ts`). The filters are in the address (`?kind=`, `?price=`, `?data=`), so coming back from a product finds the same list. They only hide: "For you now" still marks the best of all of them, and the count on the tab is of all of them.
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
 
