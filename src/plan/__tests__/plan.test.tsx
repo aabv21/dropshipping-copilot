@@ -21,7 +21,8 @@ test('it says what the person has, what Premium adds, and what does not exist ye
   expect(adds.getByRole('row', { name: /^Reportes/ })).toHaveTextContent('Archivo .csvTambién Excel, con formato');
   expect(adds.getByRole('row', { name: /^Ventas de Shopify/ })).toHaveTextContent('Ventas de ShopifyCon un archivoEntran solas');
   for (const soon of ['Lista semanal de productos', 'Reconocer fotos', 'Asistente']) expect(adds.getByRole('row', { name: (name) => name.startsWith(soon) })).toHaveTextContent('(pronto)');
-  expect(adds.text()).toContain('Aún no se cobra.');
+  expect(adds.getByText('Próximamente')).toBeVisible();
+  expect(adds.text()).toContain('Estamos construyendo Premium: todavía no se puede comprar y no se cobra nada.');
 });
 
 test('saying they are interested is written down, charges nothing, and can be taken back', async () => {
@@ -45,11 +46,12 @@ test('without a connection it does not pretend that it was written down', async 
   expect(button).toBeVisible();
 });
 
-test('someone with Premium is not asked whether they want it', async () => {
+test('someone with Premium is not told that it is coming, nor asked whether they want it', async () => {
   fakeServer(profile).premium = true;
   open('/more/plan');
   await waitFor(async () => { expect((await card('Hoy tienes')).text()).toContain('Premium'); });
   expect(screen.queryByRole('button', { name: 'Me interesa Premium' })).toBeNull();
+  expect(screen.queryByText('Próximamente')).toBeNull();
 });
 
 test('the assistant is no longer coming soon when it is on', async () => {

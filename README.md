@@ -36,7 +36,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - if the owner turns the assistant on, ask anything else about their business, or tell it about an expense or a sale: it answers with the figures the app worked out, and what it prepares is saved only when they say so; and have it write another version of the three ads, only with what they said of the product, to use, change or refuse;
 - install the app on a phone or computer, and open it with no connection on the last data;
 - use it in Spanish or English, light or dark, and in one of five colors;
-- see what each plan has, and say they want Premium when it exists: nobody is charged yet;
+- see what each plan has, and say they want Premium when it exists: it is announced as coming soon, and nobody is charged;
 - read what happens with their data and the terms of use before giving an email, download everything they have saved, or delete their account.
 
 The assistant is off by default: it needs two outside services, and each answer costs money. It was tested with made-up answers, and not yet with the real models.

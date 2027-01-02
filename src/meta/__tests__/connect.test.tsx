@@ -48,7 +48,9 @@ test('without Premium the file goes first, and the steps are not there', async (
   open('/more/meta');
   const file = await card('Trae lo que gastaste con un archivo');
   expect(file.getByRole('link', { name: 'Traer un archivo' })).toHaveClass('primary');
-  expect((await card('Que el gasto llegue solo')).getByRole('link', { name: 'Ver qué trae Premium' })).toHaveAttribute('href', '/more/plan');
+  const alone = await card('Que el gasto llegue solo');
+  expect(alone.text()).toContain('Estamos construyendo Premium.');
+  expect(alone.getByRole('link', { name: 'Ver qué trae Premium' })).toHaveAttribute('href', '/more/plan');
   expect(screen.queryByRole('link', { name: 'Conectar mis anuncios' })).toBeNull();
   // Nor by writing the address of the page.
   cleanup();
@@ -102,7 +104,7 @@ test('nothing is asked until there is a key, and each refusal says what to do', 
     [{ kind: 'no', why: 'proof' }, /pide una firma/],
     [{ kind: 'no', why: 'busy' }, /Inténtalo en una hora/],
     [{ kind: 'no', why: 'wait' }, /Espera unos segundos/],
-    [{ kind: 'no', why: 'premium' }, /necesitas Premium/],
+    [{ kind: 'no', why: 'premium' }, /necesitas Premium, que viene pronto/],
     [{ kind: 'no', why: 'failed' }, /No se pudo hablar con Meta/],
   ];
   for (const [said, words] of refusals) {

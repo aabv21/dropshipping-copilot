@@ -53,7 +53,7 @@ export function PlanScreen() {
         </section>
       )}
       <section className="card c7">
-        <h2>{t('plan.adds')}</h2>
+        <div className="top"><h2>{t('plan.adds')}</h2>{premium.data === false && <span className="chip">{t('plan.coming')}</span>}</div>
         <table className="parts plans">
           <thead><tr><td /><th scope="col">{t('plan.free')}</th><th scope="col">{t('plan.premium')}</th></tr></thead>
           <tbody>
