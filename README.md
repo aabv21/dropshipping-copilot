@@ -17,7 +17,7 @@ The foundation is done. It isn't published yet. Someone with an invitation can:
 - record what they spend and what comes in, in pesos or dollars, by day and by product; correct or cancel it without losing what it said before; and see what each month really left;
 - bring many orders or expenses at once, from the report of where they sell, their carrier or their ads, in Excel or `.csv`: the app says what it understood before saving anything, bringing the same file again repeats nothing, and what it has about their customers never leaves the device;
 - open Home and read what was left of the month and where the rest went, against the same days of the month before; what needs an answer; how many tests the budget still allows; whether ads, deliveries and their time pay off; which days orders come in; and what each product leaves;
-- see the business in figures, by period and by product: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
+- see the business in figures, by period, by product and by campaign: each one says what it means, or what is missing to have it, and each week's bar opens the entries behind it;
 - record the time they work, with a timer that goes on with the app closed or by hand, and see what each hour leaves;
 - take their entries to a spreadsheet as `.csv`, or with Premium the full report as `.xlsx`: summary, entries, orders, products, and what each figure means;
 - write the name of a product and find out in about ten minutes, for free, whether it is worth testing: the app opens the right search in Google Trends, Amazon, TikTok, Mercado Libre and Meta's ad library, remembers what the person saw and when, and answers with its reasons;

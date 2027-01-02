@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/index.ts';
 import { address } from '../ledger/place.ts';
 
 /** What each week left. Every bar opens the entries behind it. */
-export function WeeksChart({ weeks, entries, product }: { weeks: readonly Period[]; entries: readonly Entry[]; product?: string | undefined }) {
+export function WeeksChart({ weeks, entries, of = {} }: { weeks: readonly Period[]; entries: readonly Entry[]; /** What they are of, when they aren't all. */ of?: { product?: string; campaign?: string } }) {
   const { locale, t } = useI18n();
   const pesos = (minor: number) => formatMoney({ minor, currency: 'COP' }, locale);
   const bars = weeks.map((week) => ({
@@ -33,7 +33,7 @@ export function WeeksChart({ weeks, entries, product }: { weeks: readonly Period
           const bar = <i style={{ height: `${String((kept / (kept > 0 ? best : worst)) * 100)}%` }} data-label={labelled.has(kept) ? thousands.format(Math.round(kept / 1_000)) : undefined} />;
           return (
             <li key={week.from}>
-              <Link className="week" style={{ gridTemplateRows: rows }} to={address('/ledger', { week: week.from, ...(product !== undefined && { product }) })} aria-label={`${dayShort(week.from, locale)}. ${t('week.title', { days })}: ${said}`} data-tip={said}>
+              <Link className="week" style={{ gridTemplateRows: rows }} to={address('/ledger', { week: week.from, ...of })} aria-label={`${dayShort(week.from, locale)}. ${t('week.title', { days })}: ${said}`} data-tip={said}>
                 <span className="up">{kept > 0 && bar}</span>
                 <span className="down">{kept < 0 && bar}</span>
                 <small>{dayShort(week.from, locale)}</small>

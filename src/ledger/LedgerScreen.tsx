@@ -4,10 +4,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { kpis, type Period, pendingMoney } from '../../supabase/functions/_shared/kpis.ts';
 import { type EntryGroup, GROUP } from '../../supabase/functions/_shared/ledger.ts';
 import { formatMoney } from '../../supabase/functions/_shared/money.ts';
-import { capital, dayName, dayOf, daysName, daysOf, monthName, monthSaid, moveDay, weekdayName } from '../i18n/dates.ts';
+import { capital, dayName, dayOf, daySaid, daysName, daysOf, monthName, monthSaid, moveDay, weekdayName } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { useOpenOrders } from '../orders/useOrders.ts';
 import { useProducts } from '../products/useProducts.ts';
+import { useOfTest } from '../trials/useOfTest.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Amount } from './Amount.tsx';
@@ -94,10 +95,12 @@ export function LedgerScreen() {
   const week = useWeek();
   const period = week ?? daysOf(month);
   const product = week === undefined ? null : params.get('product');
+  const { test, of, queries: needed } = useOfTest(product === null ? null : params.get('campaign'), product);
   /** Where to go back to when a panel closes. */
-  const place = week === undefined ? { month } : { week: week.from, ...(product !== null && { product }) };
-  const query = useEntries(period);
-  const entries = query.data?.filter(({ product_id }) => product === null || product_id === product);
+  const place = week === undefined ? { month } : { week: week.from, ...(product !== null && { product }), ...(test !== undefined && { campaign: test.id }) };
+  const read = useEntries(period);
+  const query = [read, ...needed].find(({ data }) => data === undefined) ?? read;
+  const entries = query.data === undefined ? undefined : read.data?.filter((entry) => (product === null || entry.product_id === product) && (of?.isEntry(entry) ?? true));
   const { data: products = [] } = useProducts();
   const productNames = new Map(products.map(({ id, name }) => [id, name]));
   const productOf = ({ product_id: id }: EntryRow) => (id === null ? undefined : productNames.get(id));
@@ -125,7 +128,7 @@ export function LedgerScreen() {
               <Summary title={capital(monthName(month, locale))} period={period} entries={entries}><MonthLinks month={month} to={(other) => address('/ledger', { month: other })} /></Summary>
             ) : (
               <Summary title={t('week.title', { days: daysName(week, locale) })} period={week} entries={entries}>
-                {product !== null && <p className="muted small">{productNames.get(product)}</p>}
+                {product !== null && <p className="muted small">{productNames.get(product)}{test !== undefined && `. ${t('num.campaign.of', { day: daySaid(test.started_on, locale) })}`}</p>}
                 <div className="actions"><Link className="btn quiet" to={address('/ledger', { month: week.from.slice(0, 7) })}>{t('week.clear', { month: monthSaid(week.from.slice(0, 7), locale) })}</Link></div>
               </Summary>
             )}

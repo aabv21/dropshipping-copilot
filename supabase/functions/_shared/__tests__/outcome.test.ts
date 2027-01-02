@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Costs } from '../decision/verdict.ts';
 import type { EntryType } from '../ledger.ts';
-import { adsForTests, finishedOn, health, heldByTests, leastKept, mostPerOrder, outcome, pendingEntries, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
+import { adsForTests, finishedOn, health, heldByTests, leastKept, mostPerOrder, ofTest, outcome, pendingEntries, phase, stillToClose, type Test, type TestEntry, testFigures, type TestOrder } from '../outcome.ts';
 
 const VACUUM = 'vacuum';
 const TODAY = '2026-12-23';
@@ -23,6 +23,16 @@ function see(fields: Partial<Test>, orders: TestOrder[], entries: TestEntry[], k
   const figures = testFigures(it, { orders, entries: [...sales(orders), ...entries], costs: known, today });
   return { ...figures, phase: phase(it, figures, today), outcome: outcome(it, figures, today), health: health(it, figures, mostPerOrder(known)) };
 }
+
+test('what is of a test: the orders placed in its days with all they cost, whenever it was, and what names no order on those days', () => {
+  const it = newTest({ started_on: '2026-12-02', stopped_on: '2026-12-10' });
+  const [mine, before] = [order('delivered'), order('delivered', { placed_on: '2026-12-01' })];
+  const { isOrder, isEntry } = ofTest(it, [mine, before], [it, newTest({ id: 'next', started_on: '2026-12-10' })]);
+  expect([mine, before, order('placed', { placed_on: '2026-12-10' }), order('placed', { product_id: 'other' })].map(isOrder)).toEqual([true, false, false, false]);
+  expect([
+    entry('sale', 1, '2026-12-30', mine.id), entry('sale', 1, '2026-12-05', before.id), entry('ad_spend', 1, '2026-12-09'), entry('ad_spend', 1, '2026-12-10'), { ...entry('ad_spend', 1), product_id: null },
+  ].map(isEntry)).toEqual([true, false, true, false, false]);
+});
 
 describe('while it is running', () => {
   /** It began on the 2nd, the day everything is written, and today is the 3rd. */

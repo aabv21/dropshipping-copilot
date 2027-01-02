@@ -15,6 +15,7 @@ const yearOf = (day: string): Intl.DateTimeFormatOptions => (day.slice(0, 4) ===
 
 export const dayName = (day: string, locale: Locale) => write(day, locale, { day: 'numeric', month: 'long' });
 /** The year only when it isn't this one, as `monthSaid`. */
+export const daySaid = (day: string, locale: Locale) => write(day, locale, { day: 'numeric', month: 'long', ...yearOf(day) });
 export const weekdayName = (day: string, locale: Locale) => write(day, locale, { weekday: 'long', day: 'numeric', month: 'long', ...yearOf(day) });
 /** 0 for Monday, 6 for Sunday. */
 export const weekdayOf = (day: string) => (new Date(day).getUTCDay() + 6) % 7;

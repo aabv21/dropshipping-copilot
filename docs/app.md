@@ -73,8 +73,9 @@ Home and Numbers show the same figures, from the same `kpis()`, and nothing is a
 - The most that ads can cost per order is what a finished order leaves before ads. It counts sales only, and leaves out the costs of orders still on their way. It needs 20 finished orders, and at most half as many still open: a cost that names no order may be of one of those.
 - A month under way is compared with the same days of the one before. Against the whole month, every month would start by looking bad.
 - `aroundMonth()` is what both read for a month: three months, the same days all month long. The copy on the device is then still the one asked for the day after, with no connection.
-- In the weeks chart, profit and loss share one scale. Every bar is a link to its entries (`/ledger?week=2026-12-14`), and the same data is in a table below.
+- In the weeks chart, profit and loss share one scale. Every bar is a link to its entries (`/ledger?week=2026-12-14`), with the product and the campaign that were chosen, and the same data is in a table below.
 - With one product chosen, its figures leave out the costs that belong to no product, and the screen says how much that is. The list of all of them shows those apart, so it adds up to the total.
+- **With one campaign chosen** (`?campaign=`, the id of its test), only what is of that test counts: `ofTest()`, the same rule that says how a test went. An order is of the test it was placed in, and so is all it costs, whenever it is paid; a cost or some time with no order counts on the days of the test. Choosing it also chooses its days, up to 30 after it stopped, because in another period most of it would be missing. The days can be changed afterwards. An id that isn't of that product is ignored.
 
 ### Time
 
