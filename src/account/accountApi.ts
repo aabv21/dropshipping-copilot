@@ -1,4 +1,5 @@
 import type { AuthErrorKey } from '../auth/emailAuth.ts';
+import { dayOf } from '../i18n/dates.ts';
 import { isOffline } from '../lib/offlineCache.ts';
 import { saveFile } from '../lib/saveFile.ts';
 import { supabase } from '../lib/supabase.ts';
@@ -11,7 +12,7 @@ export async function downloadMyData(): Promise<AuthErrorKey | null> {
   if (isOffline()) return 'auth.error.network';
   const { data, error, status } = await supabase.rpc('export_my_data');
   if (error !== null) return failure(status);
-  saveFile(`dropshipping-copilot-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  saveFile(`dropshipping-copilot-${dayOf(new Date())}.json`, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   return null;
 }
 
