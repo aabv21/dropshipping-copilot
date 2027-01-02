@@ -49,7 +49,9 @@ test('without Premium the file goes first, and no address is made', async () => 
   open('/more/shop');
   const file = await card('Trae tus ventas con un archivo');
   expect(file.getByRole('link', { name: 'Traer un archivo' })).toHaveClass('primary');
-  expect((await card('Que las ventas lleguen solas')).getByRole('link', { name: 'Ver qué trae Premium' })).toHaveAttribute('href', '/more/plan');
+  const alone = await card('Que las ventas lleguen solas');
+  expect(alone.text()).toContain('Estamos construyendo Premium.');
+  expect(alone.getByRole('link', { name: 'Ver qué trae Premium' })).toHaveAttribute('href', '/more/plan');
   expect(screen.queryByRole('button', { name: 'Conectar mi tienda' })).toBeNull();
   expect(asked(server, '/rest/v1/rpc/open_shop')).toEqual([]);
   // Nor by writing the address of the page.

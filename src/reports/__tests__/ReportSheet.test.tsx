@@ -77,7 +77,7 @@ test('without premium, the full report is offered but can’t be chosen', async 
   open('/ledger/numbers?open=report');
   const option = (await panel()).getByRole('radio', { name: /^Reporte completo, en Excel/ });
   expect(option).toBeDisabled();
-  expect(option.closest('label')).toHaveTextContent('Con el plan Premium');
+  expect(option.closest('label')).toHaveTextContent('Próximamente, con Premium');
 });
 
 test('the full report has the same figures as the screen, and says what each one means', async () => {

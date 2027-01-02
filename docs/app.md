@@ -34,7 +34,7 @@ After that, `src/app/App.tsx` reads the profile and decides: the first steps if 
 - The first steps save at each "Next". The step someone was on is kept on the device, so a reload doesn't start over.
 - **A form keeps only what the person changed.** Everything else follows the latest data, so a late answer fills in what they left alone and never touches what they wrote.
 - The profile and budget forms are the same in the first steps and in More.
-- `/more/plan` says what each plan has. What doesn't exist yet says so, and nobody is charged: its button keeps `profiles.premium_interest_at`, for the owner to write to that person.
+- `/more/plan` says what each plan has. Premium is announced as coming soon to whoever doesn't have it, there and wherever it is offered: it can't be bought, and nobody is charged. The owner can still [give it](owner-runbook.md#give-premium). Its button keeps `profiles.premium_interest_at`, for the owner to write to that person.
 - `/privacy` says what is kept, who sees it and what can be done. It opens without signing in, so it can be read before giving an email; `Door` in `App.tsx` decides that. **Change its text when what is kept, or where it goes, changes.** `VITE_CONTACT_EMAIL` adds whom to write to.
 - `/terms` says what the app is and isn't, and what isn't allowed. It opens without signing in too, and the sign-in links to it. **Change it when the app starts or stops doing something, or charging for it.**
 - In More, each panel has its own address (`/more?open=budget`), so the back button closes it and a link can open it.

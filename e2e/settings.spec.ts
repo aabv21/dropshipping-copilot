@@ -96,6 +96,7 @@ test('the plan, the data and the terms have their own pages, and the last two op
   await arriveSignedIn(page, 'Ana');
   await page.goto('/more');
   await page.getByRole('link', { name: 'Tu plan' }).click();
+  await expect(page.getByText('Próximamente')).toBeVisible();
   await page.getByRole('button', { name: 'Me interesa Premium' }).click();
   await expect(page.getByText('Anotado: te escribiremos cuando esté.')).toBeFocused();
   await checkScreen(page, 'plan');

@@ -47,7 +47,7 @@ test('it says what is sent and how many are left, and sends only that', async ()
   expect(sheet.getByText('Escribe otra versión de los tres, con tus respuestas. Las tuyas no se borran.')).toBeVisible();
   expect(sheet.getByText(/^Tus respuestas, lo que escribas aquí, el nombre del producto y el precio\. Nada de tus clientes ni de tus cuentas\./)).toBeVisible();
   expect(sheet.getByRole('link', { name: 'Quién lo recibe' })).toHaveAttribute('href', '/privacy');
-  expect(await sheet.findByText('Te quedan 2 de 2 este mes. Con Premium son 20.')).toBeVisible();
+  expect(await sheet.findByText('Te quedan 2 de 2 este mes. Con Premium, que viene pronto, serán 20.')).toBeVisible();
   expect(sheet.getByRole('radio', { name: 'Cercano' })).toBeChecked();
   await userEvent.click(sheet.getByRole('radio', { name: 'Con humor' }));
   await userEvent.type(sheet.getByLabelText('¿Algo que deba saber? (opcional)'), ' Es para niños ');
