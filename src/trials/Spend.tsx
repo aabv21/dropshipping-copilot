@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { TARGET_MARGIN } from '../../supabase/functions/_shared/decision/money.ts';
 import { parseAmount } from '../../supabase/functions/_shared/money.ts';
-import { mostPerOrder } from '../../supabase/functions/_shared/outcome.ts';
+import { ENOUGH_PLACED, mostPerOrder } from '../../supabase/functions/_shared/outcome.ts';
 import { useBudget } from '../budget/useBudget.ts';
 import { useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
@@ -52,8 +52,8 @@ export function useSpend({ max_loss_per_test: suggested }: Profile, before: { li
 /** What an order of this product may cost in ads: with the person's own deliveries, once there are enough. */
 export const mostOf = ({ costs }: Check, own: Own) => mostPerOrder({ ...costs, arrives: own.arrives ?? costs.arrives });
 
-/** That figure and where it comes from, or what is missing to know it. `numbers` is where they are written. */
-export function MostPerOrder({ most, numbers }: { most: number | null; numbers: string }) {
+/** That figure and where it comes from, or what is missing to know it. `numbers` is where they are written. With a `limit` for very few orders, it says what can't be known: never to raise it. */
+export function MostPerOrder({ most, limit, numbers }: { most: number | null; limit: number; numbers: string }) {
   const i18n = useI18n();
   const { t } = i18n;
   if (most === null) {
@@ -65,11 +65,13 @@ export function MostPerOrder({ most, numbers }: { most: number | null; numbers: 
     );
   }
   if (most === 0) return <p>{t('start.most.none')}</p>;
+  const pays = Math.floor(limit / most);
   return (
     <>
       <p>{t('start.most')}</p>
       <p className="figure num">{pesos(most, i18n)}</p>
       <p className="muted small">{t('start.most.what', { n: TARGET_MARGIN })}</p>
+      {limit > 0 && pays < ENOUGH_PLACED && <p>{pays === 0 ? t('start.few.none') : t('start.few', { n: pays, of: ENOUGH_PLACED })}</p>}
     </>
   );
 }

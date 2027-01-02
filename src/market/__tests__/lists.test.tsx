@@ -36,6 +36,11 @@ test('with nothing in the radar, a list that was copied is pasted and its names 
   await userEvent.click(await screen.findByRole('link', { name: 'Pegar una lista' }));
   const panel = await paste('1. Termo digital\n2. Rodillo quitapelos\n$ 79.900');
   expect(panel.getByText('2 nombres')).toBeVisible();
+  // Nothing is taken for granted: a list of another page would be compared with the wrong one.
+  await userEvent.click(panel.getByRole('button', { name: 'Ver qué es nuevo' }));
+  expect(await panel.findByRole('alert')).toHaveTextContent('Elige de qué página es.');
+  expect(panel.getByLabelText('¿De qué página es?')).toHaveFocus();
+  await userEvent.selectOptions(panel.getByLabelText('¿De qué página es?'), 'Mercado Libre');
   expect(panel.getByText(/Guardamos las últimas 26 de cada página/)).toBeVisible();
   await userEvent.click(panel.getByRole('button', { name: 'Ver qué es nuevo' }));
 
@@ -155,6 +160,7 @@ test('what cannot be a list is said beside it, and nothing is saved', async () =
   expect(await panel.findByRole('alert')).toHaveTextContent('Son 201 nombres y caben 200. Deja los que más te interesen.');
 
   await paste('Termo');
+  await userEvent.selectOptions(panel.getByLabelText('¿De qué página es?'), 'Mercado Libre');
   server.online = false;
   await userEvent.click(panel.getByRole('button', { name: 'Ver qué es nuevo' }));
   expect(await panel.findByRole('alert')).toHaveTextContent(/no sabemos si se guardó/);
@@ -188,7 +194,7 @@ test('the first product of someone can come from a list', async () => {
 
 test('what was pasted is compared at once, without waiting to read it all again', async () => {
   const server = weekly();
-  open('/radar?list=ideas&open=paste');
+  open('/radar?list=ideas&open=paste&page=mercadolibre');
   const panel = await paste('Termo digital\nVelas');
   server.readsHang = true;
   await userEvent.click(panel.getByRole('button', { name: 'Ver qué es nuevo' }));
@@ -197,7 +203,7 @@ test('what was pasted is compared at once, without waiting to read it all again'
 
 test('a list that another device pasted today is not replaced without saying so', async () => {
   const server = weekly();
-  open('/radar?list=ideas&open=paste');
+  open('/radar?list=ideas&open=paste&page=mercadolibre');
   const panel = await paste('Velas');
   server.ideas.push({ page: 'mercadolibre', day: '2026-12-23', names: ['Termo digital', 'Gafas'] });
   await userEvent.click(panel.getByRole('button', { name: 'Ver qué es nuevo' }));
@@ -210,7 +216,7 @@ test('a list that another device pasted today is not replaced without saying so'
 
 test('pressing again after losing the answer is not an error', async () => {
   const server = weekly();
-  open('/radar?list=ideas&open=paste');
+  open('/radar?list=ideas&open=paste&page=mercadolibre');
   const panel = await paste('Velas');
   server.loseAnswer = true;
   await userEvent.click(panel.getByRole('button', { name: 'Ver qué es nuevo' }));
@@ -223,7 +229,7 @@ test('pressing again after losing the answer is not an error', async () => {
 test('a list that was opened before midnight is still that of its day', async () => {
   const server = weekly();
   server.ideas.push({ page: 'mercadolibre', day: '2026-12-23', names: ['Termo digital'] });
-  open('/radar?list=ideas&open=paste');
+  open('/radar?list=ideas&open=paste&page=mercadolibre');
   const panel = await paste('Termo digital\nVelas');
   vi.setSystemTime(new Date('2026-12-24T12:00:00-05:00'));
   await userEvent.click(panel.getByRole('button', { name: 'Ver qué es nuevo' }));
@@ -233,7 +239,7 @@ test('a list that was opened before midnight is still that of its day', async ()
 
 test('a save that answers late does not close what was opened after it', async () => {
   weekly();
-  open('/radar?list=ideas&open=paste');
+  open('/radar?list=ideas&open=paste&page=mercadolibre');
   const panel = await paste('Termo digital\nVelas');
   const answer = Promise.withResolvers<undefined>();
   const server = globalThis.fetch;

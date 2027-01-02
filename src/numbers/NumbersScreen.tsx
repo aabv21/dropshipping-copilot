@@ -23,7 +23,7 @@ import { AdsPerOrder, AverageSale, Days, Delivered, Margin, PerHour, PerPeso } f
 import { MonthOptions } from './MonthOptions.tsx';
 import { aroundMonth, weeksUpTo } from './period.ts';
 import { WeeksChart } from './WeeksChart.tsx';
-import { Compared, Missing, TooSoon } from './Won.tsx';
+import { Compared, Missing, TooSoon, Uncosted } from './Won.tsx';
 
 /** `month` is there only when the period is a whole one: the rest isn't compared with anything. */
 interface Chosen { period: Period; month?: string; when: string; product: string | undefined }
@@ -71,6 +71,7 @@ function Figures({ period, month, when, product }: Chosen) {
               <div>
                 <h3>{t(kept < 0 ? 'ledger.lost' : 'num.kept')}</h3>
                 <p className={`num figure ${kept < 0 ? 'neg' : ''}`}>{pesos(Math.abs(kept))}</p>
+                <Uncosted n={figures.uncosted} month={month} />
                 {month !== undefined && <Compared month={month} kept={kept} entries={shown} />}
                 <p className="muted small">{t(ofProduct ? 'num.kept.product' : 'num.kept.what')}{outside}</p>
               </div>

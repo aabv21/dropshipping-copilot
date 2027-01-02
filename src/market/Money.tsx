@@ -24,14 +24,15 @@ type Moneyed = Extract<Verdict, { key: 'test' } | { key: 'promising' } | { why: 
 export const isMoney = (verdict: Verdict): verdict is Moneyed =>
   verdict.key === 'test' || verdict.key === 'promising' || (verdict.key === 'wait' && verdict.why === 'money') || (verdict.key === 'discard' && verdict.why === 'loses');
 
-/** What was taken for granted, so nobody takes it for a fact. */
-function Supposed({ arrives, own, ads = false }: { arrives: number; own: Own; ads?: boolean }) {
+/** What was taken for granted, so nobody takes it for a fact. `each` is what the ads of a delivered sale add up to, beside a bar that shows it. */
+function Supposed({ arrives, own, ads = false, each }: { arrives: number; own: Own; ads?: boolean; each?: number }) {
   const i18n = useI18n();
   const { t } = i18n;
   return (
     <p className="muted small">
       {t(own.arrives === null ? 'arrive.guess' : 'arrive.own', { n: outOf(arrives, i18n) })}
       {ads && ` ${own.ads === null ? t('money.ads.guess', { n: AD_SHARE }) : t('money.ads.own')}`}
+      {each !== undefined && arrives < 100 && ` ${t('money.ads.each', { amount: pesos(each, i18n) })}`}
     </p>
   );
 }
@@ -91,7 +92,7 @@ export function MoneySaid({ check, verdict, own }: { check: Check; verdict: Mone
   const { maxCost, minPrice: from } = verdict;
   const { high = null } = latest(check.observations, dayOf(new Date())).offers_here ?? {};
   const what = maxCost === null ? (from === null ? 'money.never' : 'money.price') : from === null ? 'money.cost.only' : 'money.either';
-  const { kept } = perSale(lines, adsNeeded(lines.price, own.ads));
+  const { ads, kept } = perSale(lines, adsNeeded(lines.price, own.ads));
   return (
     <>
       <p>{t(what, { now: money(lines.price), cost: money(maxCost ?? 0), price: money(from ?? 0) })}</p>
@@ -104,7 +105,7 @@ export function MoneySaid({ check, verdict, own }: { check: Check; verdict: Mone
           {kept >= 0 && <p className="muted small">{t('money.left', { n: Math.floor((100 * kept) / lines.price), of: TARGET_MARGIN })}</p>}
         </>
       )}
-      <Supposed arrives={lines.arrives} own={own} ads />
+      <Supposed arrives={lines.arrives} own={own} ads {...(check.costs.cost !== null && { each: ads })} />
     </>
   );
 }

@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { forYou, type Verdict } from '../../supabase/functions/_shared/decision/verdict.ts';
-import { underWay } from '../../supabase/functions/_shared/outcome.ts';
 import { useBudget } from '../budget/useBudget.ts';
 import { dayName, dayOf, moveMonth } from '../i18n/dates.ts';
 import { type MessageKey, useI18n } from '../i18n/index.ts';
@@ -151,13 +150,13 @@ export function RadarScreen() {
   const isIdeas = list === 'ideas';
   const isFirst = checks.data?.length === 0;
   const compared = compareLists(lists.data ?? []);
-  const page = PAGES.find((one) => one === params.get('page')) ?? PAGES[0];
+  const page = PAGES.find((one) => one === params.get('page'));
   const idea = params.get('idea');
   const closeTo = (next: Record<string, string>) => { setParams(next, { replace: true, preventScrollReset: true }); };
   const close = () => { closeTo(isIdeas ? { list: 'ideas' } : {}); };
 
   const form = (
-    <DescribeForm now={idea === null ? undefined : isAbroad(page) ? { name: '', nameThere: idea, niche: null } : { name: idea, nameThere: null, niche: null }} submit="add.start" onSave={async (described) => {
+    <DescribeForm now={idea === null ? undefined : page !== undefined && isAbroad(page) ? { name: '', nameThere: idea, niche: null } : { name: idea, nameThere: null, niche: null }} submit="add.start" onSave={async (described) => {
       const started = await start(described);
       if ('error' in started) return started.error;
       await navigate(`/radar/${started.id}`);
@@ -193,7 +192,7 @@ export function RadarScreen() {
         <nav className="tabs" aria-label={t('nav.radar')}>
           {tab('/radar', 'radar.yours', yours.length, !isAside && !isTests && !isIdeas)}
           {tab('/radar?list=ideas', 'ideas.tab', compared.flatMap(({ ideas }) => ideas.filter(({ since }) => since === null)).length, isIdeas)}
-          {tested.length > 0 && tab('/radar?list=tests', 'radar.tests', underWay(tested).length, isTests)}
+          {tested.length > 0 && tab('/radar?list=tests', 'radar.tests', tested.length, isTests)}
           {(isAside || aside.length > 0) && tab('/radar?list=dismissed', 'radar.dismissed', aside.length, isAside)}
         </nav>
       )}

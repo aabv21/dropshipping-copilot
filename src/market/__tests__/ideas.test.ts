@@ -33,6 +33,13 @@ test('a price with its currency is not a name, nor what the pages write of each 
   expect(namesIn('US$19.99\nCOP 79,900.00\n79.900 pesos\nUS$ 20 - US$ 30\nSales rank: 12 (was 11,095)\n4.6 out of 5 stars 12,345\n4,6 de 5 estrellas\n3 hours ago\nhace 5 horas\nPesos\nUSB cable')).toEqual(['Pesos', 'USB cable']);
 });
 
+test('what Amazon and Google Trends write around their lists is not a name', () => {
+  expect(namesIn('Amazon Movers & Shakers\nOur biggest gainers in sales rank over the past 24 hours.\nAny Department\nMoon Lamp, Night Light\n3 offers from $9.49\nPrevious page\nNext page\nBack to top')).toEqual(['Moon Lamp, Night Light']);
+  expect(namesIn('Trends\nExplore\nTrending now\nPast 24 hours\nAll categories\nSearch trends\nSearch volume\nStarted\nTrend breakdown\nheated blanket\n200K+\narrow_upward\n1,000%\n12 hours ago\ntrending_up\nActive\nLasted 9 hr\n+ 34 more\nquery_stats\nmoon lamp\nRows per page\n25\n1–25 of 312')).toEqual(['heated blanket', 'moon lamp']);
+  // Words of those in a name are part of it.
+  expect(namesIn('Active noise headphones\nBack to top bun maker\n34 more colors yarn')).toEqual(['Active noise headphones', 'Back to top bun maker', '34 more colors yarn']);
+});
+
 test('the same name is there once, and a label that the page repeats beside each one is not a name', () => {
   expect(namesIn(['Lámpara de luna', 'Termo', 'lampara de LUNA', 'Velas', 'Gafas'].map((name, at) => `${String(at + 1)}º\nMAYOR CRECIMIENTO\n${name}`).join('\n'))).toEqual(['Lámpara de luna', 'Termo', 'Velas', 'Gafas']);
 });

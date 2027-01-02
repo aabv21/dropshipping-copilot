@@ -30,6 +30,8 @@ export function SpendStep({ campaign, most, ads, profile, next, save }: { campai
     else (event.currentTarget.elements.namedItem(found.field ?? '') as HTMLElement).focus();
   };
   const amount = (minor: number) => ({ amount: pesos(Math.round(minor), i18n) });
+  /** One that asks for more than the limit never comes: the limit is first. */
+  const before = (minor: number) => most !== null && most > 0 && (limit === 0 || minor < limit);
   const rule = (title: string, what: string) => <li><h3>{title}</h3><p>{what}</p></li>;
   return (
     <>
@@ -39,12 +41,12 @@ export function SpendStep({ campaign, most, ads, profile, next, save }: { campai
         <div className="actions"><button type="submit" className="btn primary" aria-disabled={busy}>{t('step.next')}</button></div>
       </form>
       <section className="card c7">
-        <div className="said"><MostPerOrder most={most} numbers={`/radar/${product_id}/check?open=numbers`} /></div>
+        <div className="said"><MostPerOrder most={most} limit={limit} numbers={`/radar/${product_id}/check?open=numbers`} /></div>
         <h2>{t('camp.stop')}</h2>
         <ol className="steps">
           {most === 0 && limit > 0 && rule(t('camp.stop.none', amount(stopTestAt({ most, limit }))), t('camp.stop.none.what'))}
-          {most !== null && most > 0 && rule(t('camp.stop.test', amount(stopTestAt({ most, limit }))), t('camp.stop.test.what'))}
-          {most !== null && most > 0 && ads > 1 && rule(t('camp.stop.ad', amount(stopAdAt({ most, limit }, ads))), t('camp.stop.ad.what'))}
+          {most !== null && before(stopTestAt({ most, limit })) && rule(t('camp.stop.test', amount(stopTestAt({ most, limit }))), t('camp.stop.test.what'))}
+          {most !== null && ads > 1 && before(stopAdAt({ most, limit }, ads)) && rule(t('camp.stop.ad', amount(stopAdAt({ most, limit }, ads))), t('camp.stop.ad.what'))}
           {limit > 0 && rule(t('camp.stop.limit', amount(limit)), t('camp.stop.limit.what'))}
         </ol>
         <p>{t('camp.stop.told')}</p>

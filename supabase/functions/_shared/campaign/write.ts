@@ -31,6 +31,8 @@ function sentence(typed: string): string {
   // The first letter may come after a "¿", some quotes or an emoji.
   return `${text.replace(/[\p{L}\p{N}]/u, (first) => first.toLocaleUpperCase('es'))}${ending}`;
 }
+/** What comes in the box is often typed as a list, and alone it reads as a sentence cut short. */
+const boxed = (brings: string) => (/^\s*(?:la|el|l[oa]s|un[oa]?s?|\d+)\s/i.test(brings) && !/\b(?:trae|vienen?|incluyen?)\b/i.test(brings) ? `Trae ${brings.trim().replace(/^\p{L}/u, (first) => first.toLocaleLowerCase('es'))}` : brings);
 const join = (...parts: string[]) => parts.map(sentence).filter((part) => part !== '').join(' ');
 
 /** What the ads need, or null while something of it wasn't said. */
@@ -70,7 +72,7 @@ export function adsFrom(answers: Answers, { name, price }: { name: string; price
   return [
     { number: 1, angle: 'problem', text: join(problem, does, paid), title: called },
     { number: 2, angle: 'seen', text: join(seen, does, paid), title: offer },
-    { number: 3, angle: 'trust', text: join(paidAndSent(answers), brings), title: offer },
+    { number: 3, angle: 'trust', text: join(paidAndSent(answers), boxed(brings)), title: offer },
   ];
 }
 

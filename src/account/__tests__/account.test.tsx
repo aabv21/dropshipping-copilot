@@ -28,6 +28,7 @@ beforeEach(async () => {
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) { files.push({ name: this.download, content: last }); });
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -48,6 +49,14 @@ test('the data comes down as one file that says what it is and when', async () =
   await waitFor(() => { expect(files).toHaveLength(1); });
   expect(files[0]?.name).toMatch(/^dropshipping-copilot-\d{4}-\d{2}-\d{2}\.json$/);
   expect(JSON.parse(await files[0]?.content.text() ?? '')).toMatchObject({ email: 'user-a@example.com', data: { profiles: [{ display_name: 'Ana' }] } });
+});
+
+test('the file has the day of the person, also late at night', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 31, 22, 50) });
+  fakeServer(profile);
+  open();
+  await press('Descargar mis datos');
+  await waitFor(() => { expect(files[0]?.name).toBe('dropshipping-copilot-2026-12-31.json'); });
 });
 
 test('without connection there is no file, and it says why', async () => {

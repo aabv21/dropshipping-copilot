@@ -127,7 +127,7 @@ function Checked({ check, last, judging: { judge, own, learnedOf, without }, tes
       <LearnedCard learned={learnedOf(check)} verdict={verdict} without={without(check)} price={check.costs.price} />
       <Guide check={check} steps={steps} answer={answer} wide={verdict.key === 'discard' && verdict.why === 'loses'} />
       {hasScore(verdict) && <ScoreCard check={check} score={verdict.score} />}
-      {panel === 'numbers' && <NumbersSheet check={check} last={last} judge={judge} own={own} onClose={close} />}
+      {panel === 'numbers' && <NumbersSheet check={check} last={last} judge={judge} own={own} experience={profile?.experience ?? null} onClose={close} />}
       {panel === 'message' && <MessageSheet check={check} onClose={close} />}
       {panel === 'dismiss' && check.dismissed === null && <DismissSheet check={check} onDone={() => { void navigate('/radar'); }} onClose={close} />}
       {panel === 'start' && canStart && profile !== undefined && <StartSheet check={check} verdict={verdict} own={own} profile={profile} onClose={close} onDone={() => { void navigate(`/radar/${check.id}`, { replace: true }); }} />}

@@ -51,6 +51,11 @@ export function kpis({ entries, orders, time, period }: { entries: readonly Entr
   // A cost that names no order may be of one still on its way: with many of those, a finished one would seem to cost more than it did.
   const isSettled = finished >= ENOUGH_ORDERS && orders.filter((order) => isOpen(order) && within(order.placed_on)).length * 2 <= finished;
 
+  // NOTE: one payment for several orders says nothing of which ones, so with one there is nothing to miss.
+  const costs = new Map<string | null, number>();
+  for (const { type, order_id, main_minor } of entries) if (GROUP[type] === 'product') costs.set(order_id, (costs.get(order_id) ?? 0) + main_minor);
+  const uncosted = costs.has(null) ? 0 : arrived.filter(({ id }) => (costs.get(id) ?? 0) <= 0).length;
+
   const minutes = time.reduce((sum, entry) => (within(entry.day) ? sum + entry.minutes : sum), 0);
   const waited = arrived.reduce((sum, order) => sum + (Date.parse(order.delivered_on ?? '') - Date.parse(order.placed_on)) / 86_400_000, 0);
   const rate = (count: number): Rate => (finished < ENOUGH_ORDERS ? 'too_few' : count / finished);
@@ -58,6 +63,8 @@ export function kpis({ entries, orders, time, period }: { entries: readonly Entr
   return {
     cameIn, parts, wentOut, kept, sales,
     placed, delivered, returned, finished, minutes,
+    /** How many of the delivered have no cost of their product among those entries, on any day: what was kept is less than it says. */
+    uncosted,
     margin: over(kept, cameIn),
     /** What each peso of ads brought back. */
     perAd: over(sales, parts.ads),

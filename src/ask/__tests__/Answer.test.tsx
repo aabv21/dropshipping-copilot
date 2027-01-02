@@ -13,7 +13,7 @@ const shown = (fact: Fact) => {
   const { container } = render(<MemoryRouter><Answer fact={fact} /></MemoryRouter>);
   return plain(container.textContent);
 };
-const month: Extract<Fact, { key: 'month' }> = { key: 'month', month: '2026-12', kept: 315_000, cameIn: 1_248_000, wentOut: 933_000, most: 'product', mostAmount: 412_000, delivered: 14, expenses: 23 };
+const month: Extract<Fact, { key: 'month' }> = { key: 'month', month: '2026-12', kept: 315_000, cameIn: 1_248_000, wentOut: 933_000, most: 'product', mostAmount: 412_000, delivered: 14, expenses: 23, uncosted: 0 };
 const vacuum: TestSaid = { id: 't-1', about: 'p-vacuum', product: 'Aspiradora', health: 'good', spent: 126_000, limit: 210_000, left: 84_000, most: 46_021, unwritten: 0 };
 const { spent, limit, left, most, unwritten } = vacuum;
 
@@ -24,6 +24,10 @@ test('the figure first, then where it went and where it comes from', () => {
 
 test('a loss is called a loss, and one of something is one', () => {
   expect(shown({ ...month, kept: -40_000, delivered: 1, expenses: 1 })).toMatch(/^Perdiste\$ 40\.000Entraron.*Sale de 1 entrega y 1 gasto de diciembre/);
+});
+
+test('with costs that nobody wrote, it says so beside the figure', () => {
+  expect(shown({ ...month, uncosted: 1 })).toContain('Aquí falta lo que te costó el producto de 1 pedido que llegó: el resultado real es menor.');
 });
 
 test('with no order finished it gives no result', () => {

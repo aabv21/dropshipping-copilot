@@ -24,6 +24,16 @@ describe('three ads from the same answers', () => {
     expect(texts({ onDelivery: false })[2]).toBe('Te llega en 3 a 5 días. Trae la lámpara, una base de madera y el cable para cargarla.');
   });
 
+  test('a list of what is in the box is said as a sentence', () => {
+    const last = (brings: string) => texts({ brings })[2];
+    expect(last('La lámpara, la base y el cable')).toBe('Pagas cuando te llega, en 3 a 5 días. Trae la lámpara, la base y el cable.');
+    expect(last(' 2 lámparas')).toBe('Pagas cuando te llega, en 3 a 5 días. Trae 2 lámparas.');
+    expect(last('Un cable USB')).toBe('Pagas cuando te llega, en 3 a 5 días. Trae un cable USB.');
+    expect(last('Viene con su cable')).toBe('Pagas cuando te llega, en 3 a 5 días. Viene con su cable.');
+    expect(last('La caja trae la lámpara y el cable')).toBe('Pagas cuando te llega, en 3 a 5 días. La caja trae la lámpara y el cable.');
+    expect(last('')).toBe('Pagas cuando te llega, en 3 a 5 días.');
+  });
+
   test('more than 10 days is said, not hidden', () => {
     expect(texts({ arrives: '10+' })[2]).toContain('Pagas cuando te llega, en más de 10 días.');
     expect(texts({ arrives: '10+', onDelivery: false })[2]).toContain('Te llega en más de 10 días.');

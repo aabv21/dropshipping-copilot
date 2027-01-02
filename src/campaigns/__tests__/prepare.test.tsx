@@ -232,6 +232,22 @@ test('how much and when to stop come from the numbers of the product', async () 
   expect(server.campaigns).toMatchObject([{ loss_limit: 100_000, daily: 50_000 }]);
 });
 
+test('a limit that would come first takes the place of the other rules, and it says how few orders it pays for', async () => {
+  const server = withLamp();
+  server.campaigns = [campaignRow({ loss_limit: 20_000, daily: 5_000 })];
+  open('/radar/p-lamp/ads?step=3');
+  const rules = await card('Párala antes si pasa esto');
+  expect(rules.text()).toContain('Llegaste a $ 20.000');
+  expect(rules.text()).not.toContain('menos de tres pedidos');
+  expect(rules.text()).not.toContain('menos de dos pedidos');
+  expect(rules.text()).toContain('Si cada pedido te cuesta eso, tu límite no paga ni uno. Puede que termines sin saber si falló el producto o si faltó dinero.');
+  await type('¿Cuánto puedes perder, como máximo?', '60.000');
+  expect(rules.text()).toContain('Si cada pedido te cuesta eso, tu límite paga 2. Con menos de 3 es difícil saber si fue el producto o la suerte.');
+  expect(rules.text()).toContain('Un anuncio lleva $ 51.872 y menos de dos pedidos');
+  await type('¿Cuánto puedes perder, como máximo?', '80.000');
+  expect(rules.text()).not.toContain('tu límite paga');
+});
+
 test('with one ad there is nothing to turn off alone, and with no costs yet the app asks for them', async () => {
   const server = withLamp({ cost: null });
   server.campaigns = [campaignRow()];

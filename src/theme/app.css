@@ -88,9 +88,9 @@ h1, h2, .long, .choice, .pick label { overflow-wrap: anywhere; }
 .btn:is([disabled], [aria-disabled='true']) { color: var(--textMuted); background: var(--bg); border-color: var(--border); cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .actions > [role='status'] { align-self: center; }
-.top { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
-/* Beside the title, and beside the other buttons where there is room for all. */
-.top > :is(.btn, .actions) { margin-left: auto; }
+.top { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: flex-end; }
+/* The title takes what is left, so all the buttons are together at the other side. */
+.top > :first-child { margin-right: auto; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1.125rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; align-content: start; min-width: 0; }
 .bleed { margin-inline: -1rem; border-inline: 0; border-radius: 0; }
 .notice { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .75rem; border-radius: var(--radius-control); border: 1px solid var(--border); background: var(--surface); }

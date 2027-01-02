@@ -219,6 +219,37 @@ test('a rate that arrives late never replaces what was typed', async () => {
   expect(monthly()).toBe(field);
 });
 
+test('a rate that arrives while the box is open waits until it is left', async () => {
+  const server = fakeServer(newcomer, RATE);
+  server.ratesFail = true;
+  await toBudget();
+  await screen.findByText(/Elige un monto que puedas perder completo/);
+  await userEvent.click(monthly());
+  Object.assign(server, { ratesFail: false, delay: 20 });
+  comeBackToTheApp();
+  await waitFor(() => { expect(loss()).toHaveValue('$\u00a0210.000'); });
+  expect(monthly()).toHaveValue('');
+  await userEvent.type(monthly(), '150000');
+  expect(monthly()).toHaveValue('150000');
+  await userEvent.clear(monthly());
+  await userEvent.click(loss());
+  // What the person emptied stays empty.
+  expect(monthly()).toHaveValue('');
+});
+
+test('a box that was opened and left as it was takes the suggestion', async () => {
+  const server = fakeServer(newcomer, RATE);
+  server.ratesFail = true;
+  await toBudget();
+  await screen.findByText(/Elige un monto que puedas perder completo/);
+  await userEvent.click(monthly());
+  Object.assign(server, { ratesFail: false, delay: 20 });
+  comeBackToTheApp();
+  await waitFor(() => { expect(loss()).toHaveValue('$\u00a0210.000'); });
+  await userEvent.click(loss());
+  expect(monthly()).toHaveValue('$\u00a0690.000');
+});
+
 test('a connection that comes back never replaces what was typed', async () => {
   await leaveOldCopy(newcomer);
   const server = fakeServer(newcomer, RATE);

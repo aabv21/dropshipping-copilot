@@ -32,7 +32,7 @@ Styles are plain CSS, in `src/theme/app.css`. The layout depends on the width of
 After that, `src/app/App.tsx` reads the profile and decides: the first steps if they were never finished, or the app. For that it waits for a fresh answer from the server, because the saved copy can be older than the last change.
 
 - The first steps save at each "Next". The step someone was on is kept on the device, so a reload doesn't start over.
-- **A form keeps only what the person changed.** Everything else follows the latest data, so a late answer fills in what they left alone and never touches what they wrote.
+- **A form keeps only what the person changed.** Everything else follows the latest data, so a late answer fills in what they left alone and never touches what they wrote. The box of the budget that is open waits too: a suggestion that landed there would mix with what is being typed.
 - The profile and budget forms are the same in the first steps and in More.
 - `/more/plan` says what each plan has. Premium is announced as coming soon to whoever doesn't have it, there and wherever it is offered: it can't be bought, and nobody is charged. The owner can still [give it](owner-runbook.md#give-premium). Its button keeps `profiles.premium_interest_at`, for the owner to write to that person.
 - `/privacy` says what is kept, who sees it and what can be done. It opens without signing in, so it can be read before giving an email; `Door` in `App.tsx` decides that. **Change its text when what is kept, or where it goes, changes.** `VITE_CONTACT_EMAIL` adds whom to write to.
@@ -69,6 +69,7 @@ Money has three parts: entries (`/ledger`), orders (`/ledger/orders`) and number
 Home and Numbers show the same figures, from the same `kpis()`, and nothing is added up anywhere else.
 
 - **A figure without enough behind it isn't shown.** Its place says what is missing. A zero or a percentage from three orders would be taken for an answer.
+- **An order that arrived with no cost of its product written** is counted in `uncosted`, and Home, Numbers and the answers of the app say beside what was kept that the real result is lower. Nothing is supposed there, as it is in [a test](#testing-a-product). One payment for several orders says nothing of which ones, so with one in those months nothing is said.
 - The most that ads can cost per order is what a finished order leaves before ads. It counts sales only, and leaves out the costs of orders still on their way. It needs 20 finished orders, and at most half as many still open: a cost that names no order may be of one of those.
 - A month under way is compared with the same days of the one before. Against the whole month, every month would start by looking bad.
 - `aroundMonth()` is what both read for a month: three months, the same days all month long. The copy on the device is then still the one asked for the day after, with no connection.
@@ -151,7 +152,7 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - One step is open at a time: the one asked for, or the first undone that wasn't skipped. When it is saved, the focus goes to the next one, or to the answer.
 - Each step can be saved alone, and all of them can be repeated without leaving a second row.
 - `useJudge()` gives the verdict with today's date. The rules are in [`decision.md`](decision.md).
-- **The numbers** are the panel `open=numbers`. Its answer changes while the person types, with the same rules. What the last product cost to send comes already filled in, and says so; the fee follows the price.
+- **The numbers** are the panel `open=numbers`. Its answer changes while the person types, with the same rules. What the last product cost to send comes already filled in, and says so; the fee follows the price. How much is explained there is what `experience` changes: every amount with an example for who is starting, only returns and fees for who has some sales, and none for who sells every week.
 - Two amounts of money are said for ads: per delivered sale, and per order placed. The second is lower, and it is the one an ads page calls cost per purchase.
 - From 20 finished orders in this month and the two before, `useOwnFigures()` replaces what was supposed: how many arrive, and what ads cost per order.
 - **The message** for a supplier is copied, or opened in WhatsApp, by the person. The app sends nothing.
@@ -163,12 +164,12 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 `/radar/:id/ads` prepares the ads of a product before its test, in steps. `?step=` opens one of them, and `/radar/:id/ads/:number` one of the three ads. The rules are in `_shared/campaign/`. No model takes part, unless the person asks the assistant to write them.
 
 - **What was said decides how far it goes**, so there is no step to keep: without the answers it is the first one, whatever the address says.
-- **The three ads** come from the answers and the price (`write.ts`), each one starting from something different. They only say what the person wrote. While nobody changes them they follow the answers; one that the person or the assistant wrote stays as it is, and the screen shows what the app would write now.
+- **The three ads** come from the answers and the price (`write.ts`), each one starting from something different. They only say what the person wrote; what comes in the box, typed as a list, gets a "Trae" before it. While nobody changes them they follow the answers; one that the person or the assistant wrote stays as it is, and the screen shows what the app would write now.
 - **Leaving is what saves** (`useLeaving.ts`): going on, going back or opening another part. If it can't be saved, the screen stays and says so, and the second time it lets go. An empty text is never saved.
 - **The assistant can write another version** (`DraftSheet.tsx`, `Drafts.tsx`), if the owner turned it on. The sheet says what is sent, to whom, and how many times are left. What comes is shown apart from theirs, with a dotted border, until they use it, change it or refuse it. It is kept on the device (`useDrafts.ts`), because there are few a month: leaving the page or closing the app loses nothing. How it is checked is in [`architecture.md`](architecture.md#the-ads-of-a-product).
 - "This isn't right" on one of those keeps what it said in `corrections`, and that one isn't used.
 - **The warnings** (`review.ts`) are known words and phrases that Meta or the law may not allow. They warn and never stop anyone: the final decision about an ad is Meta's.
-- **When to stop** uses the same figures that later look at the test (`stopTestAt`, `stopAdAt`), so what is said before is what happens after. Without the numbers of the product there is only the limit.
+- **When to stop** uses the same figures that later look at the test (`stopTestAt`, `stopAdAt`), so what is said before is what happens after. Without the numbers of the product there is only the limit. A rule that asks for more than the limit isn't said: the limit comes first.
 - **Publishing is by hand** (`guide.ts`, `PublishStep.tsx`): what is typed in Meta can be copied, and what is picked there is only said. The names of Meta's options are in the catalogs, under `camp.meta.*`, because Meta changes them. The budget is a total with an end date: Meta doesn't charge more than a total.
 - **"I published them"** saves the three ads as they are and starts the test with the id of the campaign. From then on they are what was published, whatever the answers or the price say later, and the next ads of that product start clean.
 - The texts of the ads are always in Spanish, whatever the language of the app: they are for the customers.
@@ -189,7 +190,7 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 Once a product has a test, `/radar/:id` is that test and `/radar/:id/check` is the check. `?test=<id>` opens an older one.
 
 - `useTested()` joins each test with the entries and orders of its product, and works out everything with `_shared/outcome.ts`. The rules are in [`decision.md`](decision.md). While something hasn't been read, nothing is said: half of it would be a wrong answer.
-- **Starting** (`?open=start` on the check) takes the limit of the budget, and says how many days it lasts and what an order may cost in ads. If the app doesn't advise the test, it says why and asks to be sure. What it was saying that day is kept with the test.
+- **Starting** (`?open=start` on the check) takes the limit of the budget, and says how many days it lasts and what an order may cost in ads. With a limit that pays for fewer than 3 orders at that cost, it says what may not be known at the end, and never to raise it. If the app doesn't advise the test, it says why and asks to be sure. What it was saying that day is kept with the test.
 - **While it runs**, what was spent is an ad entry like any other, so it is written once. The days that are missing are asked first, one by one (`SpendForm.tsx`), also after stopping if they could change the result. The app can't turn the ads off: `?open=stop` says where to do it, and waits for the person to say that it is done.
 - **At the limit**, that is the only thing on the page. The limit can be raised, never below what is already spent.
 - **After stopping** it waits for the orders. Stopping can be undone while it waits, and all of that day.
@@ -227,7 +228,8 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 
 Those pages don't let a program read them, or ask for money or a permission for it. So the person reads them: they copy the list they see and paste it, and the app compares it with the last one they pasted from that page. `ideas.ts` does both, on the device.
 
-- `namesIn()` keeps the names. It leaves out the places, the lines that are only a price, a rank, a rating or a time, and a label that the page repeats five times or more. The same name is there once. Any other text of the page that looks like a name stays, and the person can delete it.
+- `namesIn()` keeps the names. It leaves out the places, the lines that are only a price, a rank, a rating or a time, a label that the page repeats five times or more, and what Amazon and Google Trends write around their lists. The same name is there once. Any other text of the page that looks like a name stays, and the person can delete it.
+- The page isn't taken for granted: the person chooses it, because a list is only compared with those of its own page.
 - `compareLists()` takes the last list of each page. A name is new when the list before it, of that same page, didn't have it. Otherwise it says since when it has been there without a break.
 - **The first list of a page says nothing is new**: there is nothing to compare it with. One more than 7 days old says so, and asks for the one of now.
 - Two names are the same when `simple()` makes them equal: capitals and accents don't count. With that it also finds the ones already in the radar, by their name here or abroad. The same thing said with other words counts as another.

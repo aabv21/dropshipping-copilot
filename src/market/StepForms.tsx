@@ -61,9 +61,9 @@ function AbroadForm({ check, ...step }: StepProps) {
   );
 }
 
-/** How many results a page says it has. Null when it isn't a whole number. */
+/** How many results a page says it has, typed or copied as it writes it: "~57 resultados". Null when it isn't a whole number. */
 function countOf(text: string, locale: Locale): number | null {
-  const count = parseAmount(text, 'COP', locale);
+  const count = parseAmount(text.replace(/^\s*[~≈+]\s*/, '').replace(/\s+(?:resultados?|results?)\s*$/i, ''), 'COP', locale);
   return count === null || count > 1_000_000 ? null : count;
 }
 
