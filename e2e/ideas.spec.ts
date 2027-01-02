@@ -13,6 +13,7 @@ test('a list that was copied says what is new since last week, and one of its na
   await page.goto('/radar');
   await page.getByRole('link', { name: 'Pegar una lista' }).click();
   const panel = page.getByRole('dialog', { name: 'Pegar una lista' });
+  await panel.getByLabel('¿De qué página es?').selectOption('Mercado Libre');
   await panel.getByLabel('La lista, con un nombre en cada renglón').fill([
     'Las búsquedas que más crecieron', ...['Rodillo quitapelos para mascotas de pelo largo y corto', 'Mini impresora térmica', 'Termo digital', 'Lámpara de luna', 'Gafas de sol'].flatMap((name, at) => [`${String(at + 1)}º`, 'MAYOR CRECIMIENTO', name]),
   ].join('\n'));

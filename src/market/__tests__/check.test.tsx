@@ -285,13 +285,21 @@ test('counts and prices that make no sense are not saved', async () => {
   const server = checking([RISING, QUIET_HERE, BEST, NO_VIDEOS]);
   open('/radar/p-roller');
   await press('Guardar y seguir');
-  expect(await screen.findByText('Escribe un número entero. Si no sale ninguna, escribe 0.')).toBeVisible();
+  expect(await screen.findByText('Escribe un número entero. Si no sale nada, escribe 0.')).toBeVisible();
   await userEvent.type(screen.getByLabelText('Cuántas ofertas salen'), '1.240');
   await userEvent.type(screen.getByLabelText('El precio más bajo'), '79.9');
   await userEvent.type(screen.getByLabelText('El precio más alto'), '139.900');
   await press('Guardar y seguir');
   expect(plain((await screen.findByText(/No sabemos si son/)).textContent)).toContain('$ 79.900');
   expect(server.seen).toHaveLength(4);
+});
+
+test.each([['~57 resultados', 57], ['~1.240 results', 1_240], ['≈ 12', 12], ['+ 10.000 resultados', 10_000], ['1 resultado', 1]])('"%s" is a count copied as the page writes it', async (typed, ads) => {
+  const server = checking([RISING, QUIET_HERE, BEST, NO_VIDEOS, OFFERS]);
+  open('/radar/p-roller');
+  await userEvent.type(await screen.findByLabelText('Cuántos anuncios activos salen'), typed);
+  await press('Guardar y seguir');
+  await waitFor(() => { expect(server.seen.at(-1)).toMatchObject({ source: 'ads_here', ads }); });
 });
 
 test('a kind the person never wants to sell is discarded, whatever the numbers say', async () => {

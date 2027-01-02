@@ -29,7 +29,15 @@ const NUMBER = /^\s*(\d{1,3})\s?[º°ª]?\s+(?=\S)/;
 const CURRENCY = /\b(?:USD?|COP|pesos)\b/gi;
 // NOTE: what these pages write of each product, as far as it is known: no program can look at them. A line that gets through is one more name, which the person can delete.
 const ABOUT = /^(?:sales rank\b|\d[.,]\d (?:out of|de) 5\b|\d+ (?:hour|day)s? ago$|hace \d+ (?:hora|día)s?$)/i;
-const isName = (text: string) => /\p{L}.*\p{L}/u.test(/\d/.test(text) ? text.replace(CURRENCY, '') : text) && !/^https?:/i.test(text) && !ABOUT.test(text);
+/** What goes around the lists of Amazon and Google Trends: titles, columns and buttons. */
+const AROUND = new Set([
+  'amazon movers & shakers', 'any department', 'previous page', 'next page', 'página anterior', 'página siguiente', 'back to top',
+  'trends', 'explore', 'trending now', 'all categories', 'search trends', 'search volume', 'started', 'trend breakdown', 'active', 'rows per page',
+]);
+/** The same with a number inside, and the names of the icons, which are copied as text: "arrow_upward". */
+const AROUND_TOO = [/^[a-z]+_[a-z_]+$/, /^our biggest gainers\b/i, /^\d+ offers? from\b/i, /^past \d+ (?:hours|days)$/i, /^lasted \d+ [a-z]+$/i, /^\d+ more$/i, /^\d+\s?[-–]\s?\d+ of \d+$/i];
+const isAround = (text: string) => AROUND.has(text.toLowerCase()) || AROUND_TOO.some((one) => one.test(text));
+const isName = (text: string) => /\p{L}.*\p{L}/u.test(/\d/.test(text) ? text.replace(CURRENCY, '') : text) && !/^https?:/i.test(text) && !ABOUT.test(text) && !isAround(text);
 
 /** The names in what a person copied from a page, one in each line, each one once. */
 export function namesIn(text: string): string[] {

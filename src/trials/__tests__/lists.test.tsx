@@ -40,7 +40,7 @@ test('the radar has a list for the tests, with how each one goes and how the oth
     product_id: 'p-lamp', state: state as 'shipped', placed_on: '2026-12-12', shipped_on: '2026-12-13', delivered_on: state === 'delivered' ? '2026-12-18' : null, returned_on: state === 'returned' ? '2026-12-18' : null,
   })));
   open('/radar');
-  await userEvent.click(await screen.findByRole('link', { name: 'En prueba (2)' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'Pruebas (5)' }));
   const now = await lines('Ahora');
   expect(now[0]).toBe('Aspiradora portátil para carroVa bienLímite $ 210.000$ 126.000 de $ 210.000. 7 pedidos, a $ 18.000 cada uno.');
   expect(now[1]).toContain('Lámpara de lunaEsperando entregas');

@@ -117,7 +117,7 @@ export function IdeaLists({ compared, checks }: { compared: readonly Compared[];
 }
 
 /** Where a list is pasted. With one of today for that page, it is there to add or correct. */
-export function PasteSheet({ lists, page: asked, onDone, onClose }: { lists: readonly IdeaList[]; page: IdeaPage; onDone: () => void; onClose: () => void }) {
+export function PasteSheet({ lists, page: asked, onDone, onClose }: { lists: readonly IdeaList[]; page: IdeaPage | undefined; onDone: () => void; onClose: () => void }) {
   const { t } = useI18n();
   const { paste } = useWriteIdeas();
   const [page, setPage] = useState(asked);
@@ -130,13 +130,19 @@ export function PasteSheet({ lists, page: asked, onDone, onClose }: { lists: rea
   const names = namesIn(text);
   const say = (n: number) => t(`ideas.names.${plural(n)}`, { n });
 
-  const problem = () => (names.length === 0 ? { field: 'names', text: t('ideas.missing') } : names.length > MOST_NAMES ? { field: 'names', text: t('ideas.many', { n: names.length, most: MOST_NAMES }) } : null);
+  const problem = () => {
+    if (names.length === 0) return { field: 'names', text: t('ideas.missing') };
+    if (names.length > MOST_NAMES) return { field: 'names', text: t('ideas.many', { n: names.length, most: MOST_NAMES }) };
+    // Taken for granted, a list would be compared with those of another page.
+    return page === undefined ? { field: 'page', text: t('ideas.page.missing') } : null;
+  };
   return (
     <Sheet title={t('ideas.paste')} onClose={onClose}>
-      <CheckForm problem={problem} save={() => paste({ page, day: today, names }, saved !== undefined)} onDone={onDone} buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('ideas.save')}</button>}>
+      <CheckForm problem={problem} save={() => paste({ page: page as IdeaPage, day: today, names }, saved !== undefined)} onDone={onDone} buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('ideas.save')}</button>}>
         {(errorOf) => (
           <>
-            <Select label={t('ideas.page')} name="page" value={page} onChange={({ target }) => { setPage(target.value as IdeaPage); }}>
+            <Select label={t('ideas.page')} name="page" value={page ?? ''} error={errorOf('page')} onChange={({ target }) => { setPage(target.value as IdeaPage); }}>
+              {page === undefined && <option value="">{t('reason.pick')}</option>}
               {PAGES.map((one) => <option key={one} value={one}>{sourceOf(one)?.name ?? t('ideas.other')}</option>)}
             </Select>
             {saved !== undefined && <p>{typed === undefined || typed.from === saved ? t('ideas.today') : t('ideas.over', { names: say(saved.names.length) })}</p>}

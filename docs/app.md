@@ -228,7 +228,8 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 
 Those pages don't let a program read them, or ask for money or a permission for it. So the person reads them: they copy the list they see and paste it, and the app compares it with the last one they pasted from that page. `ideas.ts` does both, on the device.
 
-- `namesIn()` keeps the names. It leaves out the places, the lines that are only a price, a rank, a rating or a time, and a label that the page repeats five times or more. The same name is there once. Any other text of the page that looks like a name stays, and the person can delete it.
+- `namesIn()` keeps the names. It leaves out the places, the lines that are only a price, a rank, a rating or a time, a label that the page repeats five times or more, and what Amazon and Google Trends write around their lists. The same name is there once. Any other text of the page that looks like a name stays, and the person can delete it.
+- The page isn't taken for granted: the person chooses it, because a list is only compared with those of its own page.
 - `compareLists()` takes the last list of each page. A name is new when the list before it, of that same page, didn't have it. Otherwise it says since when it has been there without a break.
 - **The first list of a page says nothing is new**: there is nothing to compare it with. One more than 7 days old says so, and asks for the one of now.
 - Two names are the same when `simple()` makes them equal: capitals and accents don't count. With that it also finds the ones already in the radar, by their name here or abroad. The same thing said with other words counts as another.
