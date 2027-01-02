@@ -8,6 +8,9 @@ export type Product = { id: string; name: string };
 /** `id` is empty for the whole business. `name` is a string while a new product is being written. */
 export type PickedProduct = { id: string; name: string | null };
 
+/** The most that the database keeps of one person. */
+export const PRODUCT_LIMIT = 500;
+
 const KEY = ['products'];
 
 async function readProducts(): Promise<Product[]> {

@@ -90,10 +90,14 @@ function SaleCard({ draft: { product, units, amount, state, placed, since }, id,
         ['sale.product', nameOf(product)], ['sale.units', String(units)], ['sale.amount', pesos(amount, i18n)], ['sale.state', t(`sale.state.${state}`)],
         ['sale.placed', placed === null ? undefined : dayOn(placed)], ...(state === 'placed' ? [] : [[`sale.since.${state}`, dayOn(since)] as const]),
       ]}
-      save={() => save({
-        p_id: id, p_product: product, p_units: units, p_amount: amount, p_placed_on: placed ?? since, p_state: state, p_state_day: since,
-        ...(campaign !== undefined && ad !== null && { p_campaign: campaign.id, p_ad: ad }),
-      })}>
+      save={async () => {
+        const failure = await save({
+          p_id: id, p_product: product, p_units: units, p_amount: amount, p_placed_on: placed ?? since, p_state: state, p_state_day: since,
+          ...(campaign !== undefined && ad !== null && { p_campaign: campaign.id, p_ad: ad }),
+        });
+        // A first try whose answer was lost did save it, and it moved on since.
+        return failure === 'ledger.already_saved' ? null : failure;
+      }}>
       {campaign !== undefined && <WhichAd question={t('order.ad')} campaign={campaign} chosen={ad} onPick={setAd}><AdHint campaign={campaign} /></WhichAd>}
       {state !== 'delivered' && <p>{t('sale.pending')}</p>}
     </Card>

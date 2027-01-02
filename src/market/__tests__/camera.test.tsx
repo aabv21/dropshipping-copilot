@@ -52,7 +52,29 @@ test('with as many products or photos as there can be, it says what to do', asyn
   expect(await screen.findByText('Ya tienes 500 productos, que es lo máximo. Usa uno de los que ya tienes.')).toBeVisible();
   server.products.pop();
   await userEvent.click(screen.getByRole('button', { name: 'Empezar la revisión' }));
+  // The product is saved, and it says so: nobody has to guess it, nor save it twice.
+  expect(await screen.findByRole('heading', { name: 'El producto quedó guardado, pero sin la foto' })).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Empezar la revisión' })).not.toBeInTheDocument();
+  const made = server.products.find(({ name }) => name === 'Licuadora portátil');
+  expect(screen.getByRole('link', { name: 'Verlo' })).toHaveAttribute('href', `/radar/${made?.id ?? ''}`);
+  expect(server.photos).toHaveLength(200);
+});
+
+test('a product without a photo can get one later', async () => {
+  const server = fakeServer({ ...profile });
+  server.checks = [checkRow({ product_id: 'p-1' })];
+  server.products = [{ id: 'p-1', name: 'Licuadora portátil' }];
+  server.photos = Array.from({ length: 200 }, (_, index) => ({ product_id: `p-other-${String(index)}`, image: '' }));
+  fakeCamera();
+  open('/radar/p-1?open=details');
+  const put = await screen.findByLabelText('Ponerle una foto');
+  await userEvent.upload(put, picture());
   expect(await screen.findByText('Ya guardaste 200 fotos, que es lo máximo. Quita la de otro producto para guardar esta.')).toBeVisible();
+  server.photos.pop();
+  await userEvent.upload(put, picture());
+  expect(await screen.findByRole('button', { name: 'Quitar la foto' })).toHaveFocus();
+  expect(server.photos.at(-1)).toEqual({ product_id: 'p-1', image: 'data:image/jpeg;base64,AAAAAAAA' });
+  expect(screen.queryByLabelText('Ponerle una foto')).not.toBeInTheDocument();
 });
 
 test('on a computer the photo comes from its camera, which goes off once it is taken', async () => {

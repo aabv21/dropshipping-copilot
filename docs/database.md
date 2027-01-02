@@ -16,6 +16,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `time_entries` | minutes worked | read, add and delete theirs |
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
 | `observations` | what they saw on each public page, by day and country | read, add and change theirs |
+| `idea_lists` | the names they copied from a public page with ideas, one list per page and day. The last 26 of each page | read, add, change and delete theirs |
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
 | `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, up to which day the ads are written, the reason and the winner's own money |
 | `campaigns` | the ads being prepared for a product, or those of a test: what the person said about it, and how much to spend. One that began has the id of its test | read, add and change theirs |
@@ -56,7 +57,7 @@ Nothing in it is changed or erased, not even by the server. Five functions write
 
 | Function | What it does |
 |---|---|
-| `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product |
+| `save_order` | adds an order, or changes what it says. The ad has to be of a campaign of that product. With a state it is a new one: sent again after it changed, it is refused with `already_saved` and stays as it is |
 | `set_order_state` | moves it, and the rest of its parcel: `placed`, `shipped`, `delivered`, `returned`, `cancelled`, in any direction |
 | `add_entry` | records any other income or cost |
 | `correct_entry` | cancels an entry and, if a new one is given, records it in its place |
@@ -90,7 +91,7 @@ What the functions refuse, as the message of the error:
 
 | Message | Why |
 |---|---|
-| `already_saved` | that id was already used for something else: the first version is the one stored |
+| `already_saved` | that id was already used for something else, or the order changed since it was sent: what is stored stays |
 | `already_corrected` | the entry was corrected before; correct its replacement |
 | `too_many` | more than 200 orders in one call |
 | `too_many_products` | more than 500 products of one person |

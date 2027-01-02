@@ -324,6 +324,19 @@ test('of a product this device doesn’t know, the card says so and doesn’t sa
   expect(server.orders).toHaveLength(before);
 });
 
+test('saved again after losing the answer, what happened to the order since stays', async () => {
+  const { server } = await tellSale(sold({ state: 'shipped' }));
+  server.loseAnswer = true;
+  await userEvent.click(button('Guardar'));
+  expect(await screen.findByRole('alert')).toBeVisible();
+  // Meanwhile it arrived, and was said somewhere else.
+  const order = server.orders.at(-1);
+  Object.assign(order ?? {}, { state: 'delivered', delivered_on: '2026-12-23' });
+  await userEvent.click(button('Guardar'));
+  expect(await screen.findByText('Guardada en tus pedidos.')).toHaveFocus();
+  expect(server.orders.at(-1)).toMatchObject({ id: order?.id, state: 'delivered', delivered_on: '2026-12-23' });
+});
+
 test('saved from the form after the answer of the card was lost, it is still one order', async () => {
   const { server, before } = await tellSale(sold());
   server.loseAnswer = true;

@@ -69,6 +69,10 @@ test('a photo from the device starts a check, without the place where it was tak
   await page.getByRole('button', { name: 'Quitar la foto' }).click();
   await expect(thumb).toBeHidden();
   expect(await kept()).toEqual([]);
+  await checkScreen(page, 'the details, without a photo');
+  await page.getByLabel('Ponerle una foto').setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await expect(page.getByRole('button', { name: 'Quitar la foto' })).toBeFocused();
+  expect(await kept()).toHaveLength(1);
 });
 
 test('on a computer the photo comes from its camera', async ({ page, hasTouch }) => {

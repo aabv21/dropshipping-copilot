@@ -12,14 +12,15 @@ import { useTests } from '../trials/useTests.ts';
 import { sayTests } from '../trials/words.ts';
 import { DataNotice } from '../ui/DataNotice.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { OutLink } from '../ui/OutLink.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { hasScore, Level, VerdictChip } from './Answer.tsx';
 import { DescribeForm } from './DescribeForm.tsx';
 import { Dismissed } from './Dismiss.tsx';
-import { IDEAS } from './links.ts';
+import { IdeaLists, IdeaSources, PasteSheet } from './Ideas.tsx';
+import { compareLists, isAbroad, PAGES } from './ideas.ts';
 import { type Step, stepsOf } from './steps.ts';
 import { type Check, useChecks, useWriteCheck } from './useChecks.ts';
+import { useIdeas } from './useIdeas.ts';
 import { type Judge, useJudge } from './useJudge.ts';
 import { isSettled } from './useOwnFigures.ts';
 import { countryName, pesos, sayPlaces } from './words.ts';
@@ -117,25 +118,6 @@ function PutAside({ checks }: { checks: readonly Check[] }) {
   );
 }
 
-/** Free pages that show what is selling abroad, for someone with nothing in mind. */
-function Ideas({ isFirst }: { isFirst: boolean }) {
-  const { t } = useI18n();
-  return (
-    <section className={`card ${isFirst ? '' : 'c5'}`}>
-      <h2>{t(isFirst ? 'ideas.none' : 'ideas.title')}</h2>
-      <ul className="pairs three">
-        {IDEAS.map(({ id, name, to }) => (
-          <li key={id} className="said">
-            <p>{t(`ideas.${id}`)}</p>
-            <div className="actions"><OutLink to={to}>{name}</OutLink></div>
-          </li>
-        ))}
-      </ul>
-      <p className="muted small">{t('ideas.free')}</p>
-    </section>
-  );
-}
-
 const ANSWERS = ['test', 'promising', 'wait', 'discard', 'missing'] as const;
 function Answers() {
   const { t } = useI18n();
@@ -157,6 +139,7 @@ export function RadarScreen() {
   const { start } = useWriteCheck();
   const tests = useTests();
   const { tested = [], query } = useTested();
+  const lists = useIdeas();
   const all = checks.data ?? [];
   // One that was tested isn't one more to go for: it is in the list of the tests, with how it went.
   const wasTested = new Set(tests.data?.map(({ product_id }) => product_id));
@@ -165,10 +148,16 @@ export function RadarScreen() {
   const list = params.get('list');
   const isAside = list === 'dismissed';
   const isTests = list === 'tests';
+  const isIdeas = list === 'ideas';
   const isFirst = checks.data?.length === 0;
+  const compared = compareLists(lists.data ?? []);
+  const page = PAGES.find((one) => one === params.get('page')) ?? PAGES[0];
+  const idea = params.get('idea');
+  const closeTo = (next: Record<string, string>) => { setParams(next, { replace: true, preventScrollReset: true }); };
+  const close = () => { closeTo(isIdeas ? { list: 'ideas' } : {}); };
 
   const form = (
-    <DescribeForm submit="add.start" onSave={async (described) => {
+    <DescribeForm now={idea === null ? undefined : isAbroad(page) ? { name: '', nameThere: idea, niche: null } : { name: idea, nameThere: null, niche: null }} submit="add.start" onSave={async (described) => {
       const started = await start(described);
       if ('error' in started) return started.error;
       await navigate(`/radar/${started.id}`);
@@ -188,8 +177,8 @@ export function RadarScreen() {
         <h1>{t('nav.radar')}</h1>
         {all.length > 0 && <Link className="btn primary" to="?open=new" preventScrollReset><Icon name="plus" />{t('empty.check')}</Link>}
       </header>
-      <DataNotice query={checks.data !== undefined && wasTested.size > 0 ? query : checks} />
-      {isFirst && (
+      <DataNotice query={checks.data === undefined ? checks : isIdeas ? lists : wasTested.size > 0 ? query : checks} />
+      {isFirst && !isIdeas && (
         <>
           <section className="card bleed c7">
             <h2 className="lead">{t('add.title')}</h2>
@@ -200,18 +189,19 @@ export function RadarScreen() {
           <Answers />
         </>
       )}
-      {!isFirst && (isAside || aside.length > 0 || tested.length > 0) && (
+      {(isIdeas || compared.length > 0 || (!isFirst && (isAside || aside.length > 0 || tested.length > 0))) && (
         <nav className="tabs" aria-label={t('nav.radar')}>
-          {tab('/radar', 'radar.yours', yours.length, !isAside && !isTests)}
+          {tab('/radar', 'radar.yours', yours.length, !isAside && !isTests && !isIdeas)}
+          {tab('/radar?list=ideas', 'ideas.tab', compared.flatMap(({ ideas }) => ideas.filter(({ since }) => since === null)).length, isIdeas)}
           {tested.length > 0 && tab('/radar?list=tests', 'radar.tests', underWay(tested).length, isTests)}
           {(isAside || aside.length > 0) && tab('/radar?list=dismissed', 'radar.dismissed', aside.length, isAside)}
         </nav>
       )}
-      {all.length > 0 && (isTests ? tested.length > 0 && <TestsList tested={tested} /> : isAside ? <PutAside checks={aside} /> : judging !== undefined && isSettled(tests) && <Yours checks={yours} judge={judging.judge} hasTests={wasTested.size > 0} />)}
-      <Ideas isFirst={all.length === 0} />
-      {params.get('open') === 'new' && all.length > 0 && (
-        <Sheet title={t('empty.check')} onClose={() => { setParams({}, { replace: true, preventScrollReset: true }); }}>{form}{camera}</Sheet>
-      )}
+      {isIdeas && checks.data !== undefined && lists.data !== undefined && <IdeaLists compared={compared} checks={all} />}
+      {!isIdeas && all.length > 0 && (isTests ? tested.length > 0 && <TestsList tested={tested} /> : isAside ? <PutAside checks={aside} /> : judging !== undefined && isSettled(tests) && <Yours checks={yours} judge={judging.judge} hasTests={wasTested.size > 0} />)}
+      <IdeaSources isFirst={all.length === 0 && !isIdeas} />
+      {params.get('open') === 'new' && (all.length > 0 || isIdeas) && <Sheet title={t('empty.check')} onClose={close}>{form}{idea === null && camera}</Sheet>}
+      {params.get('open') === 'paste' && lists.data !== undefined && <PasteSheet lists={lists.data} page={page} onDone={() => { closeTo({ list: 'ideas' }); }} onClose={close} />}
     </>
   );
 }

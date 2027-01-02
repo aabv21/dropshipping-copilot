@@ -8,6 +8,7 @@ import { rateFor } from '../../supabase/functions/_shared/rates.ts';
 import type { AdRow, CampaignRow } from '../campaigns/useCampaign.ts';
 import type { EntryArgs, EntryRow } from '../ledger/useEntries.ts';
 import type { LessonRow } from '../lessons/useLessons.ts';
+import type { IdeaList } from '../market/ideas.ts';
 import type { CheckRow, SeenRow } from '../market/useChecks.ts';
 import type { PhotoRow } from '../market/usePhoto.ts';
 import type { ApartRow, MetaAdRow, MetaDayRow, MetaRow } from '../meta/useMeta.ts';
@@ -107,7 +108,7 @@ interface ImportedOrder { id: string; number: string | null; supplier_number: st
 export function fakeServer(profile: Profile, rates: { day: string; rate: number }[] = []) {
   const server = { profile: { ...profile }, online: true, delay: 0, ratesFail: false, signedInLongAgo: false, code: '123456', calls: [] as Call[],
     entries: [] as EntryRow[], orders: [] as OrderRow[], products: [] as Product[], time: [] as TimeRow[],
-    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The ad account, its ads and what each one spent. */ meta: null as MetaRow | null, metaAds: [] as MetaAdRow[], metaDays: [] as MetaDayRow[], /** The days when Meta says more than was written, and what isn't in the ledger yet. */ metaApart: [] as ApartRow[], metaPending: [] as Pick<TestEntry, 'day' | 'main_minor' | 'product_id'>[], /** What our server answers after asking Meta. */ askMeta: (() => ({ kind: 'no', why: 'failed' })) as (asked: MetaAsk) => MetaReply | Promise<MetaReply>, /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
+    checks: [] as Omit<CheckRow, 'products'>[], seen: [] as SeenRow[], ideas: [] as IdeaList[], photos: [] as PhotoRow[], tests: [] as TestRow[], corrections: [] as CorrectionRow[], lessons: [] as LessonRow[], notices: [] as NoticeRow[], campaigns: [] as CampaignRow[], /** The orders that the shop told, and not only a supplier. */ fromShop: new Set<string>(), /** The one that tells its sales, and the key it was given. */ shop: null as ShopRow | null, shopKey: null as string | null, /** Every order it told. */ sales: [] as SaleRow[], shopProducts: [] as ShopProductRow[], shopNumbers: [] as NumberRow[], /** The ad account, its ads and what each one spent. */ meta: null as MetaRow | null, metaAds: [] as MetaAdRow[], metaDays: [] as MetaDayRow[], /** The days when Meta says more than was written, and what isn't in the ledger yet. */ metaApart: [] as ApartRow[], metaPending: [] as Pick<TestEntry, 'day' | 'main_minor' | 'product_id'>[], /** What our server answers after asking Meta. */ askMeta: (() => ({ kind: 'no', why: 'failed' })) as (asked: MetaAsk) => MetaReply | Promise<MetaReply>, /** The addresses of the devices that get them. */ devices: [] as string[], photosFail: false, premium: false,
     /** Off, as the app is by default. */ assistant: { is_on: false, used: 0, most: 100, again_on: null as string | null, drafts_used: 0, drafts_most: 2, drafts_again_on: null as string | null, photos_used: 0, photos_most: 10, photos_again_on: null as string | null }, /** What the assistant says to each message. */ assist: (() => ({ kind: 'refused' })) as (asked: Asked) => Reply | Promise<Reply>, /** The ads it writes. */ write: (() => ({ kind: 'refused' })) as (asked: DraftAsked) => DraftReply | Promise<DraftReply>, /** What it sees in a photo. */ see: (() => ({ kind: 'refused' })) as (asked: PhotoAsked) => PhotoReply | Promise<PhotoReply>,
     loseAnswer: false, readsHang: false };
 
@@ -186,12 +187,19 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
     enterSale(sale);
     return done();
   };
+  /** Each new order as it was when it was sent, to know whether something changed it since. */
+  const asSent = new Map<string, string>();
   const saveOrder = (args: OrderArgs) => {
     const said = { product_id: args.p_product, units: args.p_units, amount_minor: args.p_amount, placed_on: args.p_placed_on, note: args.p_note ?? null, campaign_id: args.p_campaign ?? null, ad_number: args.p_ad ?? null };
     let order = server.orders.find(({ id }) => id === args.p_id);
+    if (args.p_state !== undefined && order !== undefined && JSON.stringify(order) !== asSent.get(args.p_id)) return refused('already_saved');
     if (order === undefined) server.orders.push(order = orderRow({ id: args.p_id }));
     Object.assign(order, said);
-    if (args.p_state !== undefined) return moveOrder(args.p_id, args.p_state as OrderRow['state'], args.p_state_day ?? '');
+    if (args.p_state !== undefined) {
+      const moved = moveOrder(args.p_id, args.p_state as OrderRow['state'], args.p_state_day ?? '');
+      asSent.set(args.p_id, JSON.stringify(order));
+      return moved;
+    }
     syncOrder(order);
     return done();
   };
@@ -339,6 +347,13 @@ export function fakeServer(profile: Profile, rates: { day: string; rate: number 
       const key = ({ product_id, source, country, day }: SeenRow) => [product_id, source, country, day].join();
       server.seen = [...server.seen.filter((old) => !rows.some((row) => key(row) === key(old))), ...rows];
       return Promise.resolve(new Response(null, { status: 201 }));
+    }
+    if (path === '/rest/v1/idea_lists') {
+      if (method === 'GET') return Promise.resolve(page(server.ideas, searchParams));
+      if (method === 'POST' && !searchParams.has('on_conflict') && server.ideas.some(({ page, day }) => page === (body as IdeaList).page && day === (body as IdeaList).day)) return Promise.resolve(json({ code: '23505', message: 'duplicate' }, 409));
+      const list = method === 'POST' ? body as IdeaList : { page: searchParams.get('page')?.slice(3), day: searchParams.get('day')?.slice(3) };
+      server.ideas = [...server.ideas.filter((old) => old.page !== list.page || old.day !== list.day), ...(method === 'POST' ? [list as IdeaList] : [])];
+      return Promise.resolve(done());
     }
     if (path === '/rest/v1/product_tests') {
       if (method === 'GET') return Promise.resolve(page(server.tests, searchParams));

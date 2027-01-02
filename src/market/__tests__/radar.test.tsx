@@ -57,7 +57,7 @@ test('the first time it asks for a product, says what the answers mean, and wher
   expect(await screen.findByRole('heading', { name: '¿Qué te gustaría vender?' })).toBeVisible();
   expect((await card('Al final te decimos una de estas')).getAllByRole('listitem').map((item) => plain(item.textContent)?.split(/(?=Hay|Pinta|Todavía|Perderías|No sabemos)/)[0])).toEqual(['Pruébalo', 'Promete', 'Espera', 'Descártalo', 'Faltan datos']);
   const ideas = await card(/¿Sin ideas\?/);
-  expect(ideas.getAllByRole('link').map((link) => new URL(link.getAttribute('href') ?? '').hostname)).toEqual(['ads.tiktok.com', 'www.amazon.com', 'trends.google.com']);
+  expect(ideas.getAllByRole('link').flatMap((link) => (link.getAttribute('target') === '_blank' ? new URL(link.getAttribute('href') ?? '').hostname : []))).toEqual(['ads.tiktok.com', 'www.amazon.com', 'trends.google.com', 'tendencias.mercadolibre.com.co']);
   expect(screen.queryByRole('heading', { name: 'Tus productos' })).not.toBeInTheDocument();
 });
 

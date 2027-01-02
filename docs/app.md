@@ -110,6 +110,7 @@ The panel is `open=report` on Numbers. The file is made on the device, from the 
 - When the file doesn't say which day an order arrived, it is the day of the order, and the screen says so.
 - Only pesos: a column that says another currency isn't read. NOTE: a report in dollars would need the rate of each day; until then, those are written by hand.
 - It saves in parts. If the connection drops, the screen says how many entered, and trying again finishes it.
+- A person has 500 products at most. With more new ones than fit, it says so where they are chosen, before looking at anything.
 - **What it shows before is what the database will do.** `useLook` sends the rows to `import_orders` with `p_look`, which brings them and takes them back. So the screen doesn't have a second version of those rules. It needs a connection.
 - **The file of Shopify** (`shopify.ts`) is recognized by its columns, so none is asked. It has a row for each product of an order, and the total is only in the first: it is shared by what each product costs, and adds up to the peso. An order in another currency is counted apart and left out. Shopify almost never knows what arrived, and the screen says so. `?how=shop` opens the way to get the file.
 - **The number of the shop** is what the file of Shopify, its notices and the file of a supplier have in common. With that column, the file of the supplier says how the sales that were already there ended, and what each parcel cost to send. [`database.md`](database.md#the-ledger) has the rules.
@@ -213,7 +214,7 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 
 ## The radar
 
-`/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, and `?open=new` adds one.
+`/radar` is the list of those products. `?list=tests` shows the tests, `?list=dismissed` the ones put aside, `?list=ideas` the [lists that were pasted](#ideas), and `?open=new` adds one.
 
 - The best scores go first, then those with no answer yet, then the discarded ones. With the same score, the one closest to being tested.
 - **For you now** marks as many products as tests fit in this month's budget. `useBudget()` does that sum for Home and for starting a test too: the budget, less what ads spent this month, with what only Meta has told of today, less what the running tests may still spend. What a winner spends with money of its own is apart. While any of it isn't known, nothing is said about it.
@@ -221,6 +222,18 @@ With `VITE_PUSH_PUBLIC_KEY` set, and in a browser that can, it also offers to te
 - How often the app is right counts only the tests it advised, once 10 of them have won or lost.
 - Putting one aside asks why, and the reason is kept with it. "I don't want to sell this kind" also adds the kind to what the person never sells, so the next ones like it are discarded from the start.
 - With nothing checked yet, it asks for a name, says what the answers mean, and links to free pages with ideas (`IDEAS` in `links.ts`).
+
+### Ideas
+
+Those pages don't let a program read them, or ask for money or a permission for it. So the person reads them: they copy the list they see and paste it, and the app compares it with the last one they pasted from that page. `ideas.ts` does both, on the device.
+
+- `namesIn()` keeps the names. It leaves out the places, the lines that are only a price, a rank, a rating or a time, and a label that the page repeats five times or more. The same name is there once. Any other text of the page that looks like a name stays, and the person can delete it.
+- `compareLists()` takes the last list of each page. A name is new when the list before it, of that same page, didn't have it. Otherwise it says since when it has been there without a break.
+- **The first list of a page says nothing is new**: there is nothing to compare it with. One more than 7 days old says so, and asks for the one of now.
+- Two names are the same when `simple()` makes them equal: capitals and accents don't count. With that it also finds the ones already in the radar, by their name here or abroad. The same thing said with other words counts as another.
+- Pasting twice on one day corrects the list of that day. When what was written didn't begin from that list, the form says that it takes its place, also if another device saved it. 200 names fit in each, and the last 26 of each page are kept.
+- A name from a page of the United States goes in the name abroad, and the form offers to translate it into Spanish.
+- No score, figure or kind comes out of a list. Those come from [checking the product](#checking-a-product).
 
 ## Asking the app
 
@@ -252,6 +265,7 @@ The voice belongs to the browser (`useDictation.ts`). What it hears is written i
 - A phone (`pointer: coarse`) opens its own camera app, through a file input with `capture`. A computer uses `getUserMedia`, asked for only when the button is pressed, and `Live` turns the camera off as soon as it isn't on the page.
 - Both can choose an image instead. On a computer it can be dropped: the file input covers the whole area.
 - `shrink()` draws the photo again at 480 pixels at most. That makes it small, and leaves behind what the camera wrote inside the file, like the place.
+- With 200 photos no more fit. The product is saved anyway, and the page says so and leads to it. A photo can be put or taken away later, where its details are changed: a product that was typed can have one too.
 - The photo of a product is read only on its page, and stays 5 minutes in memory: everything in memory is written to the device each time something changes.
 
 ## With no connection

@@ -61,6 +61,17 @@ function Taken({ photo, onAgain }: { photo: string; onAgain: () => void }) {
   const { start } = useWriteCheck();
   const { savePhoto } = useWritePhoto();
   const [named, setNamed] = useState<Named | null>(null);
+  /** The product that was saved without the photo, because no more fit. */
+  const [without, setWithout] = useState<string | null>(null);
+  if (without !== null) {
+    return (
+      <section className="card">
+        <h2 ref={focusHere} tabIndex={-1}>{t('camera.without')}</h2>
+        <p>{t('camera.without.how')}</p>
+        <div className="actions"><Link className="btn primary" to={`/radar/${without}`}>{t('talk.see.product')}</Link></div>
+      </section>
+    );
+  }
   return (
     <>
       <section className="card bleed c5">
@@ -78,6 +89,7 @@ function Taken({ photo, onAgain }: { photo: string; onAgain: () => void }) {
           if ('error' in started) return started.error;
           const failure = await savePhoto(started.id, photo);
           if (failure === null) await navigate(`/radar/${started.id}`);
+          if (failure === 'photo.full') setWithout(started.id);
           return failure;
         }} />
       </section>
