@@ -16,6 +16,7 @@ Postgres, on Supabase. Everything is built from `supabase/migrations/`, in order
 | `time_entries` | minutes worked | read, add and delete theirs |
 | `product_checks` | what a person says about a product before testing it: its kind, its name abroad, seven answers, and what an order would cost | read, add and change theirs |
 | `observations` | what they saw on each public page, by day and country | read, add and change theirs |
+| `idea_lists` | the names they copied from a public page with ideas, one list per page and day. The last 26 of each page | read, add, change and delete theirs |
 | `product_photos` | one small photo of each product | read, add, change and delete theirs |
 | `product_tests` | the products tested with ads: the limit, the days, and what the app answered when it began | read and add theirs; change the limit, the end, up to which day the ads are written, the reason and the winner's own money |
 | `campaigns` | the ads being prepared for a product, or those of a test: what the person said about it, and how much to spend. One that began has the id of its test | read, add and change theirs |

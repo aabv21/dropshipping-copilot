@@ -125,6 +125,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"idea_lists": {
+                  Row: {
+                    "created_at": string,"day": string,"names": (string)[],"page": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"names": (string)[],"page": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"names"?: (string)[],"page"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"invitations": {
                   Row: {
                     "created_at": string,"email": string,"note": string | null
