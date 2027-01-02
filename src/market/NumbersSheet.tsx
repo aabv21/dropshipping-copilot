@@ -7,6 +7,7 @@ import { parseAmount } from '../../supabase/functions/_shared/money.ts';
 import { dayOf } from '../i18n/dates.ts';
 import { useI18n } from '../i18n/index.ts';
 import { amountProblem, digits } from '../ledger/amounts.ts';
+import type { Profile } from '../profile/useProfile.ts';
 import { Field } from '../ui/Field.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { useWhy, VerdictChip } from './Answer.tsx';
@@ -24,7 +25,7 @@ const AMOUNTS = ['price', 'cost', 'shipping', 'back', 'fees'] as const;
 type Amount = (typeof AMOUNTS)[number];
 
 /** What one order costs and leaves. The answer changes while the person types. `last` is another product whose numbers are known: what it costs to send rarely changes. */
-export function NumbersSheet({ check, last, judge, own, onClose }: { check: Check; last: Check | undefined; judge: Judge; own: Own; onClose: () => void }) {
+export function NumbersSheet({ check, last, judge, own, experience, onClose }: { check: Check; last: Check | undefined; judge: Judge; own: Own; experience: Profile['experience']; onClose: () => void }) {
   const i18n = useI18n();
   const { locale, t } = i18n;
   const { save } = useWriteCheck();
@@ -66,6 +67,10 @@ export function NumbersSheet({ check, last, judge, own, onClose }: { check: Chec
   const why = useWhy({ ...check, costs: isEnough ? now : costs }, verdict, stepsOf(check, today));
 
   const { low = null, high = null } = latest(check.observations, today).offers_here ?? {};
+  // As much as was promised in the first steps: everything to who is starting, the less common to who has some sales, and nothing to who sells every week.
+  const isNew = experience === 'starting' || experience === null;
+  const example = (key: 'price' | 'cost' | 'shipping' | 'back' | 'fees', minor: number) => t(`numbers.${key}.what`, { amount: pesos(minor, i18n) });
+  const uncommon = (key: 'back' | 'fees', minor: number) => (experience === 'experienced' ? null : example(key, minor));
   const fromLast = (name: 'shipping' | 'back') => (last !== undefined && last.costs[name] !== null && costs[name] === null && typed[name] === written(last.costs[name]) ? t('numbers.last', { name: last.name }) : null);
   const amount = (name: Amount, errorOf: (field: string) => string | null, hint: string | null = null) => (
     <Field label={t(`numbers.${name}`)} name={name} inputMode="decimal" autoComplete="off" value={texts[name]} hint={hint} error={errorOf(name)} onChange={({ target }) => { change({ [name]: target.value }); }} />
@@ -75,12 +80,12 @@ export function NumbersSheet({ check, last, judge, own, onClose }: { check: Chec
       <CheckForm problem={problem} save={() => save(check.id, now)} onDone={onClose} buttons={(busy) => <button type="submit" className="btn primary" aria-disabled={busy}>{t('numbers.save')}</button>}>
         {(errorOf) => (
           <>
-            {amount('price', errorOf, low === null || high === null ? null : t('numbers.seen', { low: pesos(low, i18n), high: pesos(high, i18n) }))}
+            {amount('price', errorOf, low === null || high === null ? (isNew ? example('price', 80_000) : null) : t('numbers.seen', { low: pesos(low, i18n), high: pesos(high, i18n) }))}
             <div className="pair">
-              {amount('cost', errorOf, t('numbers.cost.blank'))}
-              {amount('shipping', errorOf, fromLast('shipping') ?? t('numbers.shipping.what'))}
-              {amount('back', errorOf, fromLast('back'))}
-              {amount('fees', errorOf, typed.fees === null && last !== undefined && lastShare !== null ? t('numbers.last.fees', { n: formatNumber(Math.round(lastShare * 1_000) / 10, i18n), name: last.name }) : null)}
+              {amount('cost', errorOf, `${isNew ? `${example('cost', 25_000)} ` : ''}${t('numbers.cost.blank')}`)}
+              {amount('shipping', errorOf, fromLast('shipping') ?? `${isNew ? `${example('shipping', 16_000)} ` : ''}${t('numbers.shipping.abroad')}`)}
+              {amount('back', errorOf, fromLast('back') ?? uncommon('back', 12_000))}
+              {amount('fees', errorOf, typed.fees === null && last !== undefined && lastShare !== null ? t('numbers.last.fees', { n: formatNumber(Math.round(lastShare * 1_000) / 10, i18n), name: last.name }) : uncommon('fees', 3_000))}
             </div>
             {own.arrives !== null ? <p>{t('arrive.own', { n: outOf(own.arrives, i18n) })}</p> : (
               <Ask question={t('arrive.ask')} options={SHARES} chosen={typed.share} onPick={(share) => { change({ share }); }}>

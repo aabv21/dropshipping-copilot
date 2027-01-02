@@ -28,7 +28,7 @@ export function StartSheet({ check, verdict, own, profile, onDone, onClose }: { 
           <>
             {advice}
             {fields(errorOf)}
-            <div className="aside said"><MostPerOrder most={mostOf(check, own)} numbers="?open=numbers" /></div>
+            <div className="aside said"><MostPerOrder most={mostOf(check, own)} limit={limit} numbers="?open=numbers" /></div>
             <p>{t('start.told')} <strong>{t('start.you')}</strong></p>
           </>
         )}

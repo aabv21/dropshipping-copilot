@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import type { Profile } from '../../profile/useProfile.ts';
 import { profile } from '../../test/profile.ts';
 import { arrive, card, open, plain } from '../../test/screen.tsx';
 import { checkRow, entryRow, fakeServer, orderRow, seenRow } from '../../test/server.ts';
@@ -77,6 +78,19 @@ test('the answer changes while the numbers are typed, and saving them changes th
   expect(server.checks).toMatchObject([{ price: 119_900, cost: 27_000, shipping: 14_600, back: 9_000, fees: 4_800, arrives: 70, resells: true }]);
 });
 
+test.each<[Profile['experience'], RegExp[], RegExp[]]>([
+  ['starting', [/Lo que le pagas al proveedor por uno\. Por ejemplo, \$ 25\.000/, /Por ejemplo, \$ 16\.000/, /cuando vuelve sin venderse/, /En pesos, no en porcentaje/], []],
+  ['some_sales', [/cuando vuelve sin venderse/, /En pesos, no en porcentaje/], [/Lo que le pagas al proveedor/, /\$ 16\.000/]],
+  ['experienced', [/Si no lo sabes, déjalo vacío/], [/Lo que le pagas al proveedor/, /\$ 16\.000/, /cuando vuelve sin venderse/, /En pesos, no en porcentaje/]],
+])('someone who said "%s" has explained what was promised', async (experience, there, missing) => {
+  const server = looked();
+  Object.assign(server.profile, { experience });
+  open('/radar/p-printer');
+  const panel = await openNumbers('Hacer las cuentas');
+  for (const text of there) expect(panel.text()).toMatch(text);
+  for (const text of missing) expect(panel.text()).not.toMatch(text);
+});
+
 test('when the numbers do not work it says what would have to change', async () => {
   looked(COSTS);
   open('/radar/p-printer');
@@ -85,7 +99,8 @@ test('when the numbers do not work it says what would have to change', async () 
   expect(money.text()).toContain('Te sirve si lo consigues hasta en $ 20.500, o si lo vendes a $ 127.900.');
   expect(money.text()).toContain('Te queda$ 2.507');
   expect(money.text()).toContain('Supusiste que llegan 7 de cada 10 pedidos.');
-  expect(money.text()).toContain('es lo que reservamos para conseguir un pedido');
+  // 25% of the price is 24,975 per order, and the bar says 35,679 per sale: why they differ is said.
+  expect(money.text()).toContain('Para publicidad reservamos el 25% del precio por cada pedido. Como no todos llegan, son $ 35.679 por cada venta.');
   expect(money.text()).toContain('El precio más alto que viste aquí es $ 139.900');
 });
 
@@ -131,7 +146,7 @@ test('ads that were hardly recorded are not taken for cheap ads', async () => {
   expect(await answer()).toContain('Espera');
   const text = (await card('¿Qué tendría que cambiar?')).text();
   expect(text).toContain('De tus pedidos llegan 9 de cada 10');
-  expect(text).toContain('es lo que reservamos para conseguir un pedido');
+  expect(text).toContain('Para publicidad reservamos el 25% del precio por cada pedido.');
 });
 
 test('a few orders say more about luck than about the business, so they are not used', async () => {

@@ -39,8 +39,10 @@ export function BudgetForm({ profile, suggestion, action, onSaved }: {
   const { busy, error, run } = useTask<SaveError>();
   const pesos = (minor: number | undefined) => (minor === undefined ? '' : formatMoney({ minor, currency: 'COP' }, locale));
   const [typed, setTyped] = useState<TypedBudget>({});
-  const monthlyText = typed.monthly ?? pesos(profile.monthly_test_budget ?? suggestion?.monthly);
-  const lossText = typed.loss ?? pesos(profile.max_loss_per_test ?? suggestion?.maxLossPerTest);
+  /** The box that is open, with what it had: a suggestion that arrives late would land under the fingers of who is about to type. */
+  const [held, setHeld] = useState<TypedBudget>({});
+  const monthlyText = typed.monthly ?? held.monthly ?? pesos(profile.monthly_test_budget ?? suggestion?.monthly);
+  const lossText = typed.loss ?? held.loss ?? pesos(profile.max_loss_per_test ?? suggestion?.maxLossPerTest);
   const [problems, setProblems] = useState<Problems>({});
   const monthlyInput = useRef<HTMLInputElement>(null);
   const lossInput = useRef<HTMLInputElement>(null);
@@ -76,10 +78,10 @@ export function BudgetForm({ profile, suggestion, action, onSaved }: {
     <form className="form" noValidate onSubmit={submit}>
       <div className="fields">
         <Field ref={monthlyInput} label={t('budget.month')} className="big" name="monthly" inputMode="decimal" autoComplete="off" value={monthlyText}
-          error={problems.monthly ?? null} hint={hint(SUGGESTED_USD.monthly, suggestion?.monthly, monthly)}
+          error={problems.monthly ?? null} hint={hint(SUGGESTED_USD.monthly, suggestion?.monthly, monthly)} onFocus={() => { setHeld({ monthly: monthlyText }); }} onBlur={() => { setHeld({}); }}
           onChange={(event) => { setTyped({ ...typed, monthly: event.target.value }); setProblems({}); }} />
         <Field ref={lossInput} label={t('budget.loss')} className="big" name="loss" inputMode="decimal" autoComplete="off" value={lossText}
-          error={problems.loss ?? null} hint={hint(SUGGESTED_USD.maxLossPerTest, suggestion?.maxLossPerTest, loss)}
+          error={problems.loss ?? null} hint={hint(SUGGESTED_USD.maxLossPerTest, suggestion?.maxLossPerTest, loss)} onFocus={() => { setHeld({ loss: lossText }); }} onBlur={() => { setHeld({}); }}
           onChange={(event) => { setTyped({ ...typed, loss: event.target.value }); setProblems({}); }} />
       </div>
       {monthly !== null && loss !== null && loss <= monthly && <TestsThatFit monthly={monthly} loss={loss} />}
